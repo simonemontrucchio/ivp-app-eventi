@@ -1,463 +1,759 @@
-document.addEventListener('DOMContentLoaded', () => {
-    try {
-        const producers = eventData.producers;
-        let activeFilters = { text: '', barolo: false, bio: false, seeking: false };
-        let activeSort = 'table';
-        let savedWines = JSON.parse(localStorage.getItem('bf_savedWines')) || {};
-        let wineNotes = JSON.parse(localStorage.getItem('bf_wineNotes')) || {};
+import { buildIndex, search } from './catalogue-search.js';
+import {
+    MAX_NOTE_LENGTH,
+    NOTEBOOK_FILTERS,
+    loadNotebook,
+    getWineEntry,
+    updateWineEntry,
+    countSavedWines,
+    collectSavedItems,
+    buildExportMailto
+} from './notebook-core.js';
+import { renderMasterclasses, renderPartnerSections } from './organisations.js';
 
-        const grid = document.getElementById('producer-list');
-        
-        // Algoritmo di tolleranza errori (Levenshtein Distance)
-        function getTypoDistance(a, b) {
-            if(a.length === 0) return b.length;
-            if(b.length === 0) return a.length;
-            let matrix = [];
-            for(let i = 0; i <= b.length; i++) { matrix[i] = [i]; }
-            for(let j = 0; j <= a.length; j++) { matrix[0][j] = j; }
-            for(let i = 1; i <= b.length; i++) {
-                for(let j = 1; j <= a.length; j++) {
-                    if(b.charAt(i-1) === a.charAt(j-1)) {
-                        matrix[i][j] = matrix[i-1][j-1];
-                    } else {
-                        matrix[i][j] = Math.min(matrix[i-1][j-1] + 1, Math.min(matrix[i][j-1] + 1, matrix[i-1][j] + 1));
-                    }
-                }
+const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
+const BATCH_SIZE = 12;
+
+const state = {
+    data: null,
+    indexedWineries: [],
+    filteredWineries: [],
+    renderedCount: 0,
+    observer: null,
+    notebook: loadNotebook(),
+    notebookFilter: 'all',
+    filters: {
+        query: '',
+        barolo: false,
+        organic: false,
+        seeking: false,
+        sort: 'table'
+    }
+};
+
+const dom = {
+    eventTitle: document.getElementById('event-title'),
+    eventDateCity: document.getElementById('event-date-city'),
+    mainCounter: document.getElementById('main-counter'),
+    producerList: document.getElementById('producer-list'),
+    searchInput: document.getElementById('search-input'),
+    filterBarolo: document.getElementById('filter-barolo'),
+    filterBio: document.getElementById('filter-bio'),
+    filterSeeking: document.getElementById('filter-seeking'),
+    sortSelect: document.getElementById('sort-select'),
+    btnReset: document.getElementById('btn-reset'),
+    backToTop: document.getElementById('back-to-top'),
+    dialogProducer: document.getElementById('dialog-producer'),
+    dialogInfo: document.getElementById('dialog-info'),
+    dialogMap: document.getElementById('dialog-map'),
+    floorPlanImg: document.getElementById('floor-plan-img'),
+    notebookFilters: document.getElementById('notebook-filters'),
+    notebookList: document.getElementById('notebook-list'),
+    notebookActions: document.getElementById('notebook-actions'),
+    exportNotesBtn: document.getElementById('export-notes'),
+    countNotebookMobile: document.getElementById('count-notebook'),
+    countNotebookDesktop: document.getElementById('count-notebook-desktop'),
+    toast: document.getElementById('app-toast')
+};
+
+function createEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+}
+
+function createSvgUse(iconId, className) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    if (className) svg.setAttribute('class', className);
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#${iconId}`);
+    svg.appendChild(use);
+    return svg;
+}
+
+function safeUrl(url, fallback = '#') {
+    if (!url || typeof url !== 'string') return fallback;
+    const trimmed = url.trim();
+    if (/^(https?:\/\/|mailto:|tel:|assets\/)/i.test(trimmed)) {
+        return trimmed;
+    }
+    return fallback;
+}
+
+function getInitials(name) {
+    const words = String(name || '')
+        .trim()
+        .split(/\s+/)
+        .filter((w) => w && !['&', 'di', 'del', 'della', 'dei', 'e'].includes(w.toLowerCase()));
+    if (words.length === 0) return 'BF';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function createLogoElement(logoUrl, name, className) {
+    const cleanUrl = safeUrl(logoUrl, '');
+    if (!cleanUrl) {
+        return createEl('span', `${className} logo-monogram`, getInitials(name));
+    }
+    const img = document.createElement('img');
+    img.className = className;
+    img.src = cleanUrl;
+    img.alt = `${name || 'Producer'} logo`;
+    img.loading = 'lazy';
+    img.onerror = () => {
+        img.replaceWith(createEl('span', `${className} logo-monogram`, getInitials(name)));
+    };
+    return img;
+}
+
+function showToast(message) {
+    if (!dom.toast) return;
+    dom.toast.textContent = message;
+    dom.toast.classList.remove('is-hidden');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+        dom.toast.classList.add('is-hidden');
+    }, 3500);
+}
+
+function formatMarketStatus(winery) {
+    if (winery.marketStatus === 'Imported') {
+        return winery.importerName ? `Imported by ${winery.importerName}` : 'Imported';
+    }
+    if (winery.marketStatus === 'Seeking') {
+        return 'Seeking Importer';
+    }
+    return winery.importerName || winery.marketStatus || '';
+}
+
+function sortWineries(list, sortKey) {
+    const copy = [...list];
+    if (sortKey === 'az') {
+        copy.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    } else if (sortKey === 'city') {
+        copy.sort((a, b) => (a.city || '').localeCompare(b.city || '') || (a.table ?? 999) - (b.table ?? 999));
+    } else {
+        copy.sort((a, b) => (a.table ?? 999) - (b.table ?? 999));
+    }
+    return copy;
+}
+
+function updateNotebookBadges() {
+    const count = countSavedWines(state.notebook);
+    [dom.countNotebookMobile, dom.countNotebookDesktop].forEach((badge) => {
+        if (!badge) return;
+        badge.textContent = String(count);
+        badge.classList.toggle('is-hidden', count === 0);
+    });
+}
+
+function handleNotebookPatch(wineId, patch, onUpdated) {
+    const res = updateWineEntry(state.notebook, wineId, patch);
+    if (!res.ok) {
+        if (res.error === 'QUOTA_EXCEEDED') {
+            showToast('Storage full! Please export your tasting notes via email.');
+        } else {
+            showToast('Unable to save note on this device.');
+        }
+        return false;
+    }
+    state.notebook = res.notebook;
+    updateNotebookBadges();
+    if (onUpdated) onUpdated();
+    return true;
+}
+
+function createWineCard(wine, winery, showProducerHeader = false) {
+    const entry = getWineEntry(state.notebook, wine.id);
+    const item = createEl('div', 'wine-item');
+
+    const heartBtn = createEl('button', `heart-btn${entry.favourite ? ' active' : ''}`);
+    heartBtn.type = 'button';
+    heartBtn.setAttribute('aria-label', 'Toggle favourite');
+    heartBtn.setAttribute('aria-pressed', String(entry.favourite));
+    heartBtn.appendChild(createSvgUse('icon-heart'));
+    heartBtn.addEventListener('click', () => {
+        const nextFav = !getWineEntry(state.notebook, wine.id).favourite;
+        if (handleNotebookPatch(wine.id, { favourite: nextFav })) {
+            heartBtn.classList.toggle('active', nextFav);
+            heartBtn.setAttribute('aria-pressed', String(nextFav));
+            renderNotebook();
+        }
+    });
+    item.appendChild(heartBtn);
+
+    if (showProducerHeader && winery) {
+        const prodLine = createEl(
+            'div',
+            'wine-producer-label',
+            `${winery.name} • Table ${winery.table ?? '-'}`
+        );
+        item.appendChild(prodLine);
+    }
+
+    const nameRow = createEl('div', 'wine-name');
+    nameRow.appendChild(createEl('span', '', wine.name));
+    if (wine.organic) {
+        nameRow.appendChild(createSvgUse('icon-grape', 'grape-icon'));
+    }
+    item.appendChild(nameRow);
+
+    const meta = createEl('div', 'wine-meta');
+    meta.appendChild(createEl('span', `wine-type-badge ${wine.color || 'red'}`));
+    const parts = [wine.denomination, wine.vintage, wine.style].filter(Boolean);
+    meta.appendChild(createEl('span', '', parts.join(' • ')));
+    item.appendChild(meta);
+
+    const statusRow = createEl('div', 'wine-status-pills');
+    const createStatusPill = (key, label) => {
+        const active = Boolean(getWineEntry(state.notebook, wine.id)[key]);
+        const btn = createEl('button', `status-pill${active ? ' active' : ''}`, label);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(active));
+        btn.addEventListener('click', () => {
+            const nextVal = !getWineEntry(state.notebook, wine.id)[key];
+            if (handleNotebookPatch(wine.id, { [key]: nextVal })) {
+                btn.classList.toggle('active', nextVal);
+                btn.setAttribute('aria-pressed', String(nextVal));
+                renderNotebook();
             }
-            return matrix[b.length][a.length];
+        });
+        return btn;
+    };
+    statusRow.appendChild(createStatusPill('toTaste', 'To taste'));
+    statusRow.appendChild(createStatusPill('tasted', 'Tasted'));
+    item.appendChild(statusRow);
+
+    const textarea = document.createElement('textarea');
+    textarea.className = 'wine-note-input';
+    textarea.placeholder = 'Write your tasting notes...';
+    textarea.maxLength = MAX_NOTE_LENGTH;
+    textarea.value = entry.note;
+
+    const charCounter = createEl('div', 'note-char-count', `${entry.note.length}/${MAX_NOTE_LENGTH}`);
+
+    let noteTimer;
+    textarea.addEventListener('input', () => {
+        const val = textarea.value.slice(0, MAX_NOTE_LENGTH);
+        if (textarea.value !== val) textarea.value = val;
+        charCounter.textContent = `${val.length}/${MAX_NOTE_LENGTH}`;
+
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => {
+            handleNotebookPatch(wine.id, { note: val }, () => renderNotebook());
+        }, 250);
+    });
+
+    item.appendChild(textarea);
+    item.appendChild(charCounter);
+
+    return item;
+}
+
+function createProducerCard(winery) {
+    const card = createEl('article', 'producer-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.addEventListener('click', () => openProducerDialog(winery));
+    card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openProducerDialog(winery);
         }
-        
-        // Navigation 
-        const navItemsMobile = document.querySelectorAll('.bottom-nav .nav-item');
-        const navItemsDesktop = document.querySelectorAll('.top-nav-links .nav-item-desktop');
-        const sections = document.querySelectorAll('.page-section');
-        
-        function switchTab(targetId) {
-            navItemsMobile.forEach(nav => {
-                nav.classList.toggle('active', nav.getAttribute('data-target') === targetId);
-            });
-            navItemsDesktop.forEach(nav => {
-                nav.classList.toggle('active', nav.getAttribute('data-target') === targetId);
-            });
-            sections.forEach(sec => sec.classList.remove('active'));
-            document.getElementById(targetId).classList.add('active');
-            window.scrollTo(0, 0);
-            
-            if(targetId === 'section-notebook') renderNotebook(); 
-            if(targetId === 'section-masterclasses') renderMasterclasses();
+    });
+
+    const top = createEl('div', 'card-top');
+    top.appendChild(createEl('span', 'card-region', `${winery.city || ''}${winery.region ? `, ${winery.region}` : ''}`));
+    const tableWrap = createEl('span', 'card-table', 'Table ');
+    tableWrap.appendChild(createEl('strong', '', winery.table ?? '-'));
+    top.appendChild(tableWrap);
+    card.appendChild(top);
+
+    const titleRow = createEl('div', 'card-title-row');
+  titleRow.appendChild(createLogoElement(winery.logoUrl, winery.name, 'grid-logo'));
+    titleRow.appendChild(createEl('h3', 'card-title', winery.name));
+    card.appendChild(titleRow);
+
+   const statusText = formatMarketStatus(winery);
+    if (statusText) {
+        const statusWrap = createEl('div', 'card-status');
+        const statusClass = winery.marketStatus === 'Imported'
+            ? ' is-imported'
+            : (winery.marketStatus === 'Seeking' ? ' is-seeking' : '');
+        statusWrap.appendChild(createEl('span', `status-badge${statusClass}`, statusText));
+        card.appendChild(statusWrap);
+    }
+
+    const bottom = createEl('div', 'card-bottom');
+    const wineCount = Array.isArray(winery.wines) ? winery.wines.length : 0;
+    bottom.appendChild(createEl('span', '', `${wineCount} ${wineCount === 1 ? 'wine' : 'wines'}${winery.organic ? ' • Organic' : ''}`));
+    bottom.appendChild(createEl('span', 'view-link', 'View wines →'));
+    card.appendChild(bottom);
+
+    return card;
+}
+
+function renderNextBatch() {
+    const existingSentinel = document.getElementById('lazy-sentinel');
+    if (existingSentinel) existingSentinel.remove();
+
+    const slice = state.filteredWineries.slice(state.renderedCount, state.renderedCount + BATCH_SIZE);
+    const fragment = document.createDocumentFragment();
+
+    slice.forEach((winery) => {
+        fragment.appendChild(createProducerCard(winery));
+    });
+
+    dom.producerList.appendChild(fragment);
+    state.renderedCount += slice.length;
+
+    if (state.renderedCount < state.filteredWineries.length) {
+        const sentinel = createEl('div', 'lazy-sentinel');
+        sentinel.id = 'lazy-sentinel';
+        dom.producerList.appendChild(sentinel);
+        state.observer?.observe(sentinel);
+    }
+}
+
+function renderProducerGrid() {
+    if (state.observer) state.observer.disconnect();
+    dom.producerList.replaceChildren();
+    state.renderedCount = 0;
+
+    if (state.filteredWineries.length === 0) {
+        const empty = createEl('div', 'empty-state');
+        empty.appendChild(createSvgUse('icon-search'));
+        empty.appendChild(createEl('h3', '', 'No producers found'));
+        empty.appendChild(createEl('p', '', 'Try adjusting your search terms or resetting the active filters.'));
+        dom.producerList.appendChild(empty);
+        return;
+    }
+
+    state.observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            renderNextBatch();
         }
-        
-        navItemsMobile.forEach(item => item.addEventListener('click', () => switchTab(item.getAttribute('data-target'))));
-        navItemsDesktop.forEach(item => item.addEventListener('click', () => switchTab(item.getAttribute('data-target'))));
+    }, { rootMargin: '200px' });
 
-        // HISTORY API - Modalità Mobile Back Button
-        function openModal(modalId) {
-            document.getElementById(modalId).classList.add('show');
-            history.pushState({ modalOpen: true }, '');
-        }
+    renderNextBatch();
+}
 
-        function closeAllModals() {
-            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
-        }
+function applyFiltersAndRender() {
+    const matched = search(state.indexedWineries, state.filters.query, {
+        barolo: state.filters.barolo,
+        organic: state.filters.organic,
+        seeking: state.filters.seeking
+    });
 
-        window.addEventListener('popstate', (e) => {
-            closeAllModals();
-        });
+    state.filteredWineries = sortWineries(matched, state.filters.sort);
+    updateCounter();
+    renderProducerGrid();
+}
 
-        // UI buttons to open Modals
-        const btnInfoMobile = document.getElementById('btn-info-mobile');
-        const btnInfoDesktop = document.getElementById('btn-info-desktop');
-        if(btnInfoMobile) btnInfoMobile.addEventListener('click', () => openModal('overlay-info'));
-        if(btnInfoDesktop) btnInfoDesktop.addEventListener('click', () => openModal('overlay-info'));
-        
-        document.getElementById('btn-open-map').addEventListener('click', () => {
-            document.getElementById('overlay-info').classList.remove('show');
-            document.getElementById('overlay-map').classList.add('show');
-            history.replaceState({ modalOpen: true }, '');
-        });
+function updateCounter() {
+    const totalWineries = state.filteredWineries.length;
+    const totalWines = state.filteredWineries.reduce(
+        (sum, w) => sum + (Array.isArray(w.wines) ? w.wines.length : 0),
+        0
+    );
+    dom.mainCounter.textContent = `${totalWineries} ${totalWineries === 1 ? 'producer' : 'producers'} • ${totalWines} ${totalWines === 1 ? 'wine' : 'wines'}`;
+}
 
-        document.querySelectorAll('.close-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (history.state && history.state.modalOpen) { history.back(); } 
-                else { closeAllModals(); }
-            });
-        });
-        document.querySelectorAll('.modal-overlay').forEach(overlay => {
-            overlay.addEventListener('click', (e) => {
-                if(e.target === overlay) {
-                    if (history.state && history.state.modalOpen) { history.back(); } 
-                    else { closeAllModals(); }
-                }
-            });
-        });
+function openProducerDialog(winery) {
+    const logo = document.getElementById('mp-logo');
+    const logoFallback = document.getElementById('mp-logo-fallback');
+    const cleanLogo = safeUrl(winery.logoUrl, '');
 
-        // Search & Filters
-        document.getElementById('search-input').addEventListener('input', (e) => { 
-            activeFilters.text = e.target.value.toLowerCase().trim(); 
-            renderProducers(); 
-        });
-        ['barolo', 'bio', 'seeking'].forEach(f => {
-            document.getElementById(`filter-${f}`).addEventListener('click', (e) => {
-                activeFilters[f] = !activeFilters[f];
-                e.currentTarget.classList.toggle('active');
-                renderProducers();
-            });
-        });
-        document.getElementById('sort-select').addEventListener('change', (e) => {
-            activeSort = e.target.value;
-            renderProducers();
-        });
-        document.getElementById('btn-reset').addEventListener('click', () => {
-            activeFilters = { text: '', barolo: false, bio: false, seeking: false };
-            activeSort = 'table';
-            document.getElementById('search-input').value = '';
-            document.getElementById('sort-select').value = 'table';
-            ['barolo', 'bio', 'seeking'].forEach(f => document.getElementById(`filter-${f}`).classList.remove('active'));
-            renderProducers();
-        });
-        
-        // Back to top
-        const backToTopBtn = document.getElementById('back-to-top');
-        window.addEventListener('scroll', () => {
-            if(window.scrollY > 400) backToTopBtn.classList.remove('is-hidden');
-            else backToTopBtn.classList.add('is-hidden');
-        });
-        backToTopBtn.addEventListener('click', () => {
-            window.scrollTo({top: 0, behavior: 'smooth'});
-        });
-
-        window.openProducerById = function(id) {
-            const p = producers.find(x => x.id === id);
-            if(p) {
-                document.getElementById('mp-name').textContent = p.name;
-                document.getElementById('mp-desk').textContent = p.desk;
-                document.getElementById('mp-region').textContent = `${p.region} • ${p.city}`;
-                document.getElementById('mp-contact-name').textContent = p.contactName;
-                document.getElementById('mp-contact-role').textContent = p.contactRole;
-                
-                const prodEl = document.getElementById('mp-production');
-                if (p.production) {
-                    prodEl.textContent = `Production: ${p.production} bottles`;
-                    prodEl.style.display = 'block';
-                } else {
-                    prodEl.style.display = 'none';
-                }
-                
-                const emailBtn = document.getElementById('mp-email');
-                const websiteEl = document.getElementById('mp-website');
-                if(p.email) {
-                    emailBtn.href = `mailto:${p.email}`;
-                    emailBtn.style.display = 'inline-flex';
-                } else { emailBtn.style.display = 'none'; }
-                
-                if(p.website) {
-                    websiteEl.href = `https://${p.website}`;
-                    websiteEl.textContent = p.website;
-                    websiteEl.style.display = 'block';
-                } else { websiteEl.style.display = 'none'; }
-                
-                let marketText = p.market === 'seeking' ? 'Searching for importer' : `Imported by: ${p.importer}`;
-                const badgeEl = document.getElementById('mp-status-badge');
-                badgeEl.className = `status-badge ${p.market === 'seeking' ? 'seeking' : 'imported'}`;
-                document.getElementById('mp-market-status').textContent = marketText;
-
-                const badgesContainer = document.getElementById('mp-badges');
-                const iconsContainer = document.getElementById('mp-icons-right');
-                
-                badgesContainer.innerHTML = (p.certifications || []).map(c => `<div class="eno-badge">${c}</div>`).join('');
-                
-                const iconMap = {
-                    'accommodation': '<svg viewBox="0 0 24 24"><path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/></svg>',
-                    'restaurant': '<svg viewBox="0 0 24 24"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>',
-                    'vineyard': '<svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>',
-                    'pool': '<svg viewBox="0 0 24 24"><path d="M22 21H2v-2h20v2zm-2.03-3H4.03c1.37-1.16 2.37-2.7 2.76-4.4.15-.65.22-1.31.21-1.95 0-.08.01-.16.02-.23.1-1.63 1.45-2.92 3.1-2.92 1.66 0 3.01 1.31 3.1 2.94.01.07.02.14.02.22-.01.64.06 1.3.21 1.95.39 1.7 1.39 3.24 2.76 4.39zM8.13 10.37c-.77.16-1.39.73-1.64 1.48-.12.38-.17.77-.16 1.16-.01.76-.23 1.5-.64 2.13.98-1 1.62-2.3 1.79-3.7.13-.19.32-.34.54-.42.23-.08.47-.07.7-.01.02-.01.04-.02.05-.03-.21-.19-.44-.39-.64-.61zm7.74 0c-.21.22-.44.42-.64.61.02.01.03.02.05.03.22-.06.46-.07.7-.01.22.07.41.22.54.42.17 1.4.81 2.7 1.79 3.7-.41-.63-.63-1.37-.64-2.13.01-.39-.04-.78-.16-1.16-.25-.75-.87-1.32-1.64-1.48zM12 4.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5zm0 3c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5z"/></svg>'
-                };
-                iconsContainer.innerHTML = (p.icons || []).map(icon => `<div class="eno-icon" title="${icon}">${iconMap[icon] || ''}</div>`).join('');
-
-                const winesContainer = document.getElementById('mp-wines');
-                winesContainer.innerHTML = p.wines.map(w => {
-                    let isSaved = !!savedWines[w.id];
-                    let organicHtml = w.organic ? `<svg class="grape-icon inline"><use href="#icon-grape"></use></svg>` : '';
-                    let vintageText = w.vintage !== 'NV' ? ` ${w.vintage}` : '';
-                    
-                    return `
-                    <div class="wine-item">
-                        <button class="heart-btn ${isSaved ? 'active' : ''}" data-wine-id="${w.id}">
-                            <svg><use href="${isSaved ? '#icon-heart-filled' : '#icon-heart'}"></use></svg>
-                        </button>
-                        <div class="wine-header">
-                            <div class="wine-name">
-                                ${w.name}${vintageText} 
-                                ${organicHtml}
-                            </div>
-                            <div class="wine-meta"><span class="wine-type-badge ${w.color || 'red'}"></span> ${w.type}</div>
-                        </div>
-                        <textarea class="wine-note-input" data-wine-id="${w.id}" placeholder="Tasting notes...">${wineNotes[w.id] || ''}</textarea>
-                    </div>`;
-                }).join('');
-                
-                attachWineListeners(winesContainer);
-                openModal('overlay-producer');
+    if (cleanLogo) {
+        logo.src = cleanLogo;
+        logo.alt = `${winery.name || 'Producer'} logo`;
+        logo.classList.remove('is-hidden');
+        logoFallback?.classList.add('is-hidden');
+        logo.onerror = () => {
+            logo.classList.add('is-hidden');
+            if (logoFallback) {
+                logoFallback.textContent = getInitials(winery.name);
+                logoFallback.classList.remove('is-hidden');
             }
         };
-
-        function renderProducers() {
-            let filtered = producers.filter(p => {
-                let matchText = true;
-                if (activeFilters.text) {
-                    const searchStr = `${p.name} ${p.region} ${p.city} Table ${p.desk} ${p.wines.map(w=>w.name + " " + w.vintage + " " + w.type).join(' ')}`.toLowerCase();
-                    const queryWords = activeFilters.text.split(/\s+/);
-                    const targetWords = searchStr.split(/\s+/);
-                    
-                    // Controlla che ogni parola cercata sia presente o abbia al massimo 1/2 errori di battitura
-                    matchText = queryWords.every(qw => {
-                        return targetWords.some(tw => {
-                            if (tw.includes(qw)) return true;
-                            if (qw.length > 3 && Math.abs(tw.length - qw.length) <= 2) {
-                                return getTypoDistance(qw, tw) <= (qw.length <= 5 ? 1 : 2);
-                            }
-                            return false;
-                        });
-                    });
-                }
-                
-                let matchSeeking = activeFilters.seeking ? (p.market === 'seeking') : true;
-                let matchBarolo = activeFilters.barolo ? p.wines.some(w => w.name.toLowerCase().includes('barolo')) : true;
-                let matchBio = activeFilters.bio ? (p.certifications.includes('Organic winery') || p.certifications.includes('Green Experience') || p.wines.some(w => w.organic)) : true;
-                return matchText && matchSeeking && matchBarolo && matchBio;
-            });
-
-            if (activeSort === 'az') {
-                filtered.sort((a, b) => a.name.localeCompare(b.name));
-            } else if (activeSort === 'city') {
-                filtered.sort((a, b) => a.city.localeCompare(b.city));
-            } else {
-                filtered.sort((a, b) => parseInt(a.desk) - parseInt(b.desk));
-            }
-
-            let totalWines = filtered.reduce((acc, p) => acc + p.wines.length, 0);
-            document.getElementById('main-counter').textContent = `${filtered.length} producers \u2022 ${totalWines} wines`;
-
-            if(filtered.length === 0) {
-                grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
-                    <svg><use href="#icon-search"></use></svg>
-                    <h3>No results</h3>
-                    <p>Try adjusting your search or filters.</p>
-                </div>`;
-                return;
-            }
-
-            grid.innerHTML = filtered.map(p => {
-                let marketBadge = p.market === 'seeking' 
-                    ? `<span class="status-badge seeking"><span class="dot"></span>Seeking importer</span>` 
-                    : `<span class="status-badge imported"><span class="dot"></span>Importer: ${p.importer}</span>`;
-                return `
-                <div class="producer-card" onclick="window.openProducerById('${p.id}')">
-                    <div class="card-top">
-                        <span class="card-region">${p.region}, ${p.city}</span>
-                        <span class="card-table">Table <strong>${p.desk}</strong></span>
-                    </div>
-                    <div class="card-title-row">
-                        <svg viewBox="0 0 100 100" class="grid-logo-svg">
-                            <rect width="100" height="100" fill="#f5f5f5"/>
-                            <text x="50" y="55" font-family="sans-serif" font-size="24" fill="#9E804E" text-anchor="middle" font-weight="bold">${p.name.charAt(0)}</text>
-                        </svg>
-                        <h3 class="card-title">${p.name}</h3>
-                    </div>
-                    <div class="card-status">${marketBadge}</div>
-                    <div class="card-bottom">
-                        <span>${p.wines.length} wines</span>
-                        <span class="view-link">View producer &rarr;</span>
-                    </div>
-                </div>`;
-            }).join('');
+    } else {
+        logo.classList.add('is-hidden');
+        if (logoFallback) {
+            logoFallback.textContent = getInitials(winery.name);
+            logoFallback.classList.remove('is-hidden');
         }
-
-        function attachWineListeners(container) {
-            container.querySelectorAll('.heart-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const wineId = e.currentTarget.dataset.wineId;
-                    if (savedWines[wineId]) {
-                        delete savedWines[wineId];
-                        e.currentTarget.classList.remove('active');
-                        e.currentTarget.innerHTML = '<svg><use href="#icon-heart"></use></svg>';
-                    } else {
-                        savedWines[wineId] = true;
-                        e.currentTarget.classList.add('active');
-                        e.currentTarget.innerHTML = '<svg><use href="#icon-heart-filled"></use></svg>';
-                    }
-                    localStorage.setItem('bf_savedWines', JSON.stringify(savedWines));
-                    updateNotebookCount();
-                });
-            });
-
-            container.querySelectorAll('.wine-note-input').forEach(input => {
-                input.addEventListener('click', (e) => e.stopPropagation());
-                input.addEventListener('input', (e) => {
-                    const wineId = e.currentTarget.dataset.wineId;
-                    wineNotes[wineId] = e.target.value;
-                    localStorage.setItem('bf_wineNotes', JSON.stringify(wineNotes));
-                    if(e.target.value.trim() !== '' && !savedWines[wineId]) {
-                        savedWines[wineId] = true;
-                        localStorage.setItem('bf_savedWines', JSON.stringify(savedWines));
-                        updateNotebookCount();
-                        const heartBtn = e.currentTarget.parentElement.querySelector('.heart-btn');
-                        if(heartBtn) {
-                            heartBtn.classList.add('active');
-                            heartBtn.innerHTML = '<svg><use href="#icon-heart-filled"></use></svg>';
-                        }
-                    }
-                });
-            });
-        }
-
-        function updateNotebookCount() {
-            const count = Object.keys(savedWines).length;
-            const badgeM = document.getElementById('count-notebook');
-            const badgeD = document.getElementById('count-notebook-desktop');
-            badgeM.textContent = count; badgeD.textContent = count;
-            badgeM.style.display = count > 0 ? 'block' : 'none';
-            badgeD.style.display = count > 0 ? 'inline-block' : 'none';
-            
-            const actionBtn = document.getElementById('notebook-actions');
-            if(actionBtn) actionBtn.style.display = count > 0 ? 'block' : 'none';
-        }
-
-        function renderNotebook() {
-            const container = document.getElementById('notebook-list');
-            const savedIds = Object.keys(savedWines);
-            
-            if (savedIds.length === 0) {
-                container.innerHTML = `
-                <div class="empty-state">
-                    <svg><use href="#icon-heart"></use></svg>
-                    <h3>No wines saved</h3>
-                    <p>Explore the producers and tap the heart icon to save your tasting notes here.</p>
-                </div>`;
-                document.getElementById('notebook-actions').style.display = 'none';
-                return;
-            }
-            
-            document.getElementById('notebook-actions').style.display = 'block';
-
-            container.innerHTML = savedIds.map(id => {
-                let foundWine = null; let foundProducer = null;
-                producers.forEach(p => { p.wines.forEach(w => { if(w.id === id) { foundWine = w; foundProducer = p; } }); });
-                if(!foundWine) {
-                    eventData.masterclasses.forEach(mc => { mc.wines.forEach(w => { if(w.id === id) { foundWine = w; foundProducer = {id: w.producerId, name: w.producerName + ' (MC)'}; } }); });
-                }
-                
-                if (foundWine) {
-                    let organicHtml = foundWine.organic ? `<svg class="grape-icon inline"><use href="#icon-grape"></use></svg>` : '';
-                    let vintageText = foundWine.vintage !== 'NV' ? ` ${foundWine.vintage}` : '';
-                    
-                    return `
-                    <div class="wine-item">
-                        <button class="heart-btn active" data-wine-id="${foundWine.id}">
-                            <svg><use href="#icon-heart-filled"></use></svg>
-                        </button>
-                        <div class="wine-header" onclick="window.openProducerById('${foundProducer.id}')">
-                            <div style="color:var(--brand); font-weight:700; margin-bottom:4px; font-size:11px; text-transform:uppercase;">${foundProducer.name}</div>
-                            <div class="wine-name">
-                                ${foundWine.name}${vintageText} 
-                                ${organicHtml}
-                            </div>
-                            <div class="wine-meta"><span class="wine-type-badge ${foundWine.color || 'red'}"></span> ${foundWine.type}</div>
-                        </div>
-                        <textarea class="wine-note-input" data-wine-id="${foundWine.id}" placeholder="Tasting notes...">${wineNotes[foundWine.id] || ''}</textarea>
-                    </div>`;
-                }
-                return '';
-            }).join('');
-            attachWineListeners(container);
-        }
-        
-        function renderMasterclasses() {
-            const mcContainer = document.getElementById('masterclass-list');
-            
-            if (!eventData.masterclasses || eventData.masterclasses.length === 0) {
-                mcContainer.innerHTML = `<div class="empty-state"><p>No masterclasses scheduled.</p></div>`;
-                return;
-            }
-
-            mcContainer.innerHTML = eventData.masterclasses.map(mc => {
-                let winesHtml = mc.wines.map(w => {
-                    let isSaved = !!savedWines[w.id];
-                    return `
-                    <div class="mc-wine-row" onclick="window.openProducerById('${w.producerId}')">
-                        <div class="mc-wine-info">
-                            <strong>${w.producerName}</strong>
-                            <span>
-                                <span class="wine-type-badge ${w.color || 'red'}"></span>
-                                ${w.name} ${w.vintage} &bull; Table ${w.table}
-                            </span>
-                        </div>
-                        <button class="heart-btn ${isSaved ? 'active' : ''}" style="position:static;" data-wine-id="${w.id}">
-                            <svg><use href="${isSaved ? '#icon-heart-filled' : '#icon-heart'}"></use></svg>
-                        </button>
-                    </div>`
-                }).join('');
-                
-                return `
-                <div class="mc-card">
-                    <div class="mc-header">
-                        <div class="mc-time">${mc.time}</div>
-                        <h3 class="mc-title">${mc.title}</h3>
-                        <p class="mc-speaker">${mc.speaker}</p>
-                        <p class="mc-target">${mc.target}</p>
-                    </div>
-                    <div class="mc-wines">${winesHtml}</div>
-                </div>`;
-            }).join('');
-            attachWineListeners(mcContainer);
-        }
-        
-        // iCal
-        document.getElementById('btn-calendar-ics').addEventListener('click', () => {
-            const icsData = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Barolo & Friends Oslo\nDTSTART:20260831T130000Z\nDTEND:20260831T200000Z\nLOCATION:Gamle Logen, Oslo\nEND:VEVENT\nEND:VCALENDAR";
-            const blob = new Blob([icsData], { type: 'text/calendar' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = 'barolo_friends_oslo.ics'; a.click();
-        });
-
-        // Email Export
-        document.getElementById('export-notes').addEventListener('click', () => {
-            let emailBody = "My Tasting Notes - Barolo & Friends\n\n";
-            Object.keys(savedWines).forEach(id => {
-                let foundWine = null; let foundProducer = null;
-                producers.forEach(p => { p.wines.forEach(w => { if(w.id === id) { foundWine = w; foundProducer = p; } }); });
-                if(!foundWine) { eventData.masterclasses.forEach(mc => { mc.wines.forEach(w => { if(w.id === id) { foundWine = w; foundProducer = {name: w.producerName}; } }); }); }
-                if(foundWine) {
-                    emailBody += `PRODUCER: ${foundProducer.name}\n`;
-                    emailBody += `WINE: ${foundWine.name} (${foundWine.vintage})\n`;
-                    if(wineNotes[id]) emailBody += `NOTE: ${wineNotes[id]}\n`;
-                    emailBody += `\n---------------------------\n\n`;
-                }
-            });
-            window.location.href = `mailto:?subject=My Tasting Notes - Barolo & Friends&body=${encodeURIComponent(emailBody)}`;
-        });
-        
-        // PWA logic
-        let deferredPrompt;
-        const pwaBanner = document.getElementById('pwa-banner');
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault(); deferredPrompt = e; pwaBanner.style.display = 'flex';
-        });
-        document.getElementById('pwa-install-btn').addEventListener('click', async () => {
-            pwaBanner.style.display = 'none';
-            if(deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
-        });
-        document.getElementById('pwa-close-btn').addEventListener('click', () => {
-            pwaBanner.style.display = 'none';
-        });
-
-        // Init Setup
-        updateNotebookCount();
-        renderProducers();
-        renderMasterclasses();
-        renderNotebook();
-    } catch (error) {
-        console.error("Error in app.js:", error);
     }
-});
+
+    document.getElementById('mp-name').textContent = winery.name || '';
+    document.getElementById('mp-desk').textContent = winery.table ?? '-';
+    document.getElementById('mp-region').textContent = `${winery.city || ''}${winery.region ? `, ${winery.region}` : ''}`;
+
+    const bioText = [winery.bio, winery.production].filter(Boolean).join(' — ');
+    document.getElementById('mp-production').textContent = bioText;
+
+    const modalStatus = formatMarketStatus(winery);
+    const statusBadge = document.getElementById('mp-status-badge');
+  if (modalStatus) {
+        document.getElementById('mp-market-status').textContent = modalStatus;
+        statusBadge.className = `status-badge${winery.marketStatus === 'Imported' ? ' is-imported' : (winery.marketStatus === 'Seeking' ? ' is-seeking' : '')}`;
+    } else {
+        statusBadge.className = 'status-badge is-hidden';
+    }
+
+    const iconsRight = document.getElementById('mp-icons-right');
+    iconsRight.replaceChildren();
+    const hospitalityIcons = {
+        accommodation: 'icon-bed',
+        restaurant: 'icon-restaurant',
+        vineyard: 'icon-vineyard',
+        pool: 'icon-pool'
+    };
+    (winery.hospitality || []).forEach((item) => {
+        const iconId = hospitalityIcons[item];
+        if (!iconId) return;
+        const badge = createEl('span', 'eno-icon');
+        badge.title = item;
+        badge.appendChild(createSvgUse(iconId));
+        iconsRight.appendChild(badge);
+    });
+
+    const contactName = document.getElementById('mp-contact-name');
+    const contactRole = document.getElementById('mp-contact-role');
+    const websiteLink = document.getElementById('mp-website');
+    const emailLink = document.getElementById('mp-email');
+
+    contactName.textContent = winery.contact?.name || 'Producer Team';
+    contactRole.textContent = winery.contact?.role || '';
+
+    const safeSite = safeUrl(winery.website, '');
+    if (safeSite) {
+        websiteLink.href = safeSite;
+        websiteLink.textContent = safeSite.replace(/^https?:\/\//, '');
+        websiteLink.classList.remove('is-hidden');
+    } else {
+        websiteLink.classList.add('is-hidden');
+    }
+
+    if (winery.contact?.email) {
+        emailLink.href = `mailto:${winery.contact.email}`;
+        emailLink.classList.remove('is-hidden');
+    } else {
+        emailLink.classList.add('is-hidden');
+    }
+
+    const winesWrap = document.getElementById('mp-wines');
+    winesWrap.replaceChildren();
+    (winery.wines || []).forEach((wine) => {
+        winesWrap.appendChild(createWineCard(wine, winery, false));
+    });
+
+    dom.dialogProducer.showModal();
+}
+
+function renderNotebookFilters() {
+    if (!dom.notebookFilters) return;
+    dom.notebookFilters.replaceChildren();
+
+    NOTEBOOK_FILTERS.forEach((f) => {
+        const btn = createEl('button', `filter-btn${state.notebookFilter === f.id ? ' active' : ''}`, f.label);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(state.notebookFilter === f.id));
+        btn.addEventListener('click', () => {
+            state.notebookFilter = f.id;
+            renderNotebookFilters();
+            renderNotebook();
+        });
+        dom.notebookFilters.appendChild(btn);
+    });
+}
+
+function renderNotebook() {
+    if (!dom.notebookList || !state.data) return;
+    const items = collectSavedItems(state.data, state.notebook, state.notebookFilter);
+
+    dom.notebookList.replaceChildren();
+    dom.notebookActions?.classList.toggle('is-hidden', items.length === 0);
+
+    if (items.length === 0) {
+        const empty = createEl('div', 'empty-state');
+        empty.appendChild(createSvgUse('icon-heart'));
+        empty.appendChild(createEl('h3', '', 'No saved wines yet'));
+        empty.appendChild(createEl('p', '', 'Tap the heart, mark To taste / Tasted, or write a note on any wine to see it here.'));
+        dom.notebookList.appendChild(empty);
+        return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    let lastWineryId = null;
+
+    items.forEach(({ winery, wine }) => {
+        if (state.notebookFilter === 'producers' && winery.id !== lastWineryId) {
+            const groupHeader = createEl('h3', 'notebook-producer-group', `${winery.name} — Table ${winery.table ?? '-'}`);
+            fragment.appendChild(groupHeader);
+            lastWineryId = winery.id;
+        }
+        fragment.appendChild(createWineCard(wine, winery, state.notebookFilter !== 'producers'));
+    });
+
+    dom.notebookList.appendChild(fragment);
+}
+
+function setupNavigation() {
+    const navButtons = document.querySelectorAll('.nav-item, .nav-item-desktop');
+    const sections = document.querySelectorAll('.page-section');
+
+    navButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.dataset.target;
+            if (!targetId) return;
+
+            navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
+            sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
+            if (targetId === 'section-notebook') renderNotebook();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+}
+
+function setupDialogs() {
+    document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const dialog = document.getElementById(btn.dataset.closeDialog);
+            dialog?.close();
+        });
+    });
+
+    [dom.dialogProducer, dom.dialogInfo, dom.dialogMap].forEach((dialog) => {
+        if (!dialog) return;
+        dialog.addEventListener('click', (e) => {
+            if (e.target === dialog) dialog.close();
+        });
+    });
+
+    document.getElementById('btn-info-desktop')?.addEventListener('click', () => dom.dialogInfo.showModal());
+    document.getElementById('btn-info-mobile')?.addEventListener('click', () => dom.dialogInfo.showModal());
+    document.getElementById('btn-open-map')?.addEventListener('click', () => {
+        dom.dialogInfo.close();
+        dom.dialogMap.showModal();
+    });
+
+    document.getElementById('btn-calendar-ics')?.addEventListener('click', () => {
+        const ics = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'DTSTART:20260831T110000Z',
+            'DTEND:20260831T180000Z',
+            'SUMMARY:Barolo & Friends Oslo',
+            'LOCATION:Gamle Logen, Oslo',
+            'END:VEVENT',
+            'END:VCALENDAR'
+        ].join('\r\n');
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'barolo-and-friends-oslo.ics';
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+    let mapZoom = 1;
+    const applyMapZoom = (nextZoom) => {
+        mapZoom = Math.min(3, Math.max(1, nextZoom));
+        if (dom.floorPlanImg) {
+            dom.floorPlanImg.style.width = `${Math.round(mapZoom * 100)}%`;
+        }
+        const resetBtn = document.getElementById('map-zoom-reset');
+        if (resetBtn) resetBtn.textContent = `${Math.round(mapZoom * 100)}%`;
+    };
+
+    document.getElementById('map-zoom-in')?.addEventListener('click', () => applyMapZoom(mapZoom + 0.6));
+    document.getElementById('map-zoom-out')?.addEventListener('click', () => applyMapZoom(mapZoom - 0.6));
+    document.getElementById('map-zoom-reset')?.addEventListener('click', () => applyMapZoom(1));
+    dom.floorPlanImg?.addEventListener('dblclick', () => applyMapZoom(mapZoom > 1 ? 1 : 2.2));
+}
+
+function setupControls() {
+    dom.searchInput?.addEventListener('input', (e) => {
+        state.filters.query = e.target.value;
+        applyFiltersAndRender();
+    });
+
+    const toggleFilter = (btn, key) => {
+        btn?.addEventListener('click', () => {
+            state.filters[key] = !state.filters[key];
+            btn.classList.toggle('active', state.filters[key]);
+            btn.setAttribute('aria-pressed', String(state.filters[key]));
+            applyFiltersAndRender();
+        });
+    };
+
+    toggleFilter(dom.filterBarolo, 'barolo');
+    toggleFilter(dom.filterBio, 'organic');
+    toggleFilter(dom.filterSeeking, 'seeking');
+
+    dom.sortSelect?.addEventListener('change', (e) => {
+        state.filters.sort = e.target.value;
+        applyFiltersAndRender();
+    });
+
+    dom.btnReset?.addEventListener('click', () => {
+        state.filters = { query: '', barolo: false, organic: false, seeking: false, sort: 'table' };
+        if (dom.searchInput) dom.searchInput.value = '';
+        if (dom.sortSelect) dom.sortSelect.value = 'table';
+        [dom.filterBarolo, dom.filterBio, dom.filterSeeking].forEach((btn) => {
+            btn?.classList.remove('active');
+            btn?.setAttribute('aria-pressed', 'false');
+        });
+        applyFiltersAndRender();
+    });
+
+    dom.exportNotesBtn?.addEventListener('click', () => {
+        const items = collectSavedItems(state.data, state.notebook, 'all');
+        if (items.length === 0) return;
+        window.location.href = buildExportMailto(state.data?.event?.title, items);
+    });
+
+    window.addEventListener('scroll', () => {
+        dom.backToTop?.classList.toggle('is-hidden', window.scrollY < 300);
+    }, { passive: true });
+
+    dom.backToTop?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
+
+function hydrateEventHeader(eventInfo) {
+    if (!eventInfo) return;
+    if (eventInfo.title) dom.eventTitle.textContent = eventInfo.title;
+    if (eventInfo.city || eventInfo.dateLabel) {
+        dom.eventDateCity.textContent = [eventInfo.city, eventInfo.dateLabel].filter(Boolean).join(', ');
+    }
+    if (eventInfo.floorPlanImage && dom.floorPlanImg) {
+        dom.floorPlanImg.src = safeUrl(eventInfo.floorPlanImage, 'assets/floorplan.webp');
+        const fsLink = document.getElementById('floor-plan-fullscreen');
+        if (fsLink) fsLink.href = dom.floorPlanImg.src;
+    }
+
+    const infoTitle = document.getElementById('info-event-title');
+    const infoDate = document.getElementById('info-event-date');
+    const infoVenue = document.getElementById('info-event-venue');
+    if (infoTitle && eventInfo.title) infoTitle.textContent = `${eventInfo.title} ${eventInfo.city || ''}`.trim();
+    if (infoDate && eventInfo.dateLabel) infoDate.textContent = eventInfo.dateLabel;
+    if (infoVenue && eventInfo.venue) infoVenue.textContent = eventInfo.venue;
+
+    const bindOptionalLink = (id, url) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const clean = safeUrl(url, '');
+        if (clean) {
+            el.href = clean;
+            el.classList.remove('is-hidden');
+        } else {
+            el.classList.add('is-hidden');
+        }
+    };
+
+    bindOptionalLink('btn-tickets-url', eventInfo.ticketsUrl);
+    bindOptionalLink('btn-trade-url', eventInfo.tradeUrl);
+    bindOptionalLink('btn-territory-pdf', eventInfo.territoryMapPdfUrl);
+}
+
+function setupPwa() {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch((err) => {
+                console.warn('SW registration failed:', err);
+            });
+        });
+    }
+
+    const installArea = document.getElementById('pwa-install-area');
+    const installBtn = document.getElementById('pwa-install-btn');
+    const iosTooltip = document.getElementById('ios-install-tooltip');
+    if (!installArea || !installBtn) return;
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    let deferredPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installArea.classList.remove('is-hidden');
+    });
+
+    if (isIos && !isStandalone) {
+        installArea.classList.remove('is-hidden');
+    }
+
+    installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installArea.classList.add('is-hidden');
+            return;
+        }
+        if (isIos && iosTooltip) {
+            iosTooltip.classList.toggle('is-hidden');
+        }
+    });
+}
+
+async function init() {
+    setupNavigation();
+    setupDialogs();
+    setupControls();
+    setupPwa();
+    updateNotebookBadges();
+    renderNotebookFilters();
+
+    try {
+        let sheetId = '';
+        try {
+            const cfgRes = await fetch('./event-config.json');
+            if (cfgRes.ok) {
+                const cfg = await cfgRes.json();
+                sheetId = (cfg.sheetId || '').trim();
+            }
+        } catch { /* fallback a GOOGLE_SHEET_API_URL diretto o mock-data */ }
+
+        let dataUrl = './mock-data.json';
+        if (GOOGLE_SHEET_API_URL.startsWith('http')) {
+            dataUrl = sheetId
+                ? `${GOOGLE_SHEET_API_URL}?sheet=${encodeURIComponent(sheetId)}`
+                : GOOGLE_SHEET_API_URL;
+        }
+
+        const response = await fetch(dataUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        state.data = data;
+        hydrateEventHeader(data.event);
+        state.indexedWineries = buildIndex(data);
+        applyFiltersAndRender();
+        renderNotebook();
+
+        renderMasterclasses(document.getElementById('masterclass-list'), state.data, {
+            onOpenWinery: openProducerDialog,
+            getEntry: (wineId) => getWineEntry(state.notebook, wineId),
+            onToggleFavourite: (wineId, nextFav) =>
+                handleNotebookPatch(wineId, { favourite: nextFav }, () => renderNotebook())
+        });
+        renderPartnerSections(document.getElementById('partners-list'), state.data);
+    } catch (err) {
+        console.error('Failed to load catalogue:', err);
+        dom.mainCounter.textContent = 'Unable to load catalogue';
+        dom.producerList.replaceChildren(
+            createEl('div', 'empty-state', 'Unable to load event data. Please check your connection.')
+        );
+        showToast('Error loading catalogue data.');
+    }
+}
+
+init();

@@ -1,0 +1,201 @@
+{
+  "event": {
+    "id": "bf-oslo-2026",
+    "title": "Barolo & Friends",
+    "city": "Oslo",
+    "country": "Norway",
+    "date": "2026-08-31",
+    "dateLabel": "August 31st, 2026",
+    "venue": "Gamle Logen, Grev Wedels plass 2, Oslo",
+    "hours": {
+      "trade": "13:00 - 16:00",
+      "consumers": "16:45 - 20:00"
+    },
+    "ticketsUrl": "https://www.ivinidelpiemonte.com/events/oslo-2026/tickets",
+    "territoryMapPdfUrl": "assets/docs/piedmont-territory-map.pdf",
+    "floorPlanImage": "assets/floorplan.jpg"
+  },
+  "wineries": [
+    {
+      "id": "w-001",
+      "table": 1,
+      "name": "Cantina Rocche del Bricco",
+      "city": "La Morra",
+      "region": "Piedmont",
+      "bio": "Family-owned estate cultivating Nebbiolo and Barbera on calcareous marl soils since 1924, with low-intervention cellar practices.",
+      "consortiumId": "p-cons-01",
+      "marketStatus": "Imported",
+      "importerName": "Nordic Vintners AS",
+      "organic": true,
+      "hospitality": ["accommodation", "vineyard"],
+      "logoUrl": "assets/logos/rocche-del-bricco.webp",
+      "shopUrl": "https://www.vinmonopolet.no/example-rocche",
+      "website": "https://www.rocchedelbricco.it",
+      "contact": {
+        "name": "Marco Ferrero",
+        "role": "Winemaker & Owner",
+        "email": "info@rocchedelbricco.it"
+      },
+      "wines": [
+        {
+          "id": "wine-101",
+          "name": "Barolo DOCG Brunate",
+          "vintage": "2021",
+          "color": "red",
+          "style": "Still",
+          "denomination": "Barolo DOCG",
+          "organic": true
+        },
+        {
+          "id": "wine-102",
+          "name": "Langhe Nebbiolo DOC Bricco",
+          "vintage": "2023",
+          "color": "red",
+          "style": "Still",
+          "denomination": "Langhe DOC",
+          "organic": true
+        }
+      ]
+    },
+    {
+      "id": "w-002",
+      "table": 2,
+      "name": "Tenuta Colle d'Oro",
+      "city": "Serralunga d'Alba",
+      "region": "Piedmont",
+      "bio": "Historic hillside vineyards in Serralunga producing structured, age-worthy Barolo and crisp Alta Langa Metodo Classico.",
+      "consortiumId": "p-cons-01",
+      "marketStatus": "Seeking",
+      "importerName": "",
+      "organic": false,
+      "hospitality": ["restaurant", "pool"],
+      "logoUrl": "assets/logos/colle-doro.webp",
+      "shopUrl": "",
+      "website": "https://www.tenutacolledoro.it",
+      "contact": {
+        "name": "Elena Boffa",
+        "role": "Export Manager",
+        "email": "export@tenutacolledoro.it"
+      },
+      "wines": [
+        {
+          "id": "wine-201",
+          "name": "Barolo DOCG Lazzarito",
+          "vintage": "2020",
+          "color": "red",
+          "style": "Still",
+          "denomination": "Barolo DOCG",
+          "organic": false
+        },
+        {
+          "id": "wine-202",
+          "name": "Alta Langa DOCG Pas Dosé",
+          "vintage": "2020",
+          "color": "sparkling",
+          "style": "Metodo Classico",
+          "denomination": "Alta Langa DOCG",
+          "organic": false
+        }
+      ]
+    },
+    {
+      "id": "w-003",
+      "table": 3,
+      "name": "Podere San Quirico",
+      "city": "Gavi",
+      "region": "Piedmont",
+      "bio": "Boutique organic estate dedicated to mineral Cortese whites from single-vineyard parcels in the heart of Gavi.",
+      "consortiumId": "",
+      "marketStatus": "Other",
+      "importerName": "Direct Ho.Re.Ca. Distribution",
+      "organic": true,
+      "hospitality": ["vineyard"],
+      "logoUrl": "assets/logos/san-quirico.webp",
+      "shopUrl": "",
+      "website": "https://www.poderesanquirico.it",
+      "contact": {
+        "name": "Luca Gastaldi",
+        "role": "Commercial Director",
+        "email": "luca@poderesanquirico.it"
+      },
+      "wines": [
+        {
+          "id": "wine-301",
+          "name": "Gavi DOCG del Comune di Gavi",
+          "vintage": "2024",
+          "color": "white",
+          "style": "Still",
+          "denomination": "Gavi DOCG",
+          "organic": true
+        },
+        {
+          "id": "wine-302",
+          "name": "Piemonte Rosato DOC",
+          "vintage": "2024",
+          "color": "rose",
+          "style": "Still",
+          "denomination": "Piemonte DOC",
+          "organic": true
+        }
+      ]
+    }
+  ],
+  "masterclasses": [
+    {
+      "id": "mc-01",
+      "title": "Cru Comparison: La Morra vs Serralunga d'Alba",
+      "time": "14:00 - 15:00",
+      "room": "Main Hall - First Floor",
+      "speaker": "Alessandro Rossi, DipWSET",
+      "target": "Trade & Sommeliers",
+      "wines": [
+        {
+          "servingOrder": 1,
+          "wineId": "wine-102",
+          "wineryId": "w-001",
+          "wineryName": "Cantina Rocche del Bricco",
+          "wineName": "Langhe Nebbiolo DOC Bricco",
+          "vintage": "2023"
+        },
+        {
+          "servingOrder": 2,
+          "wineId": "wine-101",
+          "wineryId": "w-001",
+          "wineryName": "Cantina Rocche del Bricco",
+          "wineName": "Barolo DOCG Brunate",
+          "vintage": "2021"
+        },
+        {
+          "servingOrder": 3,
+          "wineId": "wine-201",
+          "wineryId": "w-002",
+          "wineryName": "Tenuta Colle d'Oro",
+          "wineName": "Barolo DOCG Lazzarito",
+          "vintage": "2020"
+        }
+      ]
+    }
+  ],
+  "partnerSections": [
+    {
+      "id": "sec-organizers",
+      "title": "Organizers & Institutional Partners",
+      "items": [
+        {
+          "id": "p-cons-01",
+          "name": "I Vini del Piemonte",
+          "description": "Consortium promoting Piedmontese fine wines across international markets through B2B and consumer tastings.",
+          "website": "https://www.ivinidelpiemonte.com",
+          "logoUrl": "assets/logos/ivp-logo.webp"
+        },
+        {
+          "id": "p-org-02",
+          "name": "Tellus Wine",
+          "description": "Norwegian wine agency and event partner specializing in artisanal Italian producers.",
+          "website": "https://www.telluswine.no",
+          "logoUrl": "assets/logos/tellus-logo.webp"
+        }
+      ]
+    }
+  ]
+}

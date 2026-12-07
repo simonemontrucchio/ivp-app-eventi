@@ -2,28 +2,26 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Barolo & Friends</title>
-    <link rel="manifest" href="manifest.json?v=5.5">
-    <meta name="theme-color" content="#7A1528">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Barolo &amp; Friends</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#b32543">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
-    
-    <!-- FORZATURA GOOGLE FONTS -->
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="style.css?v=5.5">
+
+    <link rel="stylesheet" href="style.css">
 </head>
-<body data-version="1.0.1">
-    
-    <svg style="display:none;">
+<body>
+
+    <svg class="svg-sprite" aria-hidden="true">
         <symbol id="icon-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
-        <symbol id="icon-glass" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1-1-1v-5.11C6.67 15.35 3 11.83 3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5c0 4.33-3.67 7.85-8 8.39V21a1 1 0 0 1-1 1zM5.1 8c.37 2.87 2.76 5.14 5.9 5.43V14c0 3.86-3.14 7-7 7H3a1 1 0 0 1 0-2h1c2.76 0 5-2.24 5-5v-.57A6.97 6.97 0 0 1 5.1 8zM12 14c3.31 0 6-2.69 6-6H6c0 3.31 2.69 6 6 6z" fill-rule="evenodd" clip-rule="evenodd"/></symbol>
-        <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.5a1 1 0 0 1-1.86-.73C4.1 15 6 9.5 13.5 6.64 12 5.5 10 5 8 5a1 1 0 0 1 0-2c3.27 0 6 1.48 8.1 3.58a1 1 0 0 1 .9 1.42z"/></symbol>
-        <symbol id="icon-handshake" viewBox="0 0 24 24"><path d="M11 11h2v2h-2zm-3-3h2v2H8zm6 0h2v2h-2zm-9 6h2v2H5zm12 0h2v2h-2z" fill-rule="evenodd" clip-rule="evenodd"/></symbol>
+       <symbol id="icon-glass" viewBox="0 0 24 24"><path d="M7 2h10l-.6 6.2A4.5 4.5 0 0 1 13 12.4V19h3.5a1 1 0 1 1 0 2h-9a1 1 0 1 1 0-2H11v-6.6A4.5 4.5 0 0 1 7.6 8.2L7 2zm2.1 2l.4 4a2.5 2.5 0 0 0 5 0l.4-4H9.1z"/></symbol>
+        <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M19.5 3.5c-6.5 0-12 3.3-13.8 9.2-.5 1.7-.4 3.4.2 4.9l-2.2 2.2a1 1 0 1 0 1.4 1.4l2.2-2.2c1.5.6 3.2.7 4.9.2 5.9-1.8 9.2-7.3 9.2-13.8a1.9 1.9 0 0 0-1.9-1.9zm-8.6 13.7c-1.4.4-2.7.2-3.7-.4l5.9-5.9a1 1 0 0 0-1.4-1.4l-5.9 5.9c-.6-1-.8-2.3-.4-3.7C6.8 7.5 11.2 5.6 17.4 5.5c-.1 6.2-2 10.6-6.5 11.7z"/></symbol>
+        <symbol id="icon-handshake" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm6.9 6h-3a15.3 15.3 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4a13.4 13.4 0 0 1 1.9 4h-3.8A13.4 13.4 0 0 1 12 4zM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h3a15.3 15.3 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16zm3-8h-3a8 8 0 0 1 4.4-3.6A15.3 15.3 0 0 0 8.1 8zM12 20a13.4 13.4 0 0 1-1.9-4h3.8A13.4 13.4 0 0 1 12 20zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.2 5.6A15.3 15.3 0 0 0 15.9 16h3a8 8 0 0 1-4.4 3.6zM16.3 14a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4z"/></symbol>
         <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
-        <symbol id="icon-heart-filled" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></symbol>
         <symbol id="icon-map" viewBox="0 0 24 24"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></symbol>
         <symbol id="icon-calendar" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></symbol>
         <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></symbol>
@@ -37,102 +35,103 @@
         <symbol id="icon-phone" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></symbol>
         <symbol id="icon-bed" viewBox="0 0 24 24"><path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/></symbol>
         <symbol id="icon-restaurant" viewBox="0 0 24 24"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></symbol>
-        <symbol id="icon-pool" viewBox="0 0 24 24"><path d="M22 21H2v-2h20v2zm-2.03-3H4.03c1.37-1.16 2.37-2.7 2.76-4.4.15-.65.22-1.31.21-1.95 0-.08.01-.16.02-.23.1-1.63 1.45-2.92 3.1-2.92 1.66 0 3.01 1.31 3.1 2.94.01.07.02.14.02.22-.01.64.06 1.3.21 1.95.39 1.7 1.39 3.24 2.76 4.39zM8.13 10.37c-.77.16-1.39.73-1.64 1.48-.12.38-.17.77-.16 1.16-.01.76-.23 1.5-.64 2.13.98-1 1.62-2.3 1.79-3.7.13-.19.32-.34.54-.42.23-.08.47-.07.7-.01.02-.01.04-.02.05-.03-.21-.19-.44-.39-.64-.61zm7.74 0c-.21.22-.44.42-.64.61.02.01.03.02.05.03.22-.06.46-.07.7-.01.22.07.41.22.54.42.17 1.4.81 2.7 1.79 3.7-.41-.63-.63-1.37-.64-2.13.01-.39-.04-.78-.16-1.16-.25-.75-.87-1.32-1.64-1.48zM12 4.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5zm0 3c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5z"/></symbol>
+        <symbol id="icon-pool" viewBox="0 0 24 24"><path d="M22 21H2v-2h20v2zm-2.03-3H4.03c1.37-1.16 2.37-2.7 2.76-4.4.15-.65.22-1.31.21-1.95 0-.08.01-.16.02-.23.1-1.63 1.45-2.92 3.1-2.92 1.66 0 3.01 1.31 3.1 2.94.01.07.02.14.02.22-.01.64.06 1.3.21 1.95.39 1.7 1.39 3.24 2.76 4.39zM12 4.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5z"/></symbol>
         <symbol id="icon-vineyard" viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></symbol>
         <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></symbol>
-        
-        <!-- VERO ICONA GRAPPOLO D'UVA -->
         <symbol id="icon-grape" viewBox="0 0 24 24">
             <path d="M15.5 3c-2 0-3 1.5-3 1.5s.5 1.5 2 1.5 2.5-1 2.5-1 1-1-1.5-2z"/>
             <path d="M11 2v4h2V2h-2z"/>
-            <circle cx="12" cy="9" r="3"/>
-            <circle cx="16" cy="10" r="3"/>
-            <circle cx="8" cy="10" r="3"/>
-            <circle cx="10" cy="14" r="3"/>
-            <circle cx="14" cy="14" r="3"/>
-            <circle cx="12" cy="18" r="3"/>
+            <circle cx="12" cy="9" r="3"/><circle cx="16" cy="10" r="3"/><circle cx="8" cy="10" r="3"/>
+            <circle cx="10" cy="14" r="3"/><circle cx="14" cy="14" r="3"/><circle cx="12" cy="18" r="3"/>
         </symbol>
     </svg>
 
-    <div id="pwa-banner" class="pwa-toast" style="display:none;">
-        <div class="pwa-content">
-            <svg class="pwa-icon"><use href="#icon-install"></use></svg>
-            <div>
-                <strong>Install App</strong>
-                <p>Add to your home screen</p>
-            </div>
-        </div>
-        <div style="display:flex; gap:8px;">
-            <button id="pwa-install-btn" class="btn-gold small">Install</button>
-            <button id="pwa-close-btn" class="btn-close-toast"><svg><use href="#icon-close"></use></svg></button>
-        </div>
-    </div>
-
-    <nav class="top-nav-desktop">
+    <nav class="top-nav-desktop" aria-label="Primary navigation">
         <div class="top-nav-inner">
             <div class="top-nav-brand">
-                <h1 style="font-family:var(--font-heading); font-size:22px; font-weight:700; color:var(--brand); margin:0;">B&F</h1>
+                <span class="brand-mark">B&amp;F</span>
             </div>
             <div class="top-nav-links">
-                <button class="nav-item-desktop active" data-target="section-producers">Producers</button>
-                <button class="nav-item-desktop" data-target="section-masterclasses">Masterclasses</button>
-                <button class="nav-item-desktop" data-target="section-notebook">Notebook <span class="badge" id="count-notebook-desktop" style="display:none;">0</span></button>
+                <button type="button" class="nav-item-desktop active" data-target="section-producers">Producers</button>
+                <button type="button" class="nav-item-desktop" data-target="section-masterclasses">Masterclasses</button>
+                <button type="button" class="nav-item-desktop" data-target="section-notebook">
+                    Notebook <span class="badge is-hidden" id="count-notebook-desktop">0</span>
+                </button>
+                <button type="button" class="nav-item-desktop" data-target="section-partners">Partners</button>
             </div>
-            <button id="btn-info-desktop" class="btn-outline-gold">Event Info</button>
+            <button type="button" id="btn-info-desktop" class="btn-outline-gold">Event Info</button>
         </div>
     </nav>
 
     <div class="main-content">
-        <div class="main-cover" style="background-image: url('assets/cover.jpg')"></div>
+        <div class="main-cover" style="background-image: url('assets/cover.webp')"></div>
 
         <header class="page-header-title">
-            <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+            <div class="header-row">
                 <div>
-                    <h1 id="event-title">Barolo & Friends</h1>
+                    <h1 id="event-title">Barolo &amp; Friends</h1>
                     <div class="subtitle" id="event-date-city">Oslo, August 31st 2026</div>
                 </div>
-                <button id="btn-info-mobile" class="btn-outline-gold small mobile-only">Event Info</button>
+                <button type="button" id="btn-info-mobile" class="btn-outline-gold small mobile-only">Event Info</button>
             </div>
-            <div class="counter-text" id="main-counter">24 producers &bull; 132 wines</div>
+            <div class="counter-text" id="main-counter">Loading catalogue...</div>
         </header>
 
         <section id="section-producers" class="page-section active">
             <div class="filters-wrap">
                 <div class="search-input-wrap">
-                    <svg class="search-icon"><use href="#icon-search"></use></svg>
-                    <input type="text" id="search-input" placeholder="Search wine, producer, city, table...">
+                    <svg class="search-icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                    <input type="search" id="search-input" placeholder="Search wine, producer, city, table..." aria-label="Search producers and wines">
                 </div>
-                
+
                 <div class="controls-row">
                     <div class="quick-filters">
-                        <button id="filter-barolo" class="filter-btn">
-                            <svg class="filter-icon"><use href="#icon-glass"></use></svg> Barolo
+                        <button type="button" id="filter-barolo" class="filter-btn" aria-pressed="false">
+                            <svg class="filter-icon" aria-hidden="true"><use href="#icon-glass"></use></svg> Barolo
                         </button>
-                        <button id="filter-bio" class="filter-btn">
-                            <svg class="filter-icon"><use href="#icon-leaf"></use></svg> Organic
+                        <button type="button" id="filter-bio" class="filter-btn" aria-pressed="false">
+                            <svg class="filter-icon" aria-hidden="true"><use href="#icon-grape"></use></svg> Organic
                         </button>
-                        <button id="filter-seeking" class="filter-btn">
-                            <svg class="filter-icon"><use href="#icon-handshake"></use></svg> Seeking Importer
+                        <button type="button" id="filter-seeking" class="filter-btn" aria-pressed="false">
+                            <svg class="filter-icon" aria-hidden="true"><use href="#icon-handshake"></use></svg> Seeking Importer
                         </button>
                     </div>
-                    
+
                     <div class="sort-actions">
-                        <select id="sort-select" class="sort-dropdown">
+                        <select id="sort-select" class="sort-dropdown" aria-label="Sort producers">
                             <option value="table">Sort: Table order</option>
                             <option value="az">Sort: A-Z</option>
                             <option value="city">Sort: City</option>
                         </select>
-                        <button id="btn-reset" class="btn-reset">Reset</button>
+                        <button type="button" id="btn-reset" class="btn-reset">Reset</button>
                     </div>
                 </div>
             </div>
-            <main id="producer-list" class="producer-grid"></main>
+
+            <main id="producer-list" class="producer-grid">
+                <!-- Loading Skeleton (rimosso al termine del fetch JSON) -->
+                <article class="skeleton-card" aria-hidden="true">
+                    <div class="skeleton-line short"></div>
+                    <div class="skeleton-line title"></div>
+                    <div class="skeleton-line medium"></div>
+                </article>
+                <article class="skeleton-card" aria-hidden="true">
+                    <div class="skeleton-line short"></div>
+                    <div class="skeleton-line title"></div>
+                    <div class="skeleton-line medium"></div>
+                </article>
+                <article class="skeleton-card" aria-hidden="true">
+                    <div class="skeleton-line short"></div>
+                    <div class="skeleton-line title"></div>
+                    <div class="skeleton-line medium"></div>
+                </article>
+            </main>
         </section>
 
         <section id="section-masterclasses" class="page-section">
             <div class="section-header">
                 <h2>Masterclass Programme</h2>
-                <p>Explore the exclusive tastings and save wines.</p>
+                <p>Explore the guided tastings and save your favourite wines.</p>
             </div>
             <div id="masterclass-list" class="mc-container"></div>
         </section>
@@ -140,79 +139,99 @@
         <section id="section-notebook" class="page-section">
             <div class="section-header">
                 <h2>My Tasting Notes</h2>
-                <p>Wines you have saved will appear here.</p>
+                <p>Filter your saved wines and export your notes at any time.</p>
             </div>
+            <div id="notebook-filters" class="quick-filters notebook-filter-bar"></div>
             <div id="notebook-list" class="wines-list"></div>
-            
-            <div id="notebook-actions" style="display:none; text-align:center; padding:0 20px;">
-                <button id="export-notes" class="btn-primary" style="width: 100%;">
-                    <svg class="btn-icon"><use href="#icon-mail"></use></svg> Email my notes
+            <div id="notebook-actions" class="notebook-actions is-hidden">
+                <button type="button" id="export-notes" class="btn-primary full-width">
+                    <svg class="btn-icon" aria-hidden="true"><use href="#icon-mail"></use></svg> Email my notes
                 </button>
             </div>
         </section>
+
+        <section id="section-partners" class="page-section">
+            <div class="section-header">
+                <h2>Partners &amp; Sponsors</h2>
+                <p>Institutions and organizations supporting the event.</p>
+            </div>
+            <div id="partners-list" class="mc-container"></div>
+        </section>
     </div>
-        
+
     <footer class="app-footer">
         <div class="footer-content">
-            <p>Organized by</p>
+            <div id="pwa-install-area" class="pwa-install-area is-hidden">
+                <button type="button" id="pwa-install-btn" class="btn-gold small">
+                    <svg class="btn-icon" aria-hidden="true"><use href="#icon-install"></use></svg> Install App
+                </button>
+                <div id="ios-install-tooltip" class="ios-tooltip is-hidden" role="status">
+                    On iPhone/iPad: tap the <strong>Share</strong> icon in Safari, then choose <strong>Add to Home Screen</strong>.
+                </div>
+            </div>
+            <p class="footer-label">Organized by</p>
             <strong>I Vini del Piemonte &amp; Tellus Wine</strong><br>
-            <a href="https://www.ivinidelpiemonte.com" target="_blank" style="color:var(--brand); font-weight:600; font-size:13px;">www.ivinidelpiemonte.com</a>
+            <a href="https://www.ivinidelpiemonte.com" target="_blank" rel="noopener noreferrer" class="footer-link">www.ivinidelpiemonte.com</a>
+            <p class="privacy-note">
+                Your tasting notes are stored locally on this device. Do not clear your browser history or website data during the event to keep your notebook intact.
+            </p>
         </div>
     </footer>
 
-    <nav class="bottom-nav">
-        <button class="nav-item active" data-target="section-producers">
-            <svg class="nav-icon"><use href="#icon-users"></use></svg>
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+        <button type="button" class="nav-item active" data-target="section-producers">
+            <svg class="nav-icon" aria-hidden="true"><use href="#icon-users"></use></svg>
             <span>Producers</span>
         </button>
-        <button class="nav-item" data-target="section-masterclasses">
-            <svg class="nav-icon"><use href="#icon-list"></use></svg>
+        <button type="button" class="nav-item" data-target="section-masterclasses">
+            <svg class="nav-icon" aria-hidden="true"><use href="#icon-list"></use></svg>
             <span>Masterclasses</span>
         </button>
-        <button class="nav-item" data-target="section-notebook">
+        <button type="button" class="nav-item" data-target="section-notebook">
             <div class="nav-icon-wrap">
-                <svg class="nav-icon"><use href="#icon-heart"></use></svg>
-                <span class="badge" id="count-notebook" style="display:none;">0</span>
+                <svg class="nav-icon" aria-hidden="true"><use href="#icon-heart"></use></svg>
+                <span class="badge is-hidden" id="count-notebook">0</span>
             </div>
             <span>Notebook</span>
         </button>
+        <button type="button" class="nav-item" data-target="section-partners">
+            <svg class="nav-icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+            <span>Partners</span>
+        </button>
     </nav>
-    
-    <button id="back-to-top" class="back-to-top is-hidden">
-        <svg><use href="#icon-arrow-up"></use></svg>
+
+    <button type="button" id="back-to-top" class="back-to-top is-hidden" aria-label="Back to top">
+        <svg aria-hidden="true"><use href="#icon-arrow-up"></use></svg>
     </button>
 
-    <!-- Producer Modal -->
-    <div class="modal-overlay" id="overlay-producer">
-        <div class="bottom-sheet" id="sheet-producer">
+    <!-- Native Dialog: Producer Detail -->
+    <dialog id="dialog-producer" class="native-dialog">
+        <div class="dialog-sheet">
             <div class="sheet-header">
-                <div>
-                    <svg viewBox="0 0 100 100" class="modal-logo" id="mp-logo">
-                        <rect width="100" height="100" fill="#f5f5f5"/>
-                        <text x="50" y="55" font-family="sans-serif" font-size="20" fill="#9E804E" text-anchor="middle">LOGO</text>
-                    </svg>
+                <div class="sheet-title-wrap">
+                    <img id="mp-logo" class="modal-logo" src="assets/icon-192.png" alt="Producer logo" loading="lazy">
+                    <span id="mp-logo-fallback" class="modal-logo logo-monogram is-hidden" aria-hidden="true"></span>
                     <h2 id="mp-name" class="sheet-title">Producer Name</h2>
                 </div>
-                <button class="close-btn" data-close="overlay-producer"><svg><use href="#icon-close"></use></svg></button>
+                <button type="button" class="close-btn" data-close-dialog="dialog-producer" aria-label="Close">
+                    <svg aria-hidden="true"><use href="#icon-close"></use></svg>
+                </button>
             </div>
             <div class="sheet-body">
                 <div class="detail-top">
-                    <div class="mp-info-right">
-                        <div class="mp-table">Table <strong id="mp-desk">0</strong></div>
-                        <div class="mp-region" id="mp-region">Region, City</div>
-                        
-                        <div style="display:flex; justify-content:space-between; align-items: flex-start; flex-wrap:wrap; margin-top:8px;">
-                            <div>
-                                <div id="mp-production" style="font-size:13px; color:var(--text-muted); margin-bottom: 8px;"></div>
-                                <div class="status-badge" id="mp-status-badge">
-                                    <span class="dot"></span> <span id="mp-market-status">Status</span>
-                                </div>
+                    <div class="mp-table">Table <strong id="mp-desk">0</strong></div>
+                    <div class="mp-region" id="mp-region">Region, City</div>
+                    <div class="detail-meta-row">
+                        <div>
+                            <div id="mp-production" class="mp-bio"></div>
+                            <div class="status-badge" id="mp-status-badge">
+                                <span id="mp-market-status">Status</span>
                             </div>
-                            <div class="eno-icons" id="mp-icons-right"></div>
                         </div>
+                        <div class="eno-icons" id="mp-icons-right"></div>
                     </div>
                 </div>
-                
+
                 <div class="eno-badges" id="mp-badges"></div>
 
                 <div class="contact-box">
@@ -222,113 +241,126 @@
                             <strong id="mp-contact-name">Name</strong>
                             <i id="mp-contact-role">Role</i>
                         </div>
-                        <a id="mp-website" href="#" target="_blank" style="font-size:12px; color:var(--text-muted); display:block; margin-top:4px;">website</a>
+                        <a id="mp-website" href="#" target="_blank" rel="noopener noreferrer" class="contact-website">website</a>
                     </div>
-                    <a id="mp-email" href="#" class="btn-outline-gold" style="width: auto;">
-                        <svg class="btn-icon"><use href="#icon-mail"></use></svg> Email
+                    <a id="mp-email" href="#" class="btn-outline-gold">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-mail"></use></svg> Email
                     </a>
                 </div>
 
                 <h3 class="wines-header">Wines for tasting</h3>
-                <div id="mp-wines" class="wines-list"></div>
-                
+                <div id="mp-wines" class="wines-list-inline"></div>
+
                 <div class="legend-box">
                     <strong>Legend:</strong>
                     <div class="legend-items">
-                        <span><span class="wine-type-badge red"></span> Red Wine</span>
-                        <span><span class="wine-type-badge white"></span> White Wine</span>
+                        <span><span class="wine-type-badge red"></span> Red</span>
+                        <span><span class="wine-type-badge white"></span> White</span>
                         <span><span class="wine-type-badge sparkling"></span> Sparkling</span>
                         <span><span class="wine-type-badge rose"></span> Rosé</span>
-                        <span><svg class="grape-icon inline" style="margin-right:2px;"><use href="#icon-grape"></use></svg> Organic Wine</span>
+                        <span><svg class="grape-icon inline" aria-hidden="true"><use href="#icon-grape"></use></svg> Organic</span>
                     </div>
-                    <div class="legend-items" style="margin-top:8px;">
-                        <span><svg class="eno-icon-small"><use href="#icon-bed"></use></svg> Accommodation</span>
-                        <span><svg class="eno-icon-small"><use href="#icon-restaurant"></use></svg> Restaurant</span>
-                        <span><svg class="eno-icon-small"><use href="#icon-vineyard"></use></svg> Vineyard Activities</span>
-                        <span><svg class="eno-icon-small"><use href="#icon-pool"></use></svg> Pool</span>
+                    <div class="legend-items legend-secondary">
+                        <span><svg class="eno-icon-small" aria-hidden="true"><use href="#icon-bed"></use></svg> Accommodation</span>
+                        <span><svg class="eno-icon-small" aria-hidden="true"><use href="#icon-restaurant"></use></svg> Restaurant</span>
+                        <span><svg class="eno-icon-small" aria-hidden="true"><use href="#icon-vineyard"></use></svg> Vineyard</span>
+                        <span><svg class="eno-icon-small" aria-hidden="true"><use href="#icon-pool"></use></svg> Pool</span>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <!-- Info Modal -->
-    <div class="modal-overlay" id="overlay-info">
-        <div class="bottom-sheet" id="sheet-info">
+    <!-- Native Dialog: Event Info -->
+    <dialog id="dialog-info" class="native-dialog">
+        <div class="dialog-sheet">
             <div class="sheet-header">
                 <h2 class="sheet-title">Event Information</h2>
-                <button class="close-btn" data-close="overlay-info"><svg><use href="#icon-close"></use></svg></button>
+                <a class="btn-action is-hidden" id="btn-tickets-url" href="#" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-globe"></use></svg> Buy Consumer Tickets
+                    </a>
+                    <a class="btn-action is-hidden" id="btn-trade-url" href="#" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-users"></use></svg> Trade Registration (Free)
+                    </a>
+                    <a class="btn-action is-hidden" id="btn-territory-pdf" href="#" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-map"></use></svg> Download Territory Map (PDF)
+                    </a>
+                <button type="button" class="close-btn" data-close-dialog="dialog-info" aria-label="Close">
+                    <svg aria-hidden="true"><use href="#icon-close"></use></svg>
+                </button>
             </div>
             <div class="sheet-body">
-                <div class="info-card" style="margin-bottom: 20px;">
-                    <h3 style="font-family:var(--font-heading); font-size:22px; color:var(--brand); margin-bottom:12px;">Barolo & Friends Oslo</h3>
-                    <p><strong>Date:</strong> August 31st, 2026</p>
-                    <p><strong>Venue:</strong> Gamle Logen, Oslo</p>
-                    <p style="margin-top:12px; font-size:14px; color:var(--text-muted); line-height:1.5;">
+                <div class="info-card">
+                    <h3 id="info-event-title" class="info-title">Barolo &amp; Friends Oslo</h3>
+                    <p><strong>Date:</strong> <span id="info-event-date">August 31st, 2026</span></p>
+                    <p><strong>Venue:</strong> <span id="info-event-venue">Gamle Logen, Oslo</span></p>
+                    <p id="info-event-hours" class="info-hours">
                         <strong>13:00–16:00:</strong> Walk-Around Tasting (Trade only)<br>
                         <strong>16:45–20:00:</strong> Walk-Around Tasting (Wine lovers)
                     </p>
                 </div>
-                
+
                 <div class="info-actions">
-                    <button class="btn-action" id="btn-open-map">
-                        <svg class="btn-icon"><use href="#icon-map"></use></svg> View Floor Plan
+                    <button type="button" class="btn-action" id="btn-open-map">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-map"></use></svg> View Interactive Floor Plan
                     </button>
-                    <a class="btn-action" href="https://maps.google.com/?q=Gamle+Logen,+Oslo" target="_blank">
-                        <svg class="btn-icon"><use href="#icon-pin"></use></svg> Open in Google Maps
+                    <a class="btn-action" id="btn-google-maps" href="https://maps.google.com/?q=Gamle+Logen,+Oslo" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-pin"></use></svg> Open in Google Maps
                     </a>
-                    <button class="btn-action" id="btn-calendar-ics">
-                        <svg class="btn-icon"><use href="#icon-calendar"></use></svg> Download .ics (Apple/Outlook)
+                    <button type="button" class="btn-action" id="btn-calendar-ics">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> Download .ics (Apple/Outlook)
                     </button>
-                    <a class="btn-action" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Barolo+%26+Friends+Oslo&dates=20260831T110000Z/20260831T180000Z&details=Official+Event+Walk+Around+Tasting&location=Gamle+Logen,+Oslo" target="_blank">
-                        <svg class="btn-icon"><use href="#icon-calendar"></use></svg> Add to Google Calendar
+                    <a class="btn-action" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Barolo+%26+Friends+Oslo&dates=20260831T110000Z/20260831T180000Z&details=Official+Event+Walk+Around+Tasting&location=Gamle+Logen,+Oslo" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> Add to Google Calendar
                     </a>
                 </div>
-                
+
                 <div class="info-card">
-                    <h4 style="font-family:var(--font-heading); font-size:18px; margin-bottom:10px; color:var(--brand-dark);">Contact Us</h4>
-                    <p style="font-size:13px; margin-bottom:16px;">To request a customized educational tour for sommeliers or for info:</p>
+                    <h4 class="info-subtitle">Contact Us</h4>
+                    <p class="info-contact-intro">For customized educational tours or event inquiries:</p>
                     <div class="contact-list">
                         <a href="tel:+390173787166" class="contact-link">
-                            <div class="contact-icon-wrapper"><svg class="contact-icon"><use href="#icon-phone"></use></svg></div>
+                            <span class="contact-icon-wrapper"><svg class="contact-icon" aria-hidden="true"><use href="#icon-phone"></use></svg></span>
                             +39 0173.787166
                         </a>
                         <a href="mailto:eventi@ivinidelpiemonte.com" class="contact-link">
-                            <div class="contact-icon-wrapper"><svg class="contact-icon"><use href="#icon-mail"></use></svg></div>
+                            <span class="contact-icon-wrapper"><svg class="contact-icon" aria-hidden="true"><use href="#icon-mail"></use></svg></span>
                             eventi@ivinidelpiemonte.com
                         </a>
-                        <a href="https://www.ivinidelpiemonte.com" target="_blank" class="contact-link">
-                            <div class="contact-icon-wrapper"><svg class="contact-icon"><use href="#icon-globe"></use></svg></div>
+                        <a href="https://www.ivinidelpiemonte.com" target="_blank" rel="noopener noreferrer" class="contact-link">
+                            <span class="contact-icon-wrapper"><svg class="contact-icon" aria-hidden="true"><use href="#icon-globe"></use></svg></span>
                             www.ivinidelpiemonte.com
                         </a>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <!-- Map Modal -->
-    <div class="modal-overlay" id="overlay-map">
-        <div class="bottom-sheet" style="max-height: 95vh;">
+    <!-- Native Dialog: Interactive Floor Plan -->
+<dialog id="dialog-map" class="native-dialog dialog-wide">
+        <div class="dialog-sheet">
             <div class="sheet-header">
                 <h2 class="sheet-title">Floor Plan</h2>
-                <button class="close-btn" data-close="overlay-map"><svg><use href="#icon-close"></use></svg></button>
+                <button type="button" class="close-btn" data-close-dialog="dialog-map" aria-label="Close">
+                    <svg aria-hidden="true"><use href="#icon-close"></use></svg>
+                </button>
             </div>
-            <div class="sheet-body" style="text-align:center;">
-                <img src="assets/floorplan.jpg" style="width:100%; height:auto; border-radius:6px; border:1px solid #E8E5E1;">
+            <div class="sheet-body map-body">
+                <div id="floor-plan-container" class="floor-plan-container">
+                    <img id="floor-plan-img" src="assets/floorplan.webp" alt="Event floor plan" loading="lazy">
+                </div>
+                <div class="map-zoom-controls">
+                    <button type="button" id="map-zoom-out" class="btn-outline-gold small">−</button>
+                    <button type="button" id="map-zoom-reset" class="btn-outline-gold small">100%</button>
+                    <button type="button" id="map-zoom-in" class="btn-outline-gold small">+</button>
+                </div>
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <script src="assets/fuse.min.js"></script>
-    <script src="data.js?v=5.5"></script>
-    <script src="app.js?v=5.5"></script>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js?v=5.5').catch(e => console.log(e));
-            });
-        }
-    </script>
+    <div id="app-toast" class="app-toast is-hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="app.js"></script>
 </body>
 </html>

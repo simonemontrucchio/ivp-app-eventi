@@ -1,14 +1,71 @@
+const CACHE_NAME = 'bf-pwa-v1';
+const APP_SHELL = [
+    './',
+    './index.html',
+    './style.css',
+    './app.js',
+    './catalogue-search.js',
+    './notebook-core.js',
+    './organisations.js',
+    './manifest.json',
+    './assets/icon-192.png',
+    './assets/icon-512.png'
+];
 
-const CACHE_NAME = 'bf-cache-v5.0';
-self.addEventListener('install', e => { self.skipWaiting(); });
-self.addEventListener('activate', e => {
-    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
-    self.clients.claim();
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(APP_SHELL))
+            .then(() => self.skipWaiting())
+    );
 });
-self.addEventListener('fetch', e => {
-    e.respondWith(fetch(e.request).then(res => {
-        const resClone = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(e.request, resClone));
-        return res;
-    }).catch(() => caches.match(e.request)));
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+            ))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('fetch', (event) => {
+    const req = event.request;
+    if (req.method !== 'GET') return;
+
+    const url = new URL(req.url);
+    if (!url.protocol.startsWith('http')) return;
+
+    if (
+        url.pathname.endsWith('.json') ||
+        url.hostname === 'script.google.com' ||
+        url.hostname === 'script.googleusercontent.com'
+    ) {
+        event.respondWith(
+            fetch(req)
+                .then((networkRes) => {
+                    if (networkRes.ok) {
+                        const clone = networkRes.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+                    }
+                    return networkRes;
+                })
+                .catch(() => caches.match(req))
+        );
+        return;
+    }
+
+    event.respondWith(
+        caches.match(req).then((cached) => {
+            if (cached) return cached;
+            return fetch(req).then((networkRes) => {
+                if (networkRes.ok && url.origin === self.location.origin) {
+                    const clone = networkRes.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+                }
+                return networkRes;
+            });
+        })
+    );
 });
