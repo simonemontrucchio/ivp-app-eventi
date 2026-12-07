@@ -1,20 +1,21 @@
 /* Barolo & Friends - Lightweight GPU-Safe Stylesheet (Priorità 0) */
 :root {
---brand: #b32543;
+    --brand: #b32543;
     --brand-dark: #781529;
     --accent-gold: #9E804E;
-    --bg-cream: #FDFBF7;
-    --bg-skeleton: #F3EFE7;
+    --bg-cream: #F9F5EE;
+    --bg-modal-body: #F3ECE1;
+    --bg-skeleton: #EFE8DC;
     --text-main: #1C1C1E;
     --text-muted: #555555;
     --text-muted-light: #777777;
 
-    --surface-card: rgba(255, 255, 255, 0.92);
-    --surface-border: rgba(0, 0, 0, 0.07);
-    --surface-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    --surface-card: rgba(255, 255, 255, 0.94);
+    --surface-border: rgba(120, 21, 41, 0.08);
+    --surface-shadow: inset 1px 1px 0 #ffffff, 0 8px 20px rgba(120, 21, 41, 0.07);
 
-    --glass-fixed-bg: rgb(255 255 255 / 0.78);
-    --glass-fixed-shadow: 0 12px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --glass-fixed-bg: rgb(255 255 255 / 0.80);
+    --glass-fixed-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 
     --font-heading: 'Playfair Display', Georgia, serif;
     --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -33,8 +34,10 @@
 body {
     background-color: var(--bg-cream);
     background-image:
-        radial-gradient(circle at 10% 15%, rgba(122, 21, 40, 0.06) 0%, transparent 45%),
-        radial-gradient(circle at 90% 60%, rgba(158, 128, 78, 0.08) 0%, transparent 45%);
+        radial-gradient(circle at 8% 12%, rgba(179, 37, 67, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 92% 48%, rgba(158, 128, 78, 0.18) 0%, transparent 50%),
+        radial-gradient(circle at 20% 88%, rgba(179, 37, 67, 0.09) 0%, transparent 45%);
+    background-attachment: fixed;
     color: var(--text-main);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
@@ -160,7 +163,7 @@ a {
     justify-content: center;
     align-items: center;
     gap: 8px;
-    background: transparent;
+    background: rgba(255, 255, 255, 0.7);
     color: var(--accent-gold);
     padding: 8px 16px;
     border-radius: 100px;
@@ -172,7 +175,7 @@ a {
 }
 
 .btn-outline-gold:hover {
-    background: rgba(158, 128, 78, 0.08);
+    background: rgba(158, 128, 78, 0.12);
 }
 
 .btn-outline-gold.small {
@@ -273,12 +276,6 @@ a {
     background-color: var(--brand-dark);
 }
 
-@media (min-width: 768px) {
-    .main-cover {
-        height: 200px;
-    }
-}
-
 .page-header-title {
     padding: 24px 20px 16px;
     max-width: 1000px;
@@ -327,7 +324,7 @@ a {
     background: var(--glass-fixed-bg);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
-    border: 1px solid rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: 100px;
     corner-shape: squircle;
     box-shadow: var(--glass-fixed-shadow);
@@ -408,7 +405,7 @@ a {
     color: #fff;
     border: none;
     border-radius: 50%;
-    box-shadow: 0 6px 16px rgba(122, 21, 40, 0.28);
+    box-shadow: 0 6px 16px rgba(120, 21, 41, 0.3);
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -430,7 +427,7 @@ a {
     pointer-events: none;
 }
 
-/* Filters & Search (Nessun blur su elementi a scorrimento) */
+/* Filters & Search */
 .filters-wrap {
     padding: 0 20px 16px;
     max-width: 1000px;
@@ -460,6 +457,8 @@ a {
     font-family: var(--font-body);
     background: var(--surface-card);
     border: 1px solid var(--surface-border);
+    border-top-color: #fff;
+    border-left-color: #fff;
     border-radius: 100px;
     box-shadow: var(--surface-shadow);
     outline: none;
@@ -487,22 +486,33 @@ a {
 .quick-filters {
     display: flex;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+}
+
+.quick-filters::-webkit-scrollbar {
+    display: none;
 }
 
 .filter-btn {
-    padding: 8px 16px;
+    padding: 7px 12px;
     background: var(--surface-card);
     border: 1px solid var(--surface-border);
+    border-top-color: #fff;
+    border-left-color: #fff;
     border-radius: 100px;
     corner-shape: squircle;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
     color: var(--text-main);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
     box-shadow: var(--surface-shadow);
     transition: background-color 0.2s, color 0.2s;
 }
@@ -524,6 +534,14 @@ a {
     display: flex;
     gap: 8px;
     align-items: center;
+    width: 100%;
+    justify-content: space-between;
+}
+
+@media (min-width: 768px) {
+    .sort-actions {
+        width: auto;
+    }
 }
 
 .sort-dropdown {
@@ -534,6 +552,7 @@ a {
     font-size: 13px;
     color: var(--text-main);
     cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .btn-reset {
@@ -546,7 +565,7 @@ a {
     text-decoration: underline;
 }
 
-/* Sections & Cards (Zero blur per 60/120 fps) */
+/* Sections & Cards (Zero blur, bordi luce bianchi) */
 .page-section {
     max-width: 1000px;
     margin: 0 auto;
@@ -571,6 +590,8 @@ a {
 .wine-item {
     background: var(--surface-card);
     border: 1px solid var(--surface-border);
+    border-top: 1px solid #ffffff;
+    border-left: 1px solid #ffffff;
     border-radius: var(--radius);
     corner-shape: squircle;
     padding: 20px;
@@ -586,7 +607,7 @@ a {
 
 .producer-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.07);
+    box-shadow: inset 1px 1px 0 #ffffff, 0 12px 26px rgba(120, 21, 41, 0.11);
 }
 
 /* Loading Skeleton (GPU-only translateX) */
@@ -685,6 +706,22 @@ a {
     background: #fff;
 }
 
+.logo-monogram {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    color: var(--brand);
+    background: #F4EFE6;
+    border: 1px solid rgba(179, 37, 67, 0.25);
+    border-radius: 50%;
+    flex-shrink: 0;
+    user-select: none;
+}
+
 .card-title {
     font-family: var(--font-heading);
     font-size: 22px;
@@ -700,13 +737,25 @@ a {
 .status-badge {
     display: inline-flex;
     align-items: center;
-    padding: 5px 10px;
+    padding: 5px 11px;
     border-radius: 100px;
     background: #F4EFE6;
     border: 1px solid var(--surface-border);
     font-size: 11px;
     font-weight: 600;
     color: var(--brand-dark);
+}
+
+.status-badge.is-seeking {
+    background: var(--brand);
+    color: #ffffff;
+    border-color: var(--brand);
+}
+
+.status-badge.is-imported {
+    background: #F2F2F5;
+    color: #555555;
+    border-color: #E0E0E5;
 }
 
 .card-bottom {
@@ -779,15 +828,15 @@ a {
 }
 
 .native-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.42);
+    background: rgba(24, 8, 12, 0.48);
 }
 
 .dialog-sheet {
-    background: var(--bg-cream);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: var(--bg-modal-body);
+    border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: var(--radius-lg);
     corner-shape: squircle;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.25);
     display: flex;
     flex-direction: column;
     max-height: 90vh;
@@ -796,11 +845,11 @@ a {
 
 .sheet-header {
     padding: 18px 22px;
-    border-bottom: 1px solid var(--surface-border);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #fff;
+    background: #ffffff;
 }
 
 .sheet-title-wrap {
@@ -849,6 +898,7 @@ a {
 .sheet-body {
     padding: 20px;
     overflow-y: auto;
+    background: var(--bg-modal-body);
 }
 
 /* Producer Detail */
@@ -888,7 +938,7 @@ a {
 .mp-bio {
     font-size: 13px;
     color: var(--text-muted);
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     line-height: 1.45;
 }
 
@@ -924,8 +974,10 @@ a {
 }
 
 .contact-box {
-    background: var(--surface-card);
+    background: #ffffff;
     border: 1px solid var(--surface-border);
+    border-top: 1px solid #fff;
+    border-left: 1px solid #fff;
     border-radius: 14px;
     padding: 16px;
     margin-bottom: 24px;
@@ -933,6 +985,7 @@ a {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
 .contact-text {
@@ -975,10 +1028,10 @@ a {
 .wines-header {
     font-size: 11px;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--brand-dark);
     text-transform: uppercase;
     letter-spacing: 1px;
-    border-bottom: 1px solid var(--surface-border);
+    border-bottom: 1px solid rgba(120, 21, 41, 0.14);
     padding-bottom: 8px;
     margin-bottom: 14px;
 }
@@ -992,6 +1045,10 @@ a {
 .wine-item {
     position: relative;
     padding: 16px;
+    background: #ffffff;
+    border: 1px solid var(--surface-border);
+    border-left: 3px solid rgba(179, 37, 67, 0.35);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .heart-btn {
@@ -1035,7 +1092,7 @@ a {
 .grape-icon {
     width: 14px;
     height: 14px;
-    fill: var(--brand);
+    fill: #9c9900;
     flex-shrink: 0;
 }
 
@@ -1062,9 +1119,9 @@ a {
 
 .wine-note-input {
     width: 100%;
-    background: #fff;
-    border: 1px solid var(--surface-border);
-    border-radius: 8px;
+    background: #FAF7F2;
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    border-radius: 10px;
     padding: 10px 12px;
     font-size: 14px;
     resize: vertical;
@@ -1077,11 +1134,60 @@ a {
 .wine-note-input:focus {
     outline: none;
     border-color: var(--accent-gold);
+    background: #ffffff;
+}
+
+/* Notebook Wine Controls */
+.wine-producer-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--accent-gold);
+    margin-bottom: 4px;
+    padding-right: 36px;
+}
+
+.wine-status-pills {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.status-pill {
+    padding: 5px 12px;
+    border-radius: 100px;
+    border: 1px solid var(--surface-border);
+    background: #F7F4EE;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.status-pill.active {
+    background: var(--brand);
+    color: #fff;
+    border-color: transparent;
+}
+
+.note-char-count {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-muted-light);
+    margin-top: 4px;
+}
+
+.notebook-producer-group {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--brand-dark);
+    margin-top: 8px;
 }
 
 /* Legend & Info */
 .legend-box {
-    background: var(--surface-card);
+    background: #ffffff;
     border: 1px solid var(--surface-border);
     border-radius: 12px;
     padding: 12px 16px;
@@ -1123,6 +1229,7 @@ a {
 
 .info-card {
     margin-bottom: 18px;
+    background: #ffffff;
 }
 
 .info-title {
@@ -1172,6 +1279,7 @@ a {
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .btn-action:hover {
@@ -1196,7 +1304,7 @@ a {
 .contact-icon-wrapper {
     width: 32px;
     height: 32px;
-    background: #fff;
+    background: #F7F4EE;
     border: 1px solid var(--surface-border);
     border-radius: 50%;
     display: flex;
@@ -1211,7 +1319,7 @@ a {
     fill: var(--text-muted);
 }
 
-/* Floor Plan Container */
+/* Floor Plan Container & Zoom */
 .map-body {
     text-align: center;
 }
@@ -1222,111 +1330,26 @@ a {
     width: 100%;
     max-height: 70vh;
     overflow: auto;
+    -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y pinch-zoom;
     border-radius: 10px;
     border: 1px solid var(--surface-border);
+    background: #ffffff;
 }
 
 .floor-plan-container img {
     display: block;
     width: 100%;
+    max-width: none;
     height: auto;
+    transition: width 0.2s ease-out;
 }
 
-/* Toast Notification */
-.app-toast {
-    position: fixed;
-    bottom: calc(var(--bottom-nav-height) + 18px);
-    left: 50%;
-    transform: translate3d(-50%, 0, 0);
-    background: var(--brand-dark);
-    color: #fff;
-    padding: 12px 18px;
-    border-radius: 100px;
-    font-size: 13px;
-    font-weight: 500;
-    z-index: 1200;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    max-width: calc(100% - 32px);
-    text-align: center;
-}
-
-.empty-state {
-    text-align: center;
-    padding: 48px 20px;
-    color: var(--text-muted);
+.map-zoom-controls {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.empty-state svg {
-    width: 48px;
-    height: 48px;
-    fill: rgba(0, 0, 0, 0.12);
-    margin-bottom: 12px;
-}
-
-.empty-state h3 {
-    font-family: var(--font-heading);
-    font-size: 20px;
-    color: var(--brand-dark);
-    margin-bottom: 6px;
-}
-
-.empty-state p {
-    font-size: 13px;
-    max-width: 300px;
-    line-height: 1.4;
-}
-
-
-/* Notebook Wine Controls */
-.wine-producer-label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--accent-gold);
-    margin-bottom: 4px;
-    padding-right: 36px;
-}
-
-.wine-status-pills {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-.status-pill {
-    padding: 5px 12px;
-    border-radius: 100px;
-    border: 1px solid var(--surface-border);
-    background: #fff;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.status-pill.active {
-    background: var(--brand);
-    color: #fff;
-    border-color: transparent;
-}
-
-.note-char-count {
-    text-align: right;
-    font-size: 11px;
-    color: var(--text-muted-light);
-    margin-top: 4px;
-}
-
-.notebook-producer-group {
-    font-family: var(--font-heading);
-    font-size: 18px;
-    color: var(--brand-dark);
-    margin-top: 8px;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
 }
 
 /* Masterclasses & Partners */
@@ -1475,81 +1498,49 @@ a {
     color: var(--text-main);
 }
 
-/* Map Internal Zoom Controls */
-.floor-plan-container {
-    -webkit-overflow-scrolling: touch;
+/* Toast Notification */
+.app-toast {
+    position: fixed;
+    bottom: calc(var(--bottom-nav-height) + 18px);
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    background: var(--brand-dark);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 1200;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    max-width: calc(100% - 32px);
+    text-align: center;
 }
 
-.floor-plan-container img {
-    max-width: none;
-    transition: width 0.2s ease-out;
-}
-
-.map-zoom-controls {
+.empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
     display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 12px;
-}
-
-/* Monogramma Iniziali Fallback Logo */
-.logo-monogram {
-    display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+}
+
+.empty-state svg {
+    width: 48px;
+    height: 48px;
+    fill: rgba(0, 0, 0, 0.12);
+    margin-bottom: 12px;
+}
+
+.empty-state h3 {
     font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 16px;
-    letter-spacing: 0.5px;
-    color: var(--brand);
-    background: #F4EFE6;
-    border: 1px solid rgba(179, 37, 67, 0.25);
-    border-radius: 50%;
-    flex-shrink: 0;
-    user-select: none;
+    font-size: 20px;
+    color: var(--brand-dark);
+    margin-bottom: 6px;
 }
 
-/* Colori distinti Imported vs Seeking */
-/* Seeking risalta (Bordeaux pieno), Imported discreto (Argento neutro) */
-.status-badge.is-seeking {
-    background: var(--brand);
-    color: #ffffff;
-    border-color: var(--brand);
-    font-weight: 600;
-}
-
-.status-badge.is-imported {
-    background: #F4F4F6;
-    color: #555555;
-    border-color: #E2E2E6;
-}
-
-/* Barra filtri compatta e ordinata */
-.quick-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-}
-
-.quick-filters::-webkit-scrollbar {
-    display: none;
-}
-
-.filter-btn {
-    padding: 7px 12px;
-    font-size: 12.5px;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.sort-actions {
-    width: 100%;
-    justify-content: space-between;
-}
-
-@media (min-width: 768px) {
-    .sort-actions {
-        width: auto;
-    }
+.empty-state p {
+    font-size: 13px;
+    max-width: 300px;
+    line-height: 1.4;
 }
