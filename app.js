@@ -169,6 +169,35 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     const entry = getWineEntry(state.notebook, wine.id);
     const item = createEl('div', 'wine-item');
 
+    if (showProducerHeader && winery) {
+        const headerRow = createEl('div', 'wine-card-top-meta');
+        if (wine.servingOrder != null) {
+            headerRow.appendChild(createEl('span', 'wine-order-badge', `${wine.servingOrder}°`));
+        }
+        const tableLabel = winery.table != null && winery.table !== '' && winery.table !== '-'
+            ? ` • Table ${winery.table}`
+            : '';
+        const canOpen = Boolean(onProducerClick && winery.id && winery.id !== 'mc');
+        const prodLine = createEl(
+            'div',
+            `wine-producer-label${canOpen ? ' is-clickable' : ''}`,
+            `${winery.name}${tableLabel}${canOpen ? ' →' : ''}`
+        );
+        if (canOpen) {
+            prodLine.addEventListener('click', onProducerClick);
+        }
+        headerRow.appendChild(prodLine);
+        item.appendChild(headerRow);
+    }
+
+    const titleRow = createEl('div', 'wine-title-row');
+    const nameEl = createEl('div', 'wine-name', wine.name);
+    if (onProducerClick && winery?.id && winery.id !== 'mc') {
+        nameEl.style.cursor = 'pointer';
+        nameEl.addEventListener('click', onProducerClick);
+    }
+    titleRow.appendChild(nameEl);
+
     const heartBtn = createEl('button', `heart-btn${entry.favourite ? ' active' : ''}`);
     heartBtn.type = 'button';
     heartBtn.setAttribute('aria-label', 'Toggle favourite');
@@ -182,23 +211,8 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
             renderNotebook();
         }
     });
-    item.appendChild(heartBtn);
-
-    if (showProducerHeader && winery) {
-        const tableLabel = winery.table != null && winery.table !== '' && winery.table !== '-'
-            ? ` • Table ${winery.table}`
-            : '';
-        const prodLine = createEl('div', 'wine-producer-label', `${winery.name}${tableLabel}`);
-        if (onProducerClick) {
-            prodLine.style.cursor = 'pointer';
-            prodLine.addEventListener('click', onProducerClick);
-        }
-        item.appendChild(prodLine);
-    }
-
-    const nameRow = createEl('div', 'wine-name');
-    nameRow.appendChild(createEl('span', '', wine.name));
-    item.appendChild(nameRow);
+    titleRow.appendChild(heartBtn);
+    item.appendChild(titleRow);
 
     const meta = createEl('div', 'wine-meta');
     meta.appendChild(createEl('span', `wine-type-badge ${wine.color || 'red'}`));
@@ -264,9 +278,16 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
 
     const charCounter = createEl('div', 'note-char-count', `${entry.note.length}/${MAX_NOTE_LENGTH}`);
 
+    const syncNoteBtnLabel = (isOpen) => {
+        const hasVal = textarea.value.trim().length > 0;
+        noteToggleBtn.textContent = isOpen ? '− Close' : (hasVal ? 'Note ✓' : '+ Note');
+        noteToggleBtn.classList.toggle('has-note', hasVal);
+    };
+
     noteToggleBtn.addEventListener('click', () => {
         const isHidden = noteWrap.classList.toggle('is-hidden');
         noteToggleBtn.setAttribute('aria-expanded', String(!isHidden));
+        syncNoteBtnLabel(!isHidden);
         if (!isHidden) textarea.focus();
     });
 
@@ -275,9 +296,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         const val = textarea.value.slice(0, MAX_NOTE_LENGTH);
         if (textarea.value !== val) textarea.value = val;
         charCounter.textContent = `${val.length}/${MAX_NOTE_LENGTH}`;
-        const nowHasNote = val.trim().length > 0;
-        noteToggleBtn.textContent = nowHasNote ? 'Note ✓' : '+ Note';
-        noteToggleBtn.classList.toggle('has-note', nowHasNote);
+        syncNoteBtnLabel(true);
 
         clearTimeout(noteTimer);
         noteTimer = setTimeout(() => {
@@ -409,7 +428,7 @@ function updateCounter() {
     dom.mainCounter.textContent = `${totalWineries} ${totalWineries === 1 ? 'producer' : 'producers'} • ${totalWines} ${totalWines === 1 ? 'wine' : 'wines'}`;
 }
 
-function openProducerDialog(winery) {
+function openProducerDialog(winery, highlightWineName = '') {
     const logo = document.getElementById('mp-logo');
     const logoFallback = document.getElementById('mp-logo-fallback');
     const cleanLogo = safeUrl(winery.logoUrl, '');
@@ -443,7 +462,7 @@ function openProducerDialog(winery) {
 
     const modalStatus = formatMarketStatus(winery);
     const statusBadge = document.getElementById('mp-status-badge');
-  if (modalStatus) {
+    if (modalStatus) {
         document.getElementById('mp-market-status').textContent = modalStatus;
         statusBadge.className = `status-badge${winery.marketStatus === 'Imported' ? ' is-imported' : (winery.marketStatus === 'Seeking' ? ' is-seeking' : '')}`;
     } else {
@@ -498,6 +517,20 @@ function openProducerDialog(winery) {
     });
 
     dom.dialogProducer.showModal();
+
+    if (highlightWineName) {
+        const targetNorm = highlightWineName.toLowerCase().trim();
+        const cards = winesWrap.querySelectorAll('.wine-item');
+        for (const card of cards) {
+            const title = card.querySelector('.wine-name')?.textContent?.toLowerCase() || '';
+            if (title.includes(targetNorm) || targetNorm.includes(title)) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                card.classList.add('is-highlighted');
+                setTimeout(() => card.classList.remove('is-highlighted'), 1600);
+                break;
+            }
+        }
+    }
 }
 
 function renderNotebookFilters() {
@@ -542,7 +575,7 @@ function renderNotebook() {
             fragment.appendChild(groupHeader);
             lastWineryId = winery.id;
         }
-        fragment.appendChild(createWineCard(wine, winery, state.notebookFilter !== 'producers'));
+        fragment.appendChild(createWineCard(wine, winery, state.notebookFilter !== 'producers', () => openProducerDialog(winery, wine.name)));
     });
 
     dom.notebookList.appendChild(fragment);
@@ -563,6 +596,33 @@ function setupNavigation() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
     });
+}
+
+function buildEventCalendarDates(eventInfo) {
+    let datePart = '';
+    const rawDate = String(eventInfo?.date || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+        datePart = rawDate.replace(/-/g, '');
+    } else if (rawDate || eventInfo?.dateLabel) {
+        const parsed = new Date(rawDate || eventInfo.dateLabel);
+        if (!Number.isNaN(parsed.getTime())) {
+            const y = parsed.getFullYear();
+            const m = String(parsed.getMonth() + 1).padStart(2, '0');
+            const d = String(parsed.getDate()).padStart(2, '0');
+            datePart = `${y}${m}${d}`;
+        }
+    }
+    if (!datePart) datePart = '20270208';
+
+    const allTimes = `${eventInfo?.hours?.trade || ''} ${eventInfo?.hours?.consumers || ''}`
+        .match(/\b(\d{1,2}:\d{2})\b/g) || [];
+    const padTime = (t) => {
+        const [h, m] = t.split(':');
+        return `${h.padStart(2, '0')}${m}00`;
+    };
+    const startT = allTimes[0] ? padTime(allTimes[0]) : '110000';
+    const endT = allTimes[allTimes.length - 1] ? padTime(allTimes[allTimes.length - 1]) : '190000';
+    return { start: `${datePart}T${startT}`, end: `${datePart}T${endT}` };
 }
 
 function setupDialogs() {
@@ -612,6 +672,7 @@ function setupDialogs() {
         a.click();
         URL.revokeObjectURL(url);
     });
+
     let mapZoom = 1;
     const applyMapZoom = (nextZoom) => {
         mapZoom = Math.min(3, Math.max(1, nextZoom));
@@ -676,33 +737,6 @@ function setupControls() {
     dom.backToTop?.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
-}
-
-function buildEventCalendarDates(eventInfo) {
-    let datePart = '';
-    const rawDate = String(eventInfo?.date || '').trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
-        datePart = rawDate.replace(/-/g, '');
-    } else if (rawDate || eventInfo?.dateLabel) {
-        const parsed = new Date(rawDate || eventInfo.dateLabel);
-        if (!Number.isNaN(parsed.getTime())) {
-            const y = parsed.getFullYear();
-            const m = String(parsed.getMonth() + 1).padStart(2, '0');
-            const d = String(parsed.getDate()).padStart(2, '0');
-            datePart = `${y}${m}${d}`;
-        }
-    }
-    if (!datePart) datePart = '20270208';
-
-    const allTimes = `${eventInfo?.hours?.trade || ''} ${eventInfo?.hours?.consumers || ''}`
-        .match(/\b(\d{1,2}:\d{2})\b/g) || [];
-    const padTime = (t) => {
-        const [h, m] = t.split(':');
-        return `${h.padStart(2, '0')}${m}00`;
-    };
-    const startT = allTimes[0] ? padTime(allTimes[0]) : '110000';
-    const endT = allTimes[allTimes.length - 1] ? padTime(allTimes[allTimes.length - 1]) : '190000';
-    return { start: `${datePart}T${startT}`, end: `${datePart}T${endT}` };
 }
 
 function hydrateEventHeader(eventInfo) {

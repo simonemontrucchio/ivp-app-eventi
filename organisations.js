@@ -24,12 +24,26 @@ function safeUrl(url, fallback = '#') {
     return fallback;
 }
 
+function buildMcCalendarDates(eventDate, mcTime) {
+    const cleanDate = String(eventDate || '').replace(/[^0-9]/g, '');
+    const datePart = cleanDate.length === 8 ? cleanDate : '20270208';
+    const times = String(mcTime || '').match(/\b(\d{1,2}:\d{2})\b/g) || [];
+    const pad = (t) => {
+        const [h, m] = t.split(':');
+        return `${h.padStart(2, '0')}${m}00`;
+    };
+    const startT = times[0] ? pad(times[0]) : '120000';
+    const endT = times[1] ? pad(times[1]) : '130000';
+    return { start: `${datePart}T${startT}`, end: `${datePart}T${endT}` };
+}
+
 export function renderMasterclasses(container, data, handlers = {}) {
     if (!container) return;
     container.replaceChildren();
 
     const masterclasses = Array.isArray(data?.masterclasses) ? data.masterclasses : [];
     const wineries = Array.isArray(data?.wineries) ? data.wineries : [];
+    const eventInfo = data?.event || {};
 
     if (masterclasses.length === 0) {
         const empty = createEl('div', 'empty-state');
@@ -46,8 +60,60 @@ export function renderMasterclasses(container, data, handlers = {}) {
         const card = createEl('article', 'mc-card');
 
         const header = createEl('div', 'mc-header');
+        const topRow = createEl('div', 'mc-header-top');
         const timeRoom = [mc.time, mc.room].filter(Boolean).join(' • ');
-        if (timeRoom) header.appendChild(createEl('div', 'mc-time', timeRoom));
+        topRow.appendChild(createEl('div', 'mc-time', timeRoom || 'Masterclass'));
+
+        const calActions = createEl('div', 'mc-cal-actions');
+
+        const icsBtn = createEl('button', 'btn-outline-gold small mc-cal-btn');
+        icsBtn.type = 'button';
+        icsBtn.appendChild(createSvgUse('icon-calendar', 'btn-icon'));
+        icsBtn.appendChild(createEl('span', '', '.ics'));
+        icsBtn.addEventListener('click', () => {
+            const { start, end } = buildMcCalendarDates(eventInfo.date, mc.time);
+            const loc = [mc.room, eventInfo.venue].filter(Boolean).join(', ');
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                `DTSTART:${start}`,
+                `DTEND:${end}`,
+                `SUMMARY:${mc.title || 'Masterclass'}`,
+                `DESCRIPTION:${mc.speaker ? `Speaker: ${mc.speaker}` : ''}`,
+                `LOCATION:${loc}`,
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+            const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(mc.title || 'masterclass').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        const { start, end } = buildMcCalendarDates(eventInfo.date, mc.time);
+        const gcalParams = new URLSearchParams({
+            action: 'TEMPLATE',
+            text: mc.title || 'Masterclass',
+            dates: `${start}/${end}`,
+            details: mc.speaker ? `Speaker: ${mc.speaker}` : '',
+            location: [mc.room, eventInfo.venue].filter(Boolean).join(', ')
+        });
+        const gcalLink = createEl('a', 'btn-outline-gold small mc-cal-btn');
+        gcalLink.href = `https://calendar.google.com/calendar/render?${gcalParams.toString()}`;
+        gcalLink.target = '_blank';
+        gcalLink.rel = 'noopener noreferrer';
+        gcalLink.appendChild(createSvgUse('icon-calendar', 'btn-icon'));
+        gcalLink.appendChild(createEl('span', '', 'Google'));
+
+        calActions.appendChild(icsBtn);
+        calActions.appendChild(gcalLink);
+        topRow.appendChild(calActions);
+        header.appendChild(topRow);
+
         header.appendChild(createEl('h3', 'mc-title', mc.title || 'Masterclass'));
         if (mc.speaker) header.appendChild(createEl('div', 'mc-speaker', mc.speaker));
         if (mc.target) header.appendChild(createEl('div', 'mc-target', mc.target));
@@ -67,19 +133,19 @@ export function renderMasterclasses(container, data, handlers = {}) {
             };
 
             if (handlers.createWineCard) {
-                const orderPrefix = mcWine.servingOrder != null ? `${mcWine.servingOrder}. ` : '';
                 const wineObj = {
                     id: mcWine.wineId,
-                    name: `${orderPrefix}${mcWine.wineName || ''}`,
-                    vintage: '',
+                    name: mcWine.wineName || '',
+                    vintage: mcWine.vintage || '',
                     color: mcWine.color || 'red',
                     style: mcWine.style || 'Still',
-                    denomination: '',
-                    organic: Boolean(mcWine.organic)
+                    denomination: mcWine.denomination || '',
+                    organic: Boolean(mcWine.organic),
+                    servingOrder: mcWine.servingOrder
                 };
                 const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, () => {
                     if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {
-                        handlers.onOpenWinery(matchedWinery);
+                        handlers.onOpenWinery(matchedWinery, mcWine.wineName);
                     }
                 });
                 winesList.appendChild(wineCard);
