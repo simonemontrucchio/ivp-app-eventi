@@ -165,7 +165,7 @@ function handleNotebookPatch(wineId, patch, onUpdated) {
     return true;
 }
 
-function createWineCard(wine, winery, showProducerHeader = false) {
+function createWineCard(wine, winery, showProducerHeader = false, onProducerClick = null) {
     const entry = getWineEntry(state.notebook, wine.id);
     const item = createEl('div', 'wine-item');
 
@@ -185,47 +185,77 @@ function createWineCard(wine, winery, showProducerHeader = false) {
     item.appendChild(heartBtn);
 
     if (showProducerHeader && winery) {
-        const prodLine = createEl(
-            'div',
-            'wine-producer-label',
-            `${winery.name} • Table ${winery.table ?? '-'}`
-        );
+        const tableLabel = winery.table != null && winery.table !== '' && winery.table !== '-'
+            ? ` • Table ${winery.table}`
+            : '';
+        const prodLine = createEl('div', 'wine-producer-label', `${winery.name}${tableLabel}`);
+        if (onProducerClick) {
+            prodLine.style.cursor = 'pointer';
+            prodLine.addEventListener('click', onProducerClick);
+        }
         item.appendChild(prodLine);
     }
 
     const nameRow = createEl('div', 'wine-name');
     nameRow.appendChild(createEl('span', '', wine.name));
-    if (wine.organic) {
-        nameRow.appendChild(createSvgUse('icon-grape', 'grape-icon'));
-    }
     item.appendChild(nameRow);
 
     const meta = createEl('div', 'wine-meta');
     meta.appendChild(createEl('span', `wine-type-badge ${wine.color || 'red'}`));
     const parts = [wine.denomination, wine.vintage, wine.style].filter(Boolean);
     meta.appendChild(createEl('span', '', parts.join(' • ')));
+    if (wine.organic) {
+        const orgWrap = createEl('span', 'wine-organic-tag');
+        orgWrap.appendChild(createSvgUse('icon-grape', 'grape-icon'));
+        orgWrap.appendChild(createEl('span', '', 'Organic'));
+        meta.appendChild(orgWrap);
+    }
     item.appendChild(meta);
 
     const statusRow = createEl('div', 'wine-status-pills');
-    const createStatusPill = (key, label) => {
+    const pillButtons = {};
+
+    const syncPillUI = () => {
+        const current = getWineEntry(state.notebook, wine.id);
+        Object.entries(pillButtons).forEach(([k, b]) => {
+            const isActive = Boolean(current[k]);
+            b.classList.toggle('active', isActive);
+            b.setAttribute('aria-pressed', String(isActive));
+        });
+    };
+
+    const createStatusPill = (key, otherKey, label) => {
         const active = Boolean(getWineEntry(state.notebook, wine.id)[key]);
         const btn = createEl('button', `status-pill${active ? ' active' : ''}`, label);
         btn.type = 'button';
         btn.setAttribute('aria-pressed', String(active));
         btn.addEventListener('click', () => {
             const nextVal = !getWineEntry(state.notebook, wine.id)[key];
-            if (handleNotebookPatch(wine.id, { [key]: nextVal })) {
-                btn.classList.toggle('active', nextVal);
-                btn.setAttribute('aria-pressed', String(nextVal));
+            const patch = nextVal ? { [key]: true, [otherKey]: false } : { [key]: false };
+            if (handleNotebookPatch(wine.id, patch)) {
+                syncPillUI();
                 renderNotebook();
             }
         });
+        pillButtons[key] = btn;
         return btn;
     };
-    statusRow.appendChild(createStatusPill('toTaste', 'To taste'));
-    statusRow.appendChild(createStatusPill('tasted', 'Tasted'));
+
+    statusRow.appendChild(createStatusPill('toTaste', 'tasted', 'To taste'));
+    statusRow.appendChild(createStatusPill('tasted', 'toTaste', 'Tasted'));
+
+    const hasNote = entry.note.trim().length > 0;
+    const noteToggleBtn = createEl(
+        'button',
+        `status-pill note-toggle-btn${hasNote ? ' has-note' : ''}`,
+        hasNote ? 'Note ✓' : '+ Note'
+    );
+    noteToggleBtn.type = 'button';
+    noteToggleBtn.setAttribute('aria-expanded', String(hasNote));
+    statusRow.appendChild(noteToggleBtn);
     item.appendChild(statusRow);
 
+    const noteWrap = createEl('div', `wine-note-wrap${hasNote ? '' : ' is-hidden'}`);
     const textarea = document.createElement('textarea');
     textarea.className = 'wine-note-input';
     textarea.placeholder = 'Write your tasting notes...';
@@ -234,11 +264,20 @@ function createWineCard(wine, winery, showProducerHeader = false) {
 
     const charCounter = createEl('div', 'note-char-count', `${entry.note.length}/${MAX_NOTE_LENGTH}`);
 
+    noteToggleBtn.addEventListener('click', () => {
+        const isHidden = noteWrap.classList.toggle('is-hidden');
+        noteToggleBtn.setAttribute('aria-expanded', String(!isHidden));
+        if (!isHidden) textarea.focus();
+    });
+
     let noteTimer;
     textarea.addEventListener('input', () => {
         const val = textarea.value.slice(0, MAX_NOTE_LENGTH);
         if (textarea.value !== val) textarea.value = val;
         charCounter.textContent = `${val.length}/${MAX_NOTE_LENGTH}`;
+        const nowHasNote = val.trim().length > 0;
+        noteToggleBtn.textContent = nowHasNote ? 'Note ✓' : '+ Note';
+        noteToggleBtn.classList.toggle('has-note', nowHasNote);
 
         clearTimeout(noteTimer);
         noteTimer = setTimeout(() => {
@@ -246,8 +285,9 @@ function createWineCard(wine, winery, showProducerHeader = false) {
         }, 250);
     });
 
-    item.appendChild(textarea);
-    item.appendChild(charCounter);
+    noteWrap.appendChild(textarea);
+    noteWrap.appendChild(charCounter);
+    item.appendChild(noteWrap);
 
     return item;
 }
@@ -272,11 +312,11 @@ function createProducerCard(winery) {
     card.appendChild(top);
 
     const titleRow = createEl('div', 'card-title-row');
-  titleRow.appendChild(createLogoElement(winery.logoUrl, winery.name, 'grid-logo'));
+    titleRow.appendChild(createLogoElement(winery.logoUrl, winery.name, 'grid-logo'));
     titleRow.appendChild(createEl('h3', 'card-title', winery.name));
     card.appendChild(titleRow);
 
-   const statusText = formatMarketStatus(winery);
+    const statusText = formatMarketStatus(winery);
     if (statusText) {
         const statusWrap = createEl('div', 'card-status');
         const statusClass = winery.marketStatus === 'Imported'
@@ -288,7 +328,15 @@ function createProducerCard(winery) {
 
     const bottom = createEl('div', 'card-bottom');
     const wineCount = Array.isArray(winery.wines) ? winery.wines.length : 0;
-    bottom.appendChild(createEl('span', '', `${wineCount} ${wineCount === 1 ? 'wine' : 'wines'}${winery.organic ? ' • Organic' : ''}`));
+    const leftMeta = createEl('span', 'card-bottom-meta');
+    leftMeta.appendChild(createEl('span', '', `${wineCount} ${wineCount === 1 ? 'wine' : 'wines'}`));
+    if (winery.organic) {
+        const orgBadge = createEl('span', 'card-organic-tag');
+        orgBadge.appendChild(createSvgUse('icon-grape', 'grape-icon'));
+        orgBadge.appendChild(createEl('span', '', 'Organic'));
+        leftMeta.appendChild(orgBadge);
+    }
+    bottom.appendChild(leftMeta);
     bottom.appendChild(createEl('span', 'view-link', 'View wines →'));
     card.appendChild(bottom);
 
@@ -540,14 +588,19 @@ function setupDialogs() {
     });
 
     document.getElementById('btn-calendar-ics')?.addEventListener('click', () => {
+        const ev = state.data?.event || {};
+        const fullTitle = ev.city && !String(ev.title || '').toLowerCase().includes(String(ev.city).toLowerCase())
+            ? `${ev.title} ${ev.city}`.trim()
+            : (ev.title || 'Barolo & Friends');
+        const { start, end } = buildEventCalendarDates(ev);
         const ics = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'BEGIN:VEVENT',
-            'DTSTART:20260831T110000Z',
-            'DTEND:20260831T180000Z',
-            'SUMMARY:Barolo & Friends Oslo',
-            'LOCATION:Gamle Logen, Oslo',
+            `DTSTART:${start}`,
+            `DTEND:${end}`,
+            `SUMMARY:${fullTitle}`,
+            `LOCATION:${ev.venue || ''}`,
             'END:VEVENT',
             'END:VCALENDAR'
         ].join('\r\n');
@@ -555,7 +608,7 @@ function setupDialogs() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'barolo-and-friends-oslo.ics';
+        a.download = `${fullTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
         a.click();
         URL.revokeObjectURL(url);
     });
@@ -625,6 +678,33 @@ function setupControls() {
     });
 }
 
+function buildEventCalendarDates(eventInfo) {
+    let datePart = '';
+    const rawDate = String(eventInfo?.date || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+        datePart = rawDate.replace(/-/g, '');
+    } else if (rawDate || eventInfo?.dateLabel) {
+        const parsed = new Date(rawDate || eventInfo.dateLabel);
+        if (!Number.isNaN(parsed.getTime())) {
+            const y = parsed.getFullYear();
+            const m = String(parsed.getMonth() + 1).padStart(2, '0');
+            const d = String(parsed.getDate()).padStart(2, '0');
+            datePart = `${y}${m}${d}`;
+        }
+    }
+    if (!datePart) datePart = '20270208';
+
+    const allTimes = `${eventInfo?.hours?.trade || ''} ${eventInfo?.hours?.consumers || ''}`
+        .match(/\b(\d{1,2}:\d{2})\b/g) || [];
+    const padTime = (t) => {
+        const [h, m] = t.split(':');
+        return `${h.padStart(2, '0')}${m}00`;
+    };
+    const startT = allTimes[0] ? padTime(allTimes[0]) : '110000';
+    const endT = allTimes[allTimes.length - 1] ? padTime(allTimes[allTimes.length - 1]) : '190000';
+    return { start: `${datePart}T${startT}`, end: `${datePart}T${endT}` };
+}
+
 function hydrateEventHeader(eventInfo) {
     if (!eventInfo) return;
     if (eventInfo.title) dom.eventTitle.textContent = eventInfo.title;
@@ -633,16 +713,36 @@ function hydrateEventHeader(eventInfo) {
     }
     if (eventInfo.floorPlanImage && dom.floorPlanImg) {
         dom.floorPlanImg.src = safeUrl(eventInfo.floorPlanImage, 'assets/floorplan.webp');
-        const fsLink = document.getElementById('floor-plan-fullscreen');
-        if (fsLink) fsLink.href = dom.floorPlanImg.src;
     }
+
+    const fullTitle = eventInfo.city && !String(eventInfo.title || '').toLowerCase().includes(String(eventInfo.city).toLowerCase())
+        ? `${eventInfo.title} ${eventInfo.city}`.trim()
+        : (eventInfo.title || 'Barolo & Friends');
 
     const infoTitle = document.getElementById('info-event-title');
     const infoDate = document.getElementById('info-event-date');
     const infoVenue = document.getElementById('info-event-venue');
-    if (infoTitle && eventInfo.title) infoTitle.textContent = `${eventInfo.title} ${eventInfo.city || ''}`.trim();
+    if (infoTitle) infoTitle.textContent = fullTitle;
     if (infoDate && eventInfo.dateLabel) infoDate.textContent = eventInfo.dateLabel;
     if (infoVenue && eventInfo.venue) infoVenue.textContent = eventInfo.venue;
+
+    const tradeHoursEl = document.getElementById('info-trade-hours');
+    const tradeBlock = document.getElementById('info-trade-block');
+    if (eventInfo.hours?.trade) {
+        if (tradeHoursEl) tradeHoursEl.textContent = `${eventInfo.hours.trade}:`;
+        tradeBlock?.classList.remove('is-hidden');
+    } else if (!eventInfo.tradeUrl) {
+        tradeBlock?.classList.add('is-hidden');
+    }
+
+    const consHoursEl = document.getElementById('info-consumers-hours');
+    const consBlock = document.getElementById('info-consumers-block');
+    if (eventInfo.hours?.consumers) {
+        if (consHoursEl) consHoursEl.textContent = `${eventInfo.hours.consumers}:`;
+        consBlock?.classList.remove('is-hidden');
+    } else if (!eventInfo.ticketsUrl) {
+        consBlock?.classList.add('is-hidden');
+    }
 
     const bindOptionalLink = (id, url) => {
         const el = document.getElementById(id);
@@ -659,6 +759,24 @@ function hydrateEventHeader(eventInfo) {
     bindOptionalLink('btn-tickets-url', eventInfo.ticketsUrl);
     bindOptionalLink('btn-trade-url', eventInfo.tradeUrl);
     bindOptionalLink('btn-territory-pdf', eventInfo.territoryMapPdfUrl);
+
+    const mapsBtn = document.getElementById('btn-google-maps');
+    if (mapsBtn && eventInfo.venue) {
+        mapsBtn.href = `https://maps.google.com/?q=${encodeURIComponent(eventInfo.venue)}`;
+    }
+
+    const gcalBtn = document.getElementById('btn-google-calendar');
+    if (gcalBtn) {
+        const { start, end } = buildEventCalendarDates(eventInfo);
+        const params = new URLSearchParams({
+            action: 'TEMPLATE',
+            text: fullTitle,
+            dates: `${start}/${end}`,
+            details: `${fullTitle} - Walk-Around Tasting`,
+            location: eventInfo.venue || ''
+        });
+        gcalBtn.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
 }
 
 function setupPwa() {
@@ -741,9 +859,7 @@ async function init() {
 
         renderMasterclasses(document.getElementById('masterclass-list'), state.data, {
             onOpenWinery: openProducerDialog,
-            getEntry: (wineId) => getWineEntry(state.notebook, wineId),
-            onToggleFavourite: (wineId, nextFav) =>
-                handleNotebookPatch(wineId, { favourite: nextFav }, () => renderNotebook())
+            createWineCard
         });
         renderPartnerSections(document.getElementById('partners-list'), state.data);
     } catch (err) {

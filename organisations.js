@@ -57,43 +57,36 @@ export function renderMasterclasses(container, data, handlers = {}) {
             (a, b) => (a.servingOrder ?? 999) - (b.servingOrder ?? 999)
         );
 
+        const winesList = createEl('div', 'mc-wines-list');
+
         wines.forEach((mcWine) => {
-            const row = createEl('div', 'mc-wine-row');
+            const matchedWinery = wineries.find((w) => w.id === mcWine.wineryId) || {
+                id: mcWine.wineryId || 'mc',
+                name: mcWine.wineryName || '',
+                table: '-'
+            };
 
-            const info = createEl('div', 'mc-wine-info');
-            const orderPrefix = mcWine.servingOrder != null ? `${mcWine.servingOrder}. ` : '';
-            const vintageSuffix = mcWine.vintage ? ` (${mcWine.vintage})` : '';
-            info.appendChild(createEl('strong', '', `${orderPrefix}${mcWine.wineName || ''}${vintageSuffix}`));
-            info.appendChild(createEl('span', '', mcWine.wineryName || ''));
-
-            const matchedWinery = wineries.find((w) => w.id === mcWine.wineryId);
-            if (matchedWinery && handlers.onOpenWinery) {
-                info.style.cursor = 'pointer';
-                info.addEventListener('click', () => handlers.onOpenWinery(matchedWinery));
-            }
-            row.appendChild(info);
-
-            if (mcWine.wineId && handlers.getEntry && handlers.onToggleFavourite) {
-                const isFav = Boolean(handlers.getEntry(mcWine.wineId).favourite);
-                const heartBtn = createEl('button', `mc-heart-btn${isFav ? ' active' : ''}`);
-                heartBtn.type = 'button';
-                heartBtn.setAttribute('aria-label', 'Toggle favourite');
-                heartBtn.setAttribute('aria-pressed', String(isFav));
-                heartBtn.appendChild(createSvgUse('icon-heart'));
-                heartBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const nextFav = !Boolean(handlers.getEntry(mcWine.wineId).favourite);
-                    if (handlers.onToggleFavourite(mcWine.wineId, nextFav)) {
-                        heartBtn.classList.toggle('active', nextFav);
-                        heartBtn.setAttribute('aria-pressed', String(nextFav));
+            if (handlers.createWineCard) {
+                const orderPrefix = mcWine.servingOrder != null ? `${mcWine.servingOrder}. ` : '';
+                const wineObj = {
+                    id: mcWine.wineId,
+                    name: `${orderPrefix}${mcWine.wineName || ''}`,
+                    vintage: '',
+                    color: mcWine.color || 'red',
+                    style: mcWine.style || 'Still',
+                    denomination: '',
+                    organic: Boolean(mcWine.organic)
+                };
+                const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, () => {
+                    if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {
+                        handlers.onOpenWinery(matchedWinery);
                     }
                 });
-                row.appendChild(heartBtn);
+                winesList.appendChild(wineCard);
             }
-
-            card.appendChild(row);
         });
 
+        card.appendChild(winesList);
         fragment.appendChild(card);
     });
 

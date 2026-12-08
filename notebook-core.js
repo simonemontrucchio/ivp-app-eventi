@@ -112,8 +112,10 @@ export function collectSavedItems(data, notebook, filterId = 'all') {
             pushIfMatches(winery, {
                 id: mcWine.wineId,
                 name: mcWine.wineName,
-                vintage: mcWine.vintage,
-                color: 'red',
+                vintage: '',
+                color: mcWine.color || 'red',
+                style: mcWine.style || 'Still',
+                organic: Boolean(mcWine.organic),
                 denomination: mc.title
             });
         });

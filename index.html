@@ -44,6 +44,8 @@
             <circle cx="12" cy="9" r="3"/><circle cx="16" cy="10" r="3"/><circle cx="8" cy="10" r="3"/>
             <circle cx="10" cy="14" r="3"/><circle cx="14" cy="14" r="3"/><circle cx="12" cy="18" r="3"/>
         </symbol>
+        <symbol id="icon-briefcase" viewBox="0 0 24 24"><path d="M10 4h4v2h-4V4zm-6 4a2 2 0 0 1 2-2h2V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8zm2 0v3h12V8H6zm0 5v5h12v-5h-4v1.5a1 1 0 0 1-2 0V13H6z"/></symbol>
+        <symbol id="icon-ticket" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 0-2 2v2.5a1.5 1.5 0 0 1 0 3V16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2.5a1.5 1.5 0 0 1 0-3V8a2 2 0 0 0-2-2H4zm5 2h2v2H9V8zm0 4h2v2H9v-2zm0 4h2v-1H9v1zm4-8h6v8h-6V8z"/></symbol>
     </svg>
 
     <nav class="top-nav-desktop" aria-label="Primary navigation">
@@ -64,17 +66,17 @@
     </nav>
 
     <div class="main-content">
-        <div class="main-cover" style="background-image: url('assets/cover.webp')"></div>
+        <div class="cover-glow-wrap" style="--img-url: url('assets/cover.webp')">
+            <div class="main-cover" style="background-image: url('assets/cover.webp')"></div>
+        </div>
 
         <header class="page-header-title">
-            <div class="header-row">
-                <div>
-                    <h1 id="event-title">Barolo &amp; Friends</h1>
-                    <div class="subtitle" id="event-date-city">Oslo, August 31st 2026</div>
-                </div>
+            <h1 id="event-title">Barolo &amp; Friends</h1>
+            <div class="subtitle" id="event-date-city">Oslo, August 31st 2026</div>
+            <div class="counter-row">
+                <div class="counter-text" id="main-counter">Loading catalogue...</div>
                 <button type="button" id="btn-info-mobile" class="btn-outline-gold small mobile-only">Event Info</button>
             </div>
-            <div class="counter-text" id="main-counter">Loading catalogue...</div>
         </header>
 
         <section id="section-producers" class="page-section active">
@@ -172,9 +174,14 @@
             <p class="footer-label">Organized by</p>
             <strong>I Vini del Piemonte &amp; Tellus Wine</strong><br>
             <a href="https://www.ivinidelpiemonte.com" target="_blank" rel="noopener noreferrer" class="footer-link">www.ivinidelpiemonte.com</a>
-            <p class="privacy-note">
-                Your tasting notes are stored locally on this device. Do not clear your browser history or website data during the event to keep your notebook intact.
-            </p>
+            <details class="privacy-accordion">
+                <summary>About this app &amp; Privacy</summary>
+                <div class="privacy-accordion-body">
+                    <p><strong>No login required:</strong> Explore producers, masterclasses and save wines without creating an account.</p>
+                    <p><strong>Your notebook:</strong> Favourites, tasting marks and notes are stored locally in this browser. Do not clear site data or browsing history during the event to keep your notes intact.</p>
+                    <p><strong>Offline support:</strong> Catalogue data updates automatically when online and remains available offline.</p>
+                </div>
+            </details>
         </div>
     </footer>
 
@@ -272,45 +279,55 @@
     </dialog>
 
     <!-- Native Dialog: Event Info -->
-    <dialog id="dialog-info" class="native-dialog">
+   <dialog id="dialog-info" class="native-dialog">
         <div class="dialog-sheet">
             <div class="sheet-header">
                 <h2 class="sheet-title">Event Information</h2>
-                <a class="btn-action is-hidden" id="btn-tickets-url" href="#" target="_blank" rel="noopener noreferrer">
-                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-globe"></use></svg> Buy Consumer Tickets
-                    </a>
-                    <a class="btn-action is-hidden" id="btn-trade-url" href="#" target="_blank" rel="noopener noreferrer">
-                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-users"></use></svg> Trade Registration (Free)
-                    </a>
-                    <a class="btn-action is-hidden" id="btn-territory-pdf" href="#" target="_blank" rel="noopener noreferrer">
-                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-map"></use></svg> Download Territory Map (PDF)
-                    </a>
                 <button type="button" class="close-btn" data-close-dialog="dialog-info" aria-label="Close">
                     <svg aria-hidden="true"><use href="#icon-close"></use></svg>
                 </button>
             </div>
             <div class="sheet-body">
                 <div class="info-card">
-                    <h3 id="info-event-title" class="info-title">Barolo &amp; Friends Oslo</h3>
-                    <p><strong>Date:</strong> <span id="info-event-date">August 31st, 2026</span></p>
-                    <p><strong>Venue:</strong> <span id="info-event-venue">Gamle Logen, Oslo</span></p>
-                    <p id="info-event-hours" class="info-hours">
-                        <strong>13:00–16:00:</strong> Walk-Around Tasting (Trade only)<br>
-                        <strong>16:45–20:00:</strong> Walk-Around Tasting (Wine lovers)
-                    </p>
+                    <h3 id="info-event-title" class="info-title">Barolo &amp; Friends</h3>
+                    <p><strong>Date:</strong> <span id="info-event-date">-</span></p>
+                    <p><strong>Venue:</strong> <span id="info-event-venue">-</span></p>
+
+                    <div id="info-trade-block" class="info-session-block">
+                        <div class="info-session-line">
+                            <svg class="session-icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg>
+                            <span><strong id="info-trade-hours">13:00–16:00</strong> Walk-Around Tasting (Trade only)</span>
+                        </div>
+                        <a class="btn-gold full-width session-cta is-hidden" id="btn-trade-url" href="#" target="_blank" rel="noopener noreferrer">
+                            <svg class="btn-icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg> Trade Registration
+                        </a>
+                    </div>
+
+                    <div id="info-consumers-block" class="info-session-block">
+                        <div class="info-session-line">
+                            <svg class="session-icon" aria-hidden="true"><use href="#icon-ticket"></use></svg>
+                            <span><strong id="info-consumers-hours">16:45–20:00</strong> Walk-Around Tasting (Wine lovers)</span>
+                        </div>
+                        <a class="btn-gold full-width session-cta is-hidden" id="btn-tickets-url" href="#" target="_blank" rel="noopener noreferrer">
+                            <svg class="btn-icon" aria-hidden="true"><use href="#icon-ticket"></use></svg> Buy Consumer Tickets
+                        </a>
+                    </div>
                 </div>
 
                 <div class="info-actions">
                     <button type="button" class="btn-action" id="btn-open-map">
                         <svg class="btn-icon" aria-hidden="true"><use href="#icon-map"></use></svg> View Interactive Floor Plan
                     </button>
-                    <a class="btn-action" id="btn-google-maps" href="https://maps.google.com/?q=Gamle+Logen,+Oslo" target="_blank" rel="noopener noreferrer">
+                    <a class="btn-action is-hidden" id="btn-territory-pdf" href="#" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" aria-hidden="true"><use href="#icon-map"></use></svg> Download Territory Map (PDF)
+                    </a>
+                    <a class="btn-action" id="btn-google-maps" href="#" target="_blank" rel="noopener noreferrer">
                         <svg class="btn-icon" aria-hidden="true"><use href="#icon-pin"></use></svg> Open in Google Maps
                     </a>
                     <button type="button" class="btn-action" id="btn-calendar-ics">
                         <svg class="btn-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> Download .ics (Apple/Outlook)
                     </button>
-                    <a class="btn-action" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Barolo+%26+Friends+Oslo&dates=20260831T110000Z/20260831T180000Z&details=Official+Event+Walk+Around+Tasting&location=Gamle+Logen,+Oslo" target="_blank" rel="noopener noreferrer">
+                    <a class="btn-action" id="btn-google-calendar" href="#" target="_blank" rel="noopener noreferrer">
                         <svg class="btn-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> Add to Google Calendar
                     </a>
                 </div>
