@@ -74,7 +74,7 @@
 
         <header class="page-header-title">
             <h1 id="event-title">Barolo &amp; Friends</h1>
-            <div class="subtitle" id="event-date-city"></div>
+            <div class="subtitle is-skeleton" id="event-date-city" aria-live="polite"></div>
             <div class="counter-row">
                 <div class="counter-text" id="main-counter">Loading catalogue...</div>
                 <button type="button" id="btn-info-mobile" class="btn-outline-gold small mobile-only">
@@ -297,20 +297,20 @@
                     <p><strong>Date:</strong> <span id="info-event-date">-</span></p>
                     <p><strong>Venue:</strong> <span id="info-event-venue">-</span></p>
 
-                    <div id="info-trade-block" class="info-session-block">
+                    <div id="info-trade-block" class="info-session-block is-hidden">
                         <div class="info-session-line">
                             <svg class="session-icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg>
-                            <span><strong id="info-trade-hours">13:00–16:00</strong> Walk-Around Tasting (Trade only)</span>
+                            <span><strong id="info-trade-hours">-</strong> Walk-Around Tasting (Trade only)</span>
                         </div>
                         <a class="btn-gold full-width session-cta is-hidden" id="btn-trade-url" href="#" target="_blank" rel="noopener noreferrer">
                             <svg class="btn-icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg> Trade Registration
                         </a>
                     </div>
 
-                    <div id="info-consumers-block" class="info-session-block">
+                    <div id="info-consumers-block" class="info-session-block is-hidden">
                         <div class="info-session-line">
                             <svg class="session-icon" aria-hidden="true"><use href="#icon-ticket"></use></svg>
-                            <span><strong id="info-consumers-hours">16:45–20:00</strong> Walk-Around Tasting (Wine lovers)</span>
+                            <span><strong id="info-consumers-hours">-</strong> Walk-Around Tasting (Wine lovers)</span>
                         </div>
                         <a class="btn-gold full-width session-cta is-hidden" id="btn-tickets-url" href="#" target="_blank" rel="noopener noreferrer">
                             <svg class="btn-icon" aria-hidden="true"><use href="#icon-ticket"></use></svg> Buy Consumer Tickets
@@ -380,7 +380,7 @@
         </div>
     </dialog>
 
-    <div id="app-toast" class="app-toast is-hidden" role="status" aria-live="polite"></div>
+    <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="app.js"></script>
 </body>

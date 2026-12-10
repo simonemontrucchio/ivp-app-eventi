@@ -111,10 +111,10 @@ function createLogoElement(logoUrl, name, className) {
 function showToast(message) {
     if (!dom.toast) return;
     dom.toast.textContent = message;
-    dom.toast.classList.remove('is-hidden');
+    dom.toast.classList.add('is-visible');
     clearTimeout(showToast._timer);
     showToast._timer = setTimeout(() => {
-        dom.toast.classList.add('is-hidden');
+        dom.toast.classList.remove('is-visible');
     }, 3500);
 }
 
@@ -312,7 +312,10 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
 }
 
 function createProducerCard(winery) {
-    const card = createEl('article', 'producer-card');
+    const cardClass = winery.marketStatus === 'Seeking'
+        ? 'producer-card is-seeking-card'
+        : (winery.organic ? 'producer-card is-organic-card' : 'producer-card');
+    const card = createEl('article', cardClass);
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
     card.addEventListener('click', () => openProducerDialog(winery));
@@ -431,6 +434,7 @@ function updateCounter() {
 function openProducerDialog(winery, highlightWineName = '') {
     const logo = document.getElementById('mp-logo');
     const logoFallback = document.getElementById('mp-logo-fallback');
+    const sheetHeader = dom.dialogProducer?.querySelector('.sheet-header');
     const cleanLogo = safeUrl(winery.logoUrl, '');
 
     if (cleanLogo) {
@@ -438,8 +442,10 @@ function openProducerDialog(winery, highlightWineName = '') {
         logo.alt = `${winery.name || 'Producer'} logo`;
         logo.classList.remove('is-hidden');
         logoFallback?.classList.add('is-hidden');
+        sheetHeader?.style.setProperty('--logo-glow-url', `url("${cleanLogo}")`);
         logo.onerror = () => {
             logo.classList.add('is-hidden');
+            sheetHeader?.style.removeProperty('--logo-glow-url');
             if (logoFallback) {
                 logoFallback.textContent = getInitials(winery.name);
                 logoFallback.classList.remove('is-hidden');
@@ -447,6 +453,7 @@ function openProducerDialog(winery, highlightWineName = '') {
         };
     } else {
         logo.classList.add('is-hidden');
+        sheetHeader?.style.removeProperty('--logo-glow-url');
         if (logoFallback) {
             logoFallback.textContent = getInitials(winery.name);
             logoFallback.classList.remove('is-hidden');
@@ -585,15 +592,22 @@ function setupNavigation() {
     const navButtons = document.querySelectorAll('.nav-item, .nav-item-desktop');
     const sections = document.querySelectorAll('.page-section');
 
+    const switchTab = (targetId) => {
+        navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
+        sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
+        if (targetId === 'section-notebook') renderNotebook();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     navButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
             const targetId = btn.dataset.target;
-            if (!targetId) return;
-
-            navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
-            sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
-            if (targetId === 'section-notebook') renderNotebook();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (!targetId || btn.classList.contains('active')) return;
+            if (document.startViewTransition) {
+                document.startViewTransition(() => switchTab(targetId));
+            } else {
+                switchTab(targetId);
+            }
         });
     });
 }
@@ -742,7 +756,8 @@ function setupControls() {
 function hydrateEventHeader(eventInfo) {
     if (!eventInfo) return;
     if (eventInfo.title) dom.eventTitle.textContent = eventInfo.title;
-    if (eventInfo.city || eventInfo.dateLabel) {
+    if (dom.eventDateCity) {
+        dom.eventDateCity.classList.remove('is-skeleton');
         dom.eventDateCity.textContent = [eventInfo.city, eventInfo.dateLabel].filter(Boolean).join(', ');
     }
     if (eventInfo.floorPlanImage && dom.floorPlanImg) {
@@ -856,30 +871,38 @@ function setupPwa() {
     });
 }
 
+let listenersInitialized = false;
+
 async function init() {
-    setupNavigation();
-    setupDialogs();
-    setupControls();
-    setupPwa();
-    updateNotebookBadges();
-    renderNotebookFilters();
+    if (!listenersInitialized) {
+        setupNavigation();
+        setupDialogs();
+        setupControls();
+        setupPwa();
+        updateNotebookBadges();
+        renderNotebookFilters();
+        listenersInitialized = true;
+    }
 
     try {
+        if (!GOOGLE_SHEET_API_URL.startsWith('http')) {
+            throw new Error('Missing Google Sheet API URL');
+        }
+
         let sheetId = '';
         try {
-            const cfgRes = await fetch('./event-config.json');
+            const cfgRes = await fetch('./event-config.json', { cache: 'no-cache' });
             if (cfgRes.ok) {
                 const cfg = await cfgRes.json();
                 sheetId = (cfg.sheetId || '').trim();
             }
-        } catch { /* fallback a GOOGLE_SHEET_API_URL diretto o mock-data */ }
-
-        let dataUrl = './mock-data.json';
-        if (GOOGLE_SHEET_API_URL.startsWith('http')) {
-            dataUrl = sheetId
-                ? `${GOOGLE_SHEET_API_URL}?sheet=${encodeURIComponent(sheetId)}`
-                : GOOGLE_SHEET_API_URL;
+        } catch {
+            // Se event-config.json non è raggiungibile usa il foglio principale dello script
         }
+
+        const dataUrl = sheetId
+            ? `${GOOGLE_SHEET_API_URL}?sheet=${encodeURIComponent(sheetId)}`
+            : GOOGLE_SHEET_API_URL;
 
         const response = await fetch(dataUrl);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -898,11 +921,32 @@ async function init() {
         renderPartnerSections(document.getElementById('partners-list'), state.data);
     } catch (err) {
         console.error('Failed to load catalogue:', err);
+        if (dom.eventDateCity) {
+            dom.eventDateCity.classList.remove('is-skeleton');
+            dom.eventDateCity.textContent = 'Connection unavailable';
+        }
         dom.mainCounter.textContent = 'Unable to load catalogue';
-        dom.producerList.replaceChildren(
-            createEl('div', 'empty-state', 'Unable to load event data. Please check your connection.')
-        );
-        showToast('Error loading catalogue data.');
+
+        const errorBox = createEl('div', 'empty-state');
+        errorBox.appendChild(createSvgUse('icon-info'));
+        errorBox.appendChild(createEl('h3', '', 'Unable to load event data'));
+        errorBox.appendChild(createEl('p', '', 'Please check your internet connection and try again.'));
+        const retryBtn = createEl('button', 'btn-outline-gold', 'Retry');
+        retryBtn.type = 'button';
+        retryBtn.id = 'btn-retry-load';
+        retryBtn.style.marginTop = '16px';
+        retryBtn.addEventListener('click', () => {
+            dom.mainCounter.textContent = 'Loading catalogue...';
+            if (dom.eventDateCity) {
+                dom.eventDateCity.textContent = '';
+                dom.eventDateCity.classList.add('is-skeleton');
+            }
+            init();
+        });
+        errorBox.appendChild(retryBtn);
+
+        dom.producerList.replaceChildren(errorBox);
+        showToast('Unable to load event data. Check your connection.');
     }
 }
 
