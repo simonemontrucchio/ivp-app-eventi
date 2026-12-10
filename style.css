@@ -1,4 +1,4 @@
-/* Barolo & Friends - Premium Lightweight Stylesheet (8-Point Grid + GPU-Safe) */
+/* Barolo & Friends - v6.3.1 Lightweight GPU-Safe Stylesheet */
 :root {
     --brand: #b32543;
     --brand-dark: #781529;
@@ -30,7 +30,7 @@
     --radius-sm: 12px;
     --radius-lg: 24px;
     --bottom-nav-height: calc(88px + env(safe-area-inset-bottom, 0px));
-    --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -71,6 +71,13 @@ body::before {
 html:has(dialog[open]),
 body:has(dialog[open]) {
     overflow: hidden !important;
+}
+
+/* View Transitions fluida (0.28s) + barre fisse ferme sopra la transizione */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.28s;
+    animation-timing-function: var(--ease-spring);
 }
 
 .svg-sprite {
@@ -295,6 +302,7 @@ a {
         position: sticky;
         top: 0;
         z-index: 90;
+        view-transition-name: top-nav;
     }
 
     .mobile-only {
@@ -356,7 +364,7 @@ a {
     border-radius: 10px;
 }
 
-/* Cover con Ambient Glow statico */
+/* Cover senza riga bordeaux sotto */
 .cover-glow-wrap {
     position: relative;
     max-width: 1000px;
@@ -367,23 +375,24 @@ a {
 .cover-glow-wrap::before {
     content: "";
     position: absolute;
-    inset: 8px 16px 8px;
+    inset: 8px 16px 18px;
     background-image: var(--img-url);
     background-size: cover;
     background-position: center;
     filter: blur(22px) saturate(1.3);
     transform: translate3d(0, 0, 0);
-    opacity: 0.36;
+    opacity: 0.34;
     z-index: -1;
     pointer-events: none;
 }
 
 .main-cover {
     width: 100%;
+    display: block;
     aspect-ratio: 1200 / 628;
     background-size: cover;
     background-position: center;
-    background-color: var(--brand-dark);
+    background-color: var(--bg-cream);
 }
 
 @media (min-width: 768px) {
@@ -422,7 +431,6 @@ a {
     min-height: 16px;
 }
 
-/* Skeleton città/data all'avvio (zero testi placeholder) */
 .subtitle.is-skeleton {
     width: 184px;
     height: 16px;
@@ -456,7 +464,7 @@ a {
     font-weight: 500;
 }
 
-/* Fixed Bottom Nav (Mobile) + Safe Area iPhone + Morphing morbido */
+/* Fixed Bottom Nav (Mobile) + Pillola Scorrevole GPU */
 .bottom-nav {
     position: fixed;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -465,7 +473,7 @@ a {
     width: calc(100% - 32px);
     max-width: 360px;
     height: 64px;
-    padding: 4px;
+    padding: 0 6px;
     background: var(--glass-fixed-bg);
     -webkit-backdrop-filter: blur(32px) saturate(2);
     backdrop-filter: blur(32px) saturate(2);
@@ -477,12 +485,30 @@ a {
     justify-content: space-around;
     align-items: center;
     z-index: 90;
+    view-transition-name: bottom-nav;
+}
+
+.bottom-nav-indicator {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc((100% - 12px) / 4);
+    border-radius: 16px;
+    background: rgba(179, 37, 67, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    pointer-events: none;
+    z-index: 0;
+    transform: translateX(calc(var(--active-idx, 0) * 100%));
+    transition: transform 0.32s var(--ease-spring);
 }
 
 .nav-item {
+    position: relative;
+    z-index: 1;
     background: transparent;
     border: none;
-    border-radius: 18px;
+    border-radius: 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -495,13 +521,12 @@ a {
     cursor: pointer;
     flex: 1;
     height: 100%;
-    transition: background-color 0.25s var(--ease-spring), color 0.2s, transform 0.2s var(--ease-spring);
+    transition: color 0.2s, transform 0.2s var(--ease-spring);
 }
 
 .nav-item.active {
     color: var(--brand);
     font-weight: 600;
-    background: rgba(179, 37, 67, 0.10);
 }
 
 .nav-item:active {
@@ -549,27 +574,31 @@ a {
     }
 }
 
-/* Back to Top */
+/* Back to Top Circolare in Vetro Chiaro */
 .back-to-top {
     position: fixed;
     bottom: calc(var(--bottom-nav-height) + 16px);
     right: 16px;
     width: 48px;
     height: 48px;
-    background: rgba(179, 37, 67, 0.86);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    backdrop-filter: blur(16px) saturate(1.4);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    border-radius: var(--radius-sm);
-    box-shadow: 0 8px 20px rgba(120, 21, 41, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    background: var(--glass-fixed-bg);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    color: var(--brand);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    box-shadow: var(--glass-fixed-shadow);
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 80;
     transform: translate3d(0, 0, 0);
-    transition: opacity 0.25s, transform 0.25s;
+    transition: opacity 0.25s, transform 0.25s var(--ease-spring);
+}
+
+.back-to-top:active {
+    transform: scale(0.94);
 }
 
 .back-to-top svg {
@@ -732,7 +761,7 @@ a {
     text-decoration: underline;
 }
 
-/* Sections & Cards */
+/* Sections & Page Fade/Slide Fallback */
 .page-section {
     max-width: 1000px;
     margin: 0 auto;
@@ -742,6 +771,18 @@ a {
 
 .page-section.active {
     display: block;
+    animation: sectionFadeSlide 0.28s ease-out;
+}
+
+@keyframes sectionFadeSlide {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .producer-grid {
@@ -763,21 +804,21 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
-/* Tinta cromatica statica sulle card (Zero blur GPU) */
+/* Tinta cromatica statica più evidente sulle card (Zero blur GPU) */
 .producer-card {
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    --card-tint: rgba(158, 128, 78, 0.06);
-    background-image: radial-gradient(circle at 0% 0%, var(--card-tint) 0%, transparent 58%);
+    --card-tint: rgba(158, 128, 78, 0.08);
+    background-image: radial-gradient(circle at 0% 0%, var(--card-tint) 0%, transparent 62%);
 }
 
 .producer-card.is-seeking-card {
-    --card-tint: rgba(179, 37, 67, 0.08);
+    --card-tint: rgba(179, 37, 67, 0.11);
 }
 
 .producer-card.is-organic-card {
-    --card-tint: rgba(156, 153, 0, 0.08);
+    --card-tint: rgba(156, 153, 0, 0.11);
 }
 
 .producer-card:hover {
@@ -921,7 +962,6 @@ a {
     color: var(--brand-dark);
 }
 
-/* Riflesso diagonale leggero sull'elemento prioritario */
 .status-badge.is-seeking {
     background-color: var(--brand);
     background-image: linear-gradient(125deg, rgba(255, 255, 255, 0.18) 0%, transparent 45%, rgba(255, 255, 255, 0.08) 100%);
@@ -1014,7 +1054,7 @@ a {
     padding: 0 16px 24px;
 }
 
-/* Native Dialog Modals + Animazioni @starting-style */
+/* Native Dialog Modals + Animazione Morbida (0.32s) */
 .native-dialog {
     border: none;
     padding: 0;
@@ -1027,8 +1067,12 @@ a {
     isolation: isolate;
     overscroll-behavior: contain;
     opacity: 0;
-    transform: translateY(16px) scale(0.98);
-    transition: opacity 0.24s var(--ease-spring), transform 0.24s var(--ease-spring), display 0.24s allow-discrete, overlay 0.24s allow-discrete;
+    transform: translateY(18px) scale(0.97);
+    transition:
+        opacity 0.32s var(--ease-spring),
+        transform 0.32s var(--ease-spring),
+        display 0.32s allow-discrete,
+        overlay 0.32s allow-discrete;
 }
 
 .native-dialog[open] {
@@ -1039,7 +1083,7 @@ a {
 @starting-style {
     .native-dialog[open] {
         opacity: 0;
-        transform: translateY(16px) scale(0.98);
+        transform: translateY(18px) scale(0.97);
     }
 
     .native-dialog[open]::backdrop {
@@ -1054,7 +1098,10 @@ a {
 .native-dialog::backdrop {
     background: rgba(24, 8, 12, 0.54);
     opacity: 0;
-    transition: opacity 0.24s ease, display 0.24s allow-discrete, overlay 0.24s allow-discrete;
+    transition:
+        opacity 0.32s ease,
+        display 0.32s allow-discrete,
+        overlay 0.32s allow-discrete;
 }
 
 .native-dialog[open]::backdrop {
@@ -1086,7 +1133,6 @@ a {
     overflow: hidden;
 }
 
-/* Glow singolo del logo dentro #dialog-producer .sheet-header */
 #dialog-producer .sheet-header::before {
     content: "";
     position: absolute;
@@ -1356,7 +1402,7 @@ a {
     flex: 1;
 }
 
-/* Cuore + Effetto "Bollicine" CSS Baseline (no random()) */
+/* Cuore + Bollicine CSS Baseline */
 .heart-btn {
     position: relative;
     background: transparent;

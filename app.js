@@ -16,6 +16,7 @@ const BATCH_SIZE = 12;
 
 const state = {
     data: null,
+    activeSection: 'section-producers',
     indexedWineries: [],
     filteredWineries: [],
     renderedCount: 0,
@@ -147,6 +148,9 @@ function updateNotebookBadges() {
         badge.textContent = String(count);
         badge.classList.toggle('is-hidden', count === 0);
     });
+    if (state.activeSection === 'section-notebook') {
+        updateCounter('section-notebook');
+    }
 }
 
 function handleNotebookPatch(wineId, patch, onUpdated) {
@@ -418,11 +422,36 @@ function applyFiltersAndRender() {
     });
 
     state.filteredWineries = sortWineries(matched, state.filters.sort);
-    updateCounter();
+    if (state.activeSection === 'section-producers') {
+        updateCounter('section-producers');
+    }
     renderProducerGrid();
 }
 
-function updateCounter() {
+function updateCounter(sectionId = state.activeSection) {
+    if (!dom.mainCounter) return;
+    dom.mainCounter.classList.remove('is-hidden');
+
+    if (sectionId === 'section-masterclasses') {
+        const mcs = Array.isArray(state.data?.masterclasses) ? state.data.masterclasses : [];
+        const mcWines = mcs.reduce((sum, mc) => sum + (Array.isArray(mc.wines) ? mc.wines.length : 0), 0);
+        dom.mainCounter.textContent = `${mcs.length} ${mcs.length === 1 ? 'masterclass' : 'masterclasses'} • ${mcWines} ${mcWines === 1 ? 'wine' : 'wines'}`;
+        return;
+    }
+
+    if (sectionId === 'section-notebook') {
+        const saved = countSavedWines(state.notebook);
+        dom.mainCounter.textContent = saved > 0
+            ? `${saved} ${saved === 1 ? 'saved wine' : 'saved wines'}`
+            : 'Your personal tasting notebook';
+        return;
+    }
+
+    if (sectionId === 'section-partners') {
+        dom.mainCounter.textContent = 'Official partners & sponsors';
+        return;
+    }
+
     const totalWineries = state.filteredWineries.length;
     const totalWines = state.filteredWineries.reduce(
         (sum, w) => sum + (Array.isArray(w.wines) ? w.wines.length : 0),
@@ -591,11 +620,20 @@ function renderNotebook() {
 function setupNavigation() {
     const navButtons = document.querySelectorAll('.nav-item, .nav-item-desktop');
     const sections = document.querySelectorAll('.page-section');
+    const bottomNav = document.querySelector('.bottom-nav');
+    const sectionOrder = [
+        'section-producers',
+        'section-masterclasses',
+        'section-notebook',
+        'section-partners'
+    ];
 
     const switchTab = (targetId) => {
+        state.activeSection = targetId;
         navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
         sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
         if (targetId === 'section-notebook') renderNotebook();
+        updateCounter(targetId);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -603,6 +641,12 @@ function setupNavigation() {
         btn.addEventListener('click', () => {
             const targetId = btn.dataset.target;
             if (!targetId || btn.classList.contains('active')) return;
+
+            const idx = sectionOrder.indexOf(targetId);
+            if (bottomNav && idx !== -1) {
+                bottomNav.style.setProperty('--active-idx', String(idx));
+            }
+
             if (document.startViewTransition) {
                 document.startViewTransition(() => switchTab(targetId));
             } else {
