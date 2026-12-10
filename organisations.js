@@ -37,7 +37,7 @@ function buildMcCalendarDates(eventDate, mcTime) {
     return { start: `${datePart}T${startT}`, end: `${datePart}T${endT}` };
 }
 
-export function renderMasterclasses(container, data, handlers = {}) {
+export function renderMasterclasses(container, data, handlers = {}, activeFilter = 'all') {
     if (!container) return;
     container.replaceChildren();
 
@@ -53,6 +53,23 @@ export function renderMasterclasses(container, data, handlers = {}) {
         container.appendChild(empty);
         return;
     }
+
+    const matchesFilter = (mcWine) => {
+        if (!activeFilter || activeFilter === 'all') return true;
+        if (activeFilter === 'barolo') {
+            return `${mcWine.wineName || ''} ${mcWine.denomination || ''}`.toLowerCase().includes('barolo');
+        }
+        if (activeFilter === 'organic') {
+            return Boolean(mcWine.organic);
+        }
+        if (activeFilter === 'red') {
+            return String(mcWine.color || '').toLowerCase() === 'red';
+        }
+        if (activeFilter === 'white') {
+            return String(mcWine.color || '').toLowerCase() === 'white';
+        }
+        return true;
+    };
 
     const fragment = document.createDocumentFragment();
 
@@ -119,38 +136,42 @@ export function renderMasterclasses(container, data, handlers = {}) {
         if (mc.target) header.appendChild(createEl('div', 'mc-target', mc.target));
         card.appendChild(header);
 
-        const wines = [...(mc.wines || [])].sort(
-            (a, b) => (a.servingOrder ?? 999) - (b.servingOrder ?? 999)
-        );
+        const wines = [...(mc.wines || [])]
+            .filter(matchesFilter)
+            .sort((a, b) => (a.servingOrder ?? 999) - (b.servingOrder ?? 999));
 
         const winesList = createEl('div', 'mc-wines-list');
 
-        wines.forEach((mcWine) => {
-            const matchedWinery = wineries.find((w) => w.id === mcWine.wineryId) || {
-                id: mcWine.wineryId || 'mc',
-                name: mcWine.wineryName || '',
-                table: '-'
-            };
-
-            if (handlers.createWineCard) {
-                const wineObj = {
-                    id: mcWine.wineId,
-                    name: mcWine.wineName || '',
-                    vintage: mcWine.vintage || '',
-                    color: mcWine.color || 'red',
-                    style: mcWine.style || 'Still',
-                    denomination: mcWine.denomination || '',
-                    organic: Boolean(mcWine.organic),
-                    servingOrder: mcWine.servingOrder
+        if (wines.length === 0) {
+            winesList.appendChild(createEl('p', 'mc-empty-filter', 'No wines match the selected filter in this session.'));
+        } else {
+            wines.forEach((mcWine) => {
+                const matchedWinery = wineries.find((w) => w.id === mcWine.wineryId) || {
+                    id: mcWine.wineryId || 'mc',
+                    name: mcWine.wineryName || '',
+                    table: '-'
                 };
-                const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, () => {
-                    if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {
-                        handlers.onOpenWinery(matchedWinery, mcWine.wineName);
-                    }
-                });
-                winesList.appendChild(wineCard);
-            }
-        });
+
+                if (handlers.createWineCard) {
+                    const wineObj = {
+                        id: mcWine.wineId,
+                        name: mcWine.wineName || '',
+                        vintage: mcWine.vintage || '',
+                        color: mcWine.color || 'red',
+                        style: mcWine.style || 'Still',
+                        denomination: mcWine.denomination || '',
+                        organic: Boolean(mcWine.organic),
+                        servingOrder: mcWine.servingOrder
+                    };
+                    const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, () => {
+                        if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {
+                            handlers.onOpenWinery(matchedWinery, mcWine.wineName);
+                        }
+                    });
+                    winesList.appendChild(wineCard);
+                }
+            });
+        }
 
         card.appendChild(winesList);
         fragment.appendChild(card);

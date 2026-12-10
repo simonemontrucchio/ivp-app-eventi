@@ -136,10 +136,17 @@
             </main>
         </section>
 
-        <section id="section-masterclasses" class="page-section">
+       <section id="section-masterclasses" class="page-section">
             <div class="section-header">
                 <h2>Masterclass Programme</h2>
                 <p>Explore the guided tastings and save your favourite wines.</p>
+            </div>
+            <div id="masterclass-filters" class="quick-filters mc-filters-bar" role="group" aria-label="Filter masterclass wines">
+                <button type="button" class="filter-btn active" data-mc-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="filter-btn" data-mc-filter="barolo" aria-pressed="false">Barolo</button>
+                <button type="button" class="filter-btn" data-mc-filter="organic" aria-pressed="false">Organic</button>
+                <button type="button" class="filter-btn" data-mc-filter="red" aria-pressed="false">Red</button>
+                <button type="button" class="filter-btn" data-mc-filter="white" aria-pressed="false">White</button>
             </div>
             <div id="masterclass-list" class="mc-container"></div>
         </section>

@@ -23,6 +23,7 @@ const state = {
     observer: null,
     notebook: loadNotebook(),
     notebookFilter: 'all',
+    mcFilter: 'all',
     filters: {
         query: '',
         barolo: false,
@@ -189,10 +190,11 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
 
     if (notebookMeta) {
         const badgeRow = createEl('div', 'notebook-meta-row');
-        const isMc = notebookMeta.sourceType === 'masterclass';
+        const hasValidTable = winery?.table != null && winery.table !== '' && winery.table !== '-';
+        const isMc = notebookMeta.sourceType === 'masterclass' || !hasValidTable;
         const sourceLabel = isMc
-            ? `Masterclass${wine.servingOrder != null ? ` • ${wine.servingOrder}°` : ''}`
-            : `Table ${winery?.table != null && winery.table !== '' && winery.table !== '-' ? winery.table : '-'}`;
+            ? `Masterclass${notebookMeta.sourceType === 'masterclass' && wine.servingOrder != null ? ` • ${wine.servingOrder}°` : ''}`
+            : `Table ${winery.table}`;
         badgeRow.appendChild(createEl('span', `notebook-source-badge ${isMc ? 'is-masterclass' : 'is-desk'}`, sourceLabel));
 
         const formattedTime = formatNotebookTimestamp(notebookMeta.updatedAt);
@@ -653,8 +655,9 @@ function renderNotebook() {
 
     items.forEach(({ winery, wine, entry, sourceType, masterclassTitle }) => {
         if (state.notebookFilter === 'producers' && winery.id !== lastWineryId) {
-            const groupHeader = createEl('h3', 'notebook-producer-group', `${winery.name} — Table ${winery.table ?? '-'}`);
-            fragment.appendChild(groupHeader);
+            const hasTable = winery.table != null && winery.table !== '' && winery.table !== '-';
+            const groupLabel = hasTable ? `${winery.name} — Table ${winery.table}` : winery.name;
+            fragment.appendChild(createEl('h3', 'notebook-producer-group', groupLabel));
             lastWineryId = winery.id;
         }
         fragment.appendChild(
@@ -737,18 +740,31 @@ function buildEventCalendarDates(eventInfo) {
     return { start: `${datePart}T${startT}`, end: `${datePart}T${endT}` };
 }
 
+function closeDialogSmooth(dialogEl) {
+    if (!dialogEl || !dialogEl.open || dialogEl.classList.contains('is-closing')) return;
+    dialogEl.classList.add('is-closing');
+    setTimeout(() => {
+        dialogEl.classList.remove('is-closing');
+        if (dialogEl.open) dialogEl.close();
+    }, 240);
+}
+
 function setupDialogs() {
     document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const dialog = document.getElementById(btn.dataset.closeDialog);
-            dialog?.close();
+            closeDialogSmooth(dialog);
         });
     });
 
     [dom.dialogProducer, dom.dialogInfo, dom.dialogMap].forEach((dialog) => {
         if (!dialog) return;
         dialog.addEventListener('click', (e) => {
-            if (e.target === dialog) dialog.close();
+            if (e.target === dialog) closeDialogSmooth(dialog);
+        });
+        dialog.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            closeDialogSmooth(dialog);
         });
     });
 
@@ -801,6 +817,19 @@ function setupDialogs() {
     dom.floorPlanImg?.addEventListener('dblclick', () => applyMapZoom(mapZoom > 1 ? 1 : 2.2));
 }
 
+function renderMasterclassesView() {
+    if (!state.data) return;
+    renderMasterclasses(
+        document.getElementById('masterclass-list'),
+        state.data,
+        {
+            onOpenWinery: openProducerDialog,
+            createWineCard
+        },
+        state.mcFilter
+    );
+}
+
 function setupControls() {
     dom.searchInput?.addEventListener('input', (e) => {
         state.filters.query = e.target.value;
@@ -819,6 +848,19 @@ function setupControls() {
     toggleFilter(dom.filterBarolo, 'barolo');
     toggleFilter(dom.filterBio, 'organic');
     toggleFilter(dom.filterSeeking, 'seeking');
+
+    const mcFilterBtns = document.querySelectorAll('#masterclass-filters [data-mc-filter]');
+    mcFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            state.mcFilter = btn.dataset.mcFilter || 'all';
+            mcFilterBtns.forEach((b) => {
+                const isActive = b === btn;
+                b.classList.toggle('active', isActive);
+                b.setAttribute('aria-pressed', String(isActive));
+            });
+            renderMasterclassesView();
+        });
+    });
 
     dom.sortSelect?.addEventListener('change', (e) => {
         state.filters.sort = e.target.value;
@@ -971,6 +1013,8 @@ function setupPwa() {
 
 let listenersInitialized = false;
 
+let listenersInitialized = false;
+
 async function init() {
     if (!listenersInitialized) {
         setupNavigation();
@@ -1011,11 +1055,7 @@ async function init() {
         state.indexedWineries = buildIndex(data);
         applyFiltersAndRender();
         renderNotebook();
-
-        renderMasterclasses(document.getElementById('masterclass-list'), state.data, {
-            onOpenWinery: openProducerDialog,
-            createWineCard
-        });
+        renderMasterclassesView();
         renderPartnerSections(document.getElementById('partners-list'), state.data);
     } catch (err) {
         console.error('Failed to load catalogue:', err);

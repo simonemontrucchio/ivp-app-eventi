@@ -1,4 +1,4 @@
-/* Barolo & Friends - v6.3.2 Lightweight GPU-Safe Stylesheet */
+/* Barolo & Friends - v6.3.3 Final UI/UX Release (GPU-Safe) */
 :root {
     --brand: #b32543;
     --brand-dark: #781529;
@@ -463,23 +463,25 @@ a {
     font-weight: 500;
 }
 
-/* Fixed Bottom Nav (Mobile) + Pillola Scorrevole GPU */
+/* Barra Inferiore Compatta, Distinta e Ben Visibile */
 .bottom-nav {
     position: fixed;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    bottom: max(14px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translate3d(-50%, 0, 0);
-    width: calc(100% - 32px);
-    max-width: 360px;
+    width: calc(100% - 48px);
+    max-width: 344px;
     height: 64px;
     padding: 0 6px;
-    background: var(--glass-fixed-bg);
-    -webkit-backdrop-filter: blur(32px) saturate(2);
-    backdrop-filter: blur(32px) saturate(2);
-    border: 1px solid rgba(255, 255, 255, 0.88);
+    background: rgba(251, 248, 244, 0.90);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+    border: 1px solid rgba(120, 21, 41, 0.16);
     border-radius: var(--radius-lg);
     corner-shape: squircle;
-    box-shadow: var(--glass-fixed-shadow);
+    box-shadow:
+        0 14px 32px rgba(45, 10, 18, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
     display: flex;
     justify-content: space-around;
     align-items: center;
@@ -494,8 +496,8 @@ a {
     left: 6px;
     width: calc((100% - 12px) / 4);
     border-radius: 16px;
-    background: rgba(179, 37, 67, 0.11);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    background: rgba(179, 37, 67, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
     pointer-events: none;
     z-index: 0;
     transform: translateX(calc(var(--active-idx, 0) * 100%));
@@ -573,20 +575,20 @@ a {
     }
 }
 
-/* Back to Top Circolare in Vetro Chiaro */
+/* Back to Top in Vetro Bordeaux Contrastato */
 .back-to-top {
     position: fixed;
-    bottom: calc(var(--bottom-nav-height) + 16px);
-    right: 16px;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px);
+    right: 24px;
     width: 48px;
     height: 48px;
-    background: var(--glass-fixed-bg);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    backdrop-filter: blur(24px) saturate(1.8);
-    color: var(--brand);
-    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(120, 21, 41, 0.88);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 50%;
-    box-shadow: var(--glass-fixed-shadow);
+    box-shadow: 0 10px 24px rgba(120, 21, 41, 0.32);
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -675,6 +677,25 @@ a {
     width: 100%;
 }
 
+.mc-filters-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 16px 16px;
+    gap: 8px;
+}
+
+.mc-filters-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.mc-filters-bar .filter-btn {
+    width: auto;
+    flex: 0 0 auto;
+    padding: 8px 16px;
+}
+
 .filter-btn {
     width: 100%;
     min-height: 44px;
@@ -760,7 +781,7 @@ a {
     text-decoration: underline;
 }
 
-/* Sections & Page Fade/Slide Fallback */
+/* Sections & Page Fade/Slide */
 .page-section {
     max-width: 1000px;
     margin: 0 auto;
@@ -803,19 +824,22 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
-/* Singolo accento cromatico tenue sulle card (Zero blur GPU, zero sovrapposizioni) */
+/* Glow Statico Visibile sulle Card Produttori (16%–18%, zero blur) */
 .producer-card {
     cursor: pointer;
     display: flex;
     flex-direction: column;
+    background-image: radial-gradient(circle at 0% 0%, rgba(173, 134, 83, 0.11) 0%, transparent 65%);
 }
 
 .producer-card.is-seeking-card {
-    background-image: radial-gradient(circle at 0% 0%, rgba(179, 37, 67, 0.06) 0%, transparent 55%);
+    background-image: radial-gradient(circle at 0% 0%, rgba(179, 37, 67, 0.16) 0%, rgba(179, 37, 67, 0.04) 45%, transparent 72%);
+    border-color: rgba(179, 37, 67, 0.22);
 }
 
 .producer-card.is-organic-card {
-    background-image: radial-gradient(circle at 0% 0%, rgba(124, 121, 0, 0.06) 0%, transparent 55%);
+    background-image: radial-gradient(circle at 0% 0%, rgba(124, 121, 0, 0.16) 0%, rgba(124, 121, 0, 0.04) 45%, transparent 72%);
+    border-color: rgba(124, 121, 0, 0.24);
 }
 
 .producer-card:hover {
@@ -1051,7 +1075,7 @@ a {
     padding: 0 16px 24px;
 }
 
-/* Native Dialog Modals + Animazione Morbida (0.32s) */
+/* Native Dialog Modals con @keyframes Esplicite (Apertura + Chiusura) */
 .native-dialog {
     border: none;
     padding: 0;
@@ -1063,29 +1087,6 @@ a {
     overflow: visible;
     isolation: isolate;
     overscroll-behavior: contain;
-    opacity: 0;
-    transform: translateY(18px) scale(0.97);
-    transition:
-        opacity 0.32s var(--ease-spring),
-        transform 0.32s var(--ease-spring),
-        display 0.32s allow-discrete,
-        overlay 0.32s allow-discrete;
-}
-
-.native-dialog[open] {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
-@starting-style {
-    .native-dialog[open] {
-        opacity: 0;
-        transform: translateY(18px) scale(0.97);
-    }
-
-    .native-dialog[open]::backdrop {
-        opacity: 0;
-    }
 }
 
 .native-dialog.dialog-wide {
@@ -1094,15 +1095,54 @@ a {
 
 .native-dialog::backdrop {
     background: rgba(24, 8, 12, 0.54);
-    opacity: 0;
-    transition:
-        opacity 0.32s ease,
-        display 0.32s allow-discrete,
-        overlay 0.32s allow-discrete;
+}
+
+.native-dialog[open] .dialog-sheet {
+    animation: dialogSheetIn 0.36s var(--ease-spring) forwards;
 }
 
 .native-dialog[open]::backdrop {
-    opacity: 1;
+    animation: dialogBackdropIn 0.30s ease forwards;
+}
+
+.native-dialog.is-closing .dialog-sheet {
+    animation: dialogSheetOut 0.24s ease-in forwards;
+}
+
+.native-dialog.is-closing::backdrop {
+    animation: dialogBackdropOut 0.24s ease-in forwards;
+}
+
+@keyframes dialogSheetIn {
+    from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes dialogSheetOut {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(24px) scale(0.96);
+    }
+}
+
+@keyframes dialogBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes dialogBackdropOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
 }
 
 .dialog-sheet {
@@ -1587,7 +1627,7 @@ a {
     background: #ffffff;
 }
 
-/* Notebook & Wine Controls + Icone Stabili senza Layout Shift */
+/* Notebook & Wine Controls + Icone Stabili */
 .wine-producer-label {
     font-size: 11px;
     line-height: 16px;
@@ -1926,6 +1966,14 @@ a {
     line-height: 16px;
     font-style: italic;
     color: var(--text-muted-light);
+}
+
+.mc-empty-filter {
+    font-size: 14px;
+    line-height: 24px;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 8px 0;
 }
 
 .partner-section-title {
