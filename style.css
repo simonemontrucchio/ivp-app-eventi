@@ -1,4 +1,4 @@
-/* Barolo & Friends - v6.3.1 Lightweight GPU-Safe Stylesheet */
+/* Barolo & Friends - v6.3.2 Lightweight GPU-Safe Stylesheet */
 :root {
     --brand: #b32543;
     --brand-dark: #781529;
@@ -73,7 +73,6 @@ body:has(dialog[open]) {
     overflow: hidden !important;
 }
 
-/* View Transitions fluida (0.28s) + barre fisse ferme sopra la transizione */
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation-duration: 0.28s;
@@ -804,21 +803,19 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
-/* Tinta cromatica statica più evidente sulle card (Zero blur GPU) */
+/* Singolo accento cromatico tenue sulle card (Zero blur GPU, zero sovrapposizioni) */
 .producer-card {
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    --card-tint: rgba(158, 128, 78, 0.08);
-    background-image: radial-gradient(circle at 0% 0%, var(--card-tint) 0%, transparent 62%);
 }
 
 .producer-card.is-seeking-card {
-    --card-tint: rgba(179, 37, 67, 0.11);
+    background-image: radial-gradient(circle at 0% 0%, rgba(179, 37, 67, 0.06) 0%, transparent 55%);
 }
 
 .producer-card.is-organic-card {
-    --card-tint: rgba(156, 153, 0, 0.11);
+    background-image: radial-gradient(circle at 0% 0%, rgba(124, 121, 0, 0.06) 0%, transparent 55%);
 }
 
 .producer-card:hover {
@@ -1360,6 +1357,41 @@ a {
     box-shadow: 0 0 0 3px rgba(179, 37, 67, 0.18);
 }
 
+/* Notebook Origine & Timestamp */
+.notebook-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.notebook-source-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+}
+
+.notebook-source-badge.is-masterclass {
+    background: rgba(158, 128, 78, 0.14);
+    color: var(--accent-gold-dark);
+}
+
+.notebook-source-badge.is-desk {
+    background: rgba(120, 21, 41, 0.06);
+    color: var(--text-muted);
+}
+
+.notebook-timestamp {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--text-muted-light);
+}
+
 .wine-card-top-meta {
     display: flex;
     align-items: center;
@@ -1402,7 +1434,7 @@ a {
     flex: 1;
 }
 
-/* Cuore + Bollicine CSS Baseline */
+/* Cuore: stato attivo (.active) separato dall'animazione (.is-popping) */
 .heart-btn {
     position: relative;
     background: transparent;
@@ -1429,12 +1461,12 @@ a {
     color: var(--brand);
 }
 
-.heart-btn.active svg {
+.heart-btn.is-popping svg {
     animation: heartPop 0.4s var(--ease-spring);
 }
 
-.heart-btn.active::before,
-.heart-btn.active::after {
+.heart-btn.is-popping::before,
+.heart-btn.is-popping::after {
     content: "";
     position: absolute;
     border-radius: 50%;
@@ -1442,7 +1474,7 @@ a {
     opacity: 0;
 }
 
-.heart-btn.active::before {
+.heart-btn.is-popping::before {
     width: 6px;
     height: 6px;
     background: var(--brand);
@@ -1450,7 +1482,7 @@ a {
     animation: bubbleRiseA 0.65s ease-out forwards;
 }
 
-.heart-btn.active::after {
+.heart-btn.is-popping::after {
     width: 5px;
     height: 5px;
     background: var(--accent-gold);
@@ -1501,6 +1533,7 @@ a {
     flex-shrink: 0;
 }
 
+/* Micro-bagliore calibrato sui pallini colore vino */
 .wine-type-badge {
     display: inline-block;
     width: 10px;
@@ -1509,10 +1542,25 @@ a {
     flex-shrink: 0;
 }
 
-.wine-type-badge.red { background: var(--brand); }
-.wine-type-badge.white { background: var(--accent-gold); }
-.wine-type-badge.sparkling { background: #adb5bd; }
-.wine-type-badge.rose { background: #e5b3b3; }
+.wine-type-badge.red {
+    background: var(--brand);
+    box-shadow: 0 0 8px rgba(179, 37, 67, 0.45);
+}
+
+.wine-type-badge.white {
+    background: var(--accent-gold);
+    box-shadow: 0 0 8px rgba(158, 128, 78, 0.45);
+}
+
+.wine-type-badge.sparkling {
+    background: #adb5bd;
+    box-shadow: 0 0 8px rgba(140, 155, 170, 0.50);
+}
+
+.wine-type-badge.rose {
+    background: #e5b3b3;
+    box-shadow: 0 0 8px rgba(229, 155, 165, 0.55);
+}
 
 .wine-note-wrap {
     margin-top: 16px;
@@ -1539,7 +1587,7 @@ a {
     background: #ffffff;
 }
 
-/* Notebook & Wine Controls */
+/* Notebook & Wine Controls + Icone Stabili senza Layout Shift */
 .wine-producer-label {
     font-size: 11px;
     line-height: 16px;
@@ -1562,8 +1610,12 @@ a {
 }
 
 .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 44px;
-    padding: 8px 16px;
+    padding: 8px 14px;
     border-radius: var(--radius-sm);
     border: 1px solid rgba(120, 21, 41, 0.14);
     background: rgba(120, 21, 41, 0.05);
@@ -1574,10 +1626,23 @@ a {
     cursor: pointer;
 }
 
+.pill-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: currentColor;
+    opacity: 0.65;
+    transition: opacity 0.2s;
+}
+
 .status-pill.active {
     background: var(--brand);
     color: #fff;
     border-color: transparent;
+}
+
+.status-pill.active .pill-icon {
+    opacity: 1;
 }
 
 .note-toggle-btn {

@@ -39,7 +39,8 @@ export function getWineEntry(notebook, wineId) {
         favourite: Boolean(entry?.favourite),
         tasted: Boolean(entry?.tasted),
         toTaste: Boolean(entry?.toTaste),
-        note: typeof entry?.note === 'string' ? entry.note : ''
+        note: typeof entry?.note === 'string' ? entry.note : '',
+        updatedAt: typeof entry?.updatedAt === 'number' ? entry.updatedAt : null
     };
 }
 
@@ -84,7 +85,7 @@ export function collectSavedItems(data, notebook, filterId = 'all') {
     const items = [];
     const seenWineIds = new Set();
 
-    const pushIfMatches = (winery, wine) => {
+    const pushIfMatches = (winery, wine, sourceType, masterclassTitle = '') => {
         if (!wine?.id || seenWineIds.has(wine.id)) return;
         const entry = getWineEntry(notebook, wine.id);
         if (!isEntryActive(entry)) return;
@@ -95,11 +96,11 @@ export function collectSavedItems(data, notebook, filterId = 'all') {
         if (filterId === 'withNotes' && entry.note.trim().length === 0) return;
 
         seenWineIds.add(wine.id);
-        items.push({ winery, wine, entry });
+        items.push({ winery, wine, entry, sourceType, masterclassTitle });
     };
 
     wineries.forEach((winery) => {
-        (winery.wines || []).forEach((wine) => pushIfMatches(winery, wine));
+        (winery.wines || []).forEach((wine) => pushIfMatches(winery, wine, 'desk'));
     });
 
     masterclasses.forEach((mc) => {
@@ -109,15 +110,21 @@ export function collectSavedItems(data, notebook, filterId = 'all') {
                 name: mcWine.wineryName || mc.title,
                 table: '-'
             };
-            pushIfMatches(winery, {
-                id: mcWine.wineId,
-                name: mcWine.wineName,
-                vintage: '',
-                color: mcWine.color || 'red',
-                style: mcWine.style || 'Still',
-                organic: Boolean(mcWine.organic),
-                denomination: mc.title
-            });
+            pushIfMatches(
+                winery,
+                {
+                    id: mcWine.wineId,
+                    name: mcWine.wineName,
+                    vintage: mcWine.vintage || '',
+                    color: mcWine.color || 'red',
+                    style: mcWine.style || 'Still',
+                    organic: Boolean(mcWine.organic),
+                    servingOrder: mcWine.servingOrder,
+                    denomination: mcWine.denomination || mc.title
+                },
+                'masterclass',
+                mc.title || ''
+            );
         });
     });
 

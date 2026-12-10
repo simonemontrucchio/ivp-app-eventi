@@ -169,16 +169,45 @@ function handleNotebookPatch(wineId, patch, onUpdated) {
     return true;
 }
 
-function createWineCard(wine, winery, showProducerHeader = false, onProducerClick = null) {
+function formatNotebookTimestamp(ts) {
+    if (!ts) return '';
+    try {
+        return new Intl.DateTimeFormat('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+        }).format(new Date(ts));
+    } catch {
+        return '';
+    }
+}
+
+function createWineCard(wine, winery, showProducerHeader = false, onProducerClick = null, notebookMeta = null) {
     const entry = getWineEntry(state.notebook, wine.id);
     const item = createEl('div', 'wine-item');
 
+    if (notebookMeta) {
+        const badgeRow = createEl('div', 'notebook-meta-row');
+        const isMc = notebookMeta.sourceType === 'masterclass';
+        const sourceLabel = isMc
+            ? `Masterclass${wine.servingOrder != null ? ` • ${wine.servingOrder}°` : ''}`
+            : `Table ${winery?.table != null && winery.table !== '' && winery.table !== '-' ? winery.table : '-'}`;
+        badgeRow.appendChild(createEl('span', `notebook-source-badge ${isMc ? 'is-masterclass' : 'is-desk'}`, sourceLabel));
+
+        const formattedTime = formatNotebookTimestamp(notebookMeta.updatedAt);
+        if (formattedTime) {
+            badgeRow.appendChild(createEl('span', 'notebook-timestamp', formattedTime));
+        }
+        item.appendChild(badgeRow);
+    }
+
     if (showProducerHeader && winery) {
         const headerRow = createEl('div', 'wine-card-top-meta');
-        if (wine.servingOrder != null) {
+        if (!notebookMeta && wine.servingOrder != null) {
             headerRow.appendChild(createEl('span', 'wine-order-badge', `${wine.servingOrder}°`));
         }
-        const tableLabel = winery.table != null && winery.table !== '' && winery.table !== '-'
+        const tableLabel = !notebookMeta && winery.table != null && winery.table !== '' && winery.table !== '-'
             ? ` • Table ${winery.table}`
             : '';
         const canOpen = Boolean(onProducerClick && winery.id && winery.id !== 'mc');
@@ -212,7 +241,22 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         if (handleNotebookPatch(wine.id, { favourite: nextFav })) {
             heartBtn.classList.toggle('active', nextFav);
             heartBtn.setAttribute('aria-pressed', String(nextFav));
-            renderNotebook();
+            if (nextFav) {
+                heartBtn.classList.remove('is-popping');
+                void heartBtn.offsetWidth;
+                heartBtn.classList.add('is-popping');
+                clearTimeout(heartBtn._popTimer);
+                heartBtn._popTimer = setTimeout(() => {
+                    heartBtn.classList.remove('is-popping');
+                }, 700);
+            } else {
+                heartBtn.classList.remove('is-popping');
+            }
+            if (state.activeSection !== 'section-notebook') {
+                renderNotebook();
+            } else if (!nextFav) {
+                setTimeout(() => renderNotebook(), 200);
+            }
         }
     });
     titleRow.appendChild(heartBtn);
@@ -242,11 +286,13 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         });
     };
 
-    const createStatusPill = (key, otherKey, label) => {
+    const createStatusPill = (key, otherKey, label, iconId) => {
         const active = Boolean(getWineEntry(state.notebook, wine.id)[key]);
-        const btn = createEl('button', `status-pill${active ? ' active' : ''}`, label);
+        const btn = createEl('button', `status-pill${active ? ' active' : ''}`);
         btn.type = 'button';
         btn.setAttribute('aria-pressed', String(active));
+        btn.appendChild(createSvgUse(iconId, 'pill-icon'));
+        btn.appendChild(createEl('span', '', label));
         btn.addEventListener('click', () => {
             const nextVal = !getWineEntry(state.notebook, wine.id)[key];
             const patch = nextVal ? { [key]: true, [otherKey]: false } : { [key]: false };
@@ -259,8 +305,8 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         return btn;
     };
 
-    statusRow.appendChild(createStatusPill('toTaste', 'tasted', 'To taste'));
-    statusRow.appendChild(createStatusPill('tasted', 'toTaste', 'Tasted'));
+    statusRow.appendChild(createStatusPill('toTaste', 'tasted', 'To taste', 'icon-glass-full'));
+    statusRow.appendChild(createStatusPill('tasted', 'toTaste', 'Tasted', 'icon-glass-empty'));
 
     const hasNote = entry.note.trim().length > 0;
     const noteToggleBtn = createEl(
@@ -605,13 +651,21 @@ function renderNotebook() {
     const fragment = document.createDocumentFragment();
     let lastWineryId = null;
 
-    items.forEach(({ winery, wine }) => {
+    items.forEach(({ winery, wine, entry, sourceType, masterclassTitle }) => {
         if (state.notebookFilter === 'producers' && winery.id !== lastWineryId) {
             const groupHeader = createEl('h3', 'notebook-producer-group', `${winery.name} — Table ${winery.table ?? '-'}`);
             fragment.appendChild(groupHeader);
             lastWineryId = winery.id;
         }
-        fragment.appendChild(createWineCard(wine, winery, state.notebookFilter !== 'producers', () => openProducerDialog(winery, wine.name)));
+        fragment.appendChild(
+            createWineCard(
+                wine,
+                winery,
+                state.notebookFilter !== 'producers',
+                () => openProducerDialog(winery, wine.name),
+                { sourceType, masterclassTitle, updatedAt: entry.updatedAt }
+            )
+        );
     });
 
     dom.notebookList.appendChild(fragment);
