@@ -1,4 +1,4 @@
-/* Barolo & Friends - v6.3.4 Liquid Glass & Dynamic Glass Bubbles (GPU-Safe) */
+/* Barolo & Friends - v6.5 4-Corner Glow, Shimmer & Fixed-Width Pills (GPU-Safe) */
 :root {
     --brand: #b32543;
     --brand-dark: #781529;
@@ -464,7 +464,7 @@ a {
     font-weight: 500;
 }
 
-/* Vero Liquid Glass Traslucido su Barra Inferiore Compatta */
+/* Liquid Glass su Barra Inferiore Compatta */
 .bottom-nav {
     position: fixed;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -697,7 +697,7 @@ a {
 .mc-filters-bar .filter-btn {
     width: auto;
     flex: 0 0 auto;
-    padding: 8px 16px;
+    padding: 8px 14px;
 }
 
 .filter-btn {
@@ -715,7 +715,7 @@ a {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     white-space: nowrap;
     box-shadow: var(--surface-shadow);
 }
@@ -828,15 +828,49 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
-/* Card Produttori: Seeking bianco/pulito, sfumatura solo su Organic */
+/* === SISTEMA GLOW 4 ANGOLI SU .producer-card (Zero blur GPU su liste) === */
 .producer-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     cursor: pointer;
     display: flex;
     flex-direction: column;
+    --p-glow-tl: radial-gradient(circle at 0% 0%, rgba(179, 37, 67, 0.08) 0%, transparent 48%);
+    --p-glow-tr: radial-gradient(circle at 100% 0%, transparent 0%, transparent 100%);
+    --p-glow-bl: radial-gradient(circle at 0% 100%, transparent 0%, transparent 100%);
+    --p-glow-br: radial-gradient(circle at 100% 100%, rgba(184, 142, 74, 0.18) 0%, rgba(184, 142, 74, 0.04) 40%, transparent 65%);
+    background-image: var(--p-glow-tl), var(--p-glow-tr), var(--p-glow-bl), var(--p-glow-br);
 }
 
-.producer-card.is-organic-card {
-    background-image: radial-gradient(circle at 0% 100%, rgba(124, 121, 0, 0.09) 0%, transparent 55%);
+.producer-card[data-status="seeking"] {
+    --p-glow-tr: radial-gradient(circle at 100% 0%, rgba(179, 37, 67, 0.22) 0%, rgba(179, 37, 67, 0.05) 42%, transparent 68%);
+}
+
+.producer-card[data-organic="true"] {
+    --p-glow-bl: radial-gradient(circle at 0% 100%, rgba(102, 138, 28, 0.22) 0%, rgba(102, 138, 28, 0.05) 42%, transparent 68%);
+}
+
+/* Bagliore leggero del logo nell'angolo alto-sinistra (senza filter: blur() per anti-lag GPU) */
+.card-logo-glow {
+    position: absolute;
+    top: -12px;
+    left: -12px;
+    width: 96px;
+    height: 96px;
+    background-size: cover;
+    background-position: center;
+    opacity: 0.14;
+    border-radius: 50%;
+    mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 10%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 10%, transparent 72%);
+    z-index: -1;
+    pointer-events: none;
+}
+
+.card-logo-glow:not(.has-image) {
+    background-image: radial-gradient(circle, rgba(179, 37, 67, 0.38) 0%, rgba(158, 128, 78, 0.18) 45%, transparent 72%);
+    opacity: 0.45;
 }
 
 .producer-card:hover {
@@ -980,11 +1014,29 @@ a {
     color: var(--brand-dark);
 }
 
+/* Badge Seeking Importer con Shimmer Continuo */
 .status-badge.is-seeking {
+    position: relative;
+    overflow: hidden;
     background-color: var(--brand);
-    background-image: linear-gradient(125deg, rgba(255, 255, 255, 0.18) 0%, transparent 45%, rgba(255, 255, 255, 0.08) 100%);
+    background-image: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%, rgba(255, 255, 255, 0.08) 100%);
     color: #ffffff;
     border-color: transparent;
+}
+
+.status-badge.is-seeking::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.42) 50%, transparent 75%);
+    transform: translateX(-100%);
+    animation: badgeShimmer 2.6s infinite linear;
+    pointer-events: none;
+}
+
+@keyframes badgeShimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
 }
 
 .status-badge.is-imported {
@@ -1371,10 +1423,40 @@ a {
     gap: 16px;
 }
 
+/* === SISTEMA GLOW 4 ANGOLI REATTIVI SU .wine-item === */
 .wine-item {
     position: relative;
     padding: 16px;
-    background: var(--surface-modal-card);
+    background-color: var(--surface-modal-card);
+    --w-glow-tl: radial-gradient(circle at 0% 0%, rgba(179, 37, 67, 0.18) 0%, transparent 56%);
+    --w-glow-tr: radial-gradient(circle at 100% 0%, transparent 0%, transparent 100%);
+    --w-glow-bl: radial-gradient(circle at 0% 100%, transparent 0%, transparent 100%);
+    --w-glow-br: radial-gradient(circle at 100% 100%, transparent 0%, transparent 100%);
+    background-image: var(--w-glow-tl), var(--w-glow-tr), var(--w-glow-bl), var(--w-glow-br);
+}
+
+.wine-item[data-wine-color="white"] {
+    --w-glow-tl: radial-gradient(circle at 0% 0%, rgba(196, 164, 98, 0.20) 0%, transparent 56%);
+}
+
+.wine-item[data-wine-color="sparkling"] {
+    --w-glow-tl: radial-gradient(circle at 0% 0%, rgba(130, 165, 190, 0.22) 0%, transparent 56%);
+}
+
+.wine-item[data-wine-color="rose"] {
+    --w-glow-tl: radial-gradient(circle at 0% 0%, rgba(232, 145, 165, 0.22) 0%, transparent 56%);
+}
+
+.wine-item.is-liked {
+    --w-glow-tr: radial-gradient(circle at 100% 0%, rgba(196, 30, 74, 0.22) 0%, transparent 58%);
+}
+
+.wine-item.has-taste-status {
+    --w-glow-bl: radial-gradient(circle at 0% 100%, rgba(179, 37, 67, 0.20) 0%, transparent 58%);
+}
+
+.wine-item.has-note {
+    --w-glow-br: radial-gradient(circle at 100% 100%, rgba(184, 142, 74, 0.24) 0%, transparent 58%);
 }
 
 .wine-item.is-highlighted {
@@ -1531,6 +1613,7 @@ a {
     100% { opacity: 0; transform: translate(3px, -26px) scale(1); }
 }
 
+/* Metadati vino con Organic fisso a destra */
 .wine-meta {
     font-size: 14px;
     line-height: 24px;
@@ -1542,6 +1625,7 @@ a {
 }
 
 .wine-organic-tag {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1549,6 +1633,7 @@ a {
     font-weight: 600;
     font-size: 12px;
     line-height: 16px;
+    flex-shrink: 0;
 }
 
 .grape-icon {
@@ -1612,7 +1697,7 @@ a {
     background: #ffffff;
 }
 
-/* Bicchierini Dinamici Alternati + Bollicine su To taste / Tasted */
+/* === PULSANTI TO TASTE / TASTED A LARGHEZZA FISSA + ICONA SINISTRA A RIPOSO === */
 .wine-producer-label {
     font-size: 11px;
     line-height: 16px;
@@ -1629,9 +1714,17 @@ a {
 
 .wine-status-pills {
     display: flex;
+    align-items: center;
     gap: 8px;
     margin-top: 16px;
     flex-wrap: wrap;
+}
+
+.taste-pair-group {
+    display: inline-flex;
+    width: 196px;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .status-pill {
@@ -1639,9 +1732,9 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     min-height: 44px;
-    padding: 8px 14px;
+    padding: 8px 12px;
     border-radius: var(--radius-sm);
     border: 1px solid rgba(120, 21, 41, 0.14);
     background: rgba(120, 21, 41, 0.05);
@@ -1650,19 +1743,37 @@ a {
     font-weight: 500;
     color: var(--brand-dark);
     cursor: pointer;
+    white-space: nowrap;
+}
+
+.taste-pair-group .status-pill {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px;
 }
 
 .pill-icon {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
     flex-shrink: 0;
     fill: currentColor;
-    opacity: 0.72;
+    opacity: 0.78;
     transform: scale(1);
-    transition: width 0.22s var(--ease-spring), opacity 0.2s ease, transform 0.22s var(--ease-spring), margin 0.22s ease;
+    transition: width 0.22s var(--ease-spring), opacity 0.2s ease, transform 0.22s var(--ease-spring);
 }
 
-/* Quando uno dei due è attivo, l'altro nasconde l'icona in modo fluido */
+/* A riposo: Tasted senza icona, To taste con icona */
+.wine-status-pills:not(.has-active) .pill-tasted {
+    gap: 0;
+}
+
+.wine-status-pills:not(.has-active) .pill-tasted .pill-icon {
+    width: 0;
+    opacity: 0;
+    transform: scale(0);
+}
+
+/* Quando uno dei due è attivo: l'altro nasconde l'icona */
 .wine-status-pills.has-active .status-pill:not(.active):not(.note-toggle-btn) {
     gap: 0;
 }
@@ -1750,7 +1861,7 @@ a {
     margin-top: 8px;
 }
 
-/* Legend & Event Info */
+/* Legend su Riga Unica & Event Info */
 .legend-box {
     background: var(--surface-modal-card);
     border: 1px solid var(--surface-border);
@@ -1773,9 +1884,19 @@ a {
 
 .legend-items {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 16px;
+    flex-wrap: nowrap;
     align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    font-size: 10.5px;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.legend-items::-webkit-scrollbar {
+    display: none;
 }
 
 .legend-secondary {
@@ -1786,6 +1907,7 @@ a {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
 }
 
 .eno-icon-small {

@@ -62,12 +62,12 @@ export function renderMasterclasses(container, data, handlers = {}, activeFilter
         if (activeFilter === 'organic') {
             return Boolean(mcWine.organic);
         }
-        if (activeFilter === 'red') {
-            return String(mcWine.color || '').toLowerCase() === 'red';
-        }
-        if (activeFilter === 'white') {
-            return String(mcWine.color || '').toLowerCase() === 'white';
-        }
+        const entry = handlers.getEntry ? handlers.getEntry(mcWine.wineId) : null;
+        if (!entry) return false;
+        if (activeFilter === 'toTaste') return Boolean(entry.toTaste);
+        if (activeFilter === 'tasted') return Boolean(entry.tasted);
+        if (activeFilter === 'favourite') return Boolean(entry.favourite);
+        if (activeFilter === 'withNotes') return String(entry.note || '').trim().length > 0;
         return true;
     };
 

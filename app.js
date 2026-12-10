@@ -187,6 +187,28 @@ function formatNotebookTimestamp(ts) {
 function createWineCard(wine, winery, showProducerHeader = false, onProducerClick = null, notebookMeta = null) {
     const entry = getWineEntry(state.notebook, wine.id);
     const item = createEl('div', 'wine-item');
+    item.dataset.wineColor = (wine.color || 'red').toLowerCase();
+
+    const syncCardGlowClasses = () => {
+        const cur = getWineEntry(state.notebook, wine.id);
+        item.classList.toggle('is-liked', Boolean(cur.favourite));
+        item.classList.toggle('has-taste-status', Boolean(cur.toTaste || cur.tasted));
+        item.classList.toggle('has-note', cur.note.trim().length > 0);
+    };
+    syncCardGlowClasses();
+
+    const scheduleSecondaryViewsRefresh = (delayMs) => {
+        if (state.activeSection === 'section-notebook') {
+            clearTimeout(item._nbTimer);
+            item._nbTimer = setTimeout(() => renderNotebook(), delayMs);
+        } else {
+            renderNotebook();
+        }
+        if (state.activeSection === 'section-masterclasses' && state.mcFilter !== 'all') {
+            clearTimeout(item._mcTimer);
+            item._mcTimer = setTimeout(() => renderMasterclassesView(), delayMs);
+        }
+    };
 
     if (notebookMeta) {
         const badgeRow = createEl('div', 'notebook-meta-row');
@@ -243,6 +265,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         if (handleNotebookPatch(wine.id, { favourite: nextFav })) {
             heartBtn.classList.toggle('active', nextFav);
             heartBtn.setAttribute('aria-pressed', String(nextFav));
+            syncCardGlowClasses();
             if (nextFav) {
                 heartBtn.classList.remove('is-popping');
                 void heartBtn.offsetWidth;
@@ -254,11 +277,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
             } else {
                 heartBtn.classList.remove('is-popping');
             }
-            if (state.activeSection !== 'section-notebook') {
-                renderNotebook();
-            } else if (!nextFav) {
-                setTimeout(() => renderNotebook(), 200);
-            }
+            scheduleSecondaryViewsRefresh(nextFav ? 650 : 220);
         }
     });
     titleRow.appendChild(heartBtn);
@@ -277,6 +296,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     item.appendChild(meta);
 
     const statusRow = createEl('div', `wine-status-pills${entry.toTaste || entry.tasted ? ' has-active' : ''}`);
+    const pairGroup = createEl('div', 'taste-pair-group');
     const pillButtons = {};
 
     const syncPillUI = () => {
@@ -289,9 +309,9 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         });
     };
 
-    const createStatusPill = (key, otherKey, label, iconId) => {
+    const createStatusPill = (key, otherKey, label, iconId, extraClass) => {
         const active = Boolean(getWineEntry(state.notebook, wine.id)[key]);
-        const btn = createEl('button', `status-pill${active ? ' active' : ''}`);
+        const btn = createEl('button', `status-pill ${extraClass}${active ? ' active' : ''}`);
         btn.type = 'button';
         btn.setAttribute('aria-pressed', String(active));
         btn.appendChild(createSvgUse(iconId, 'pill-icon'));
@@ -301,6 +321,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
             const patch = nextVal ? { [key]: true, [otherKey]: false } : { [key]: false };
             if (handleNotebookPatch(wine.id, patch)) {
                 syncPillUI();
+                syncCardGlowClasses();
                 if (nextVal) {
                     btn.classList.remove('is-popping');
                     void btn.offsetWidth;
@@ -312,21 +333,16 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
                 } else {
                     btn.classList.remove('is-popping');
                 }
-
-                if (state.activeSection === 'section-notebook') {
-                    clearTimeout(statusRow._nbTimer);
-                    statusRow._nbTimer = setTimeout(() => renderNotebook(), nextVal ? 580 : 180);
-                } else {
-                    renderNotebook();
-                }
+                scheduleSecondaryViewsRefresh(nextVal ? 580 : 180);
             }
         });
         pillButtons[key] = btn;
         return btn;
     };
 
-    statusRow.appendChild(createStatusPill('toTaste', 'tasted', 'To taste', 'icon-glass-full'));
-    statusRow.appendChild(createStatusPill('tasted', 'toTaste', 'Tasted', 'icon-glass-empty'));
+    pairGroup.appendChild(createStatusPill('toTaste', 'tasted', 'To taste', 'icon-glass-full', 'pill-to-taste'));
+    pairGroup.appendChild(createStatusPill('tasted', 'toTaste', 'Tasted', 'icon-glass-empty', 'pill-tasted'));
+    statusRow.appendChild(pairGroup);
 
     const hasNote = entry.note.trim().length > 0;
     const noteToggleBtn = createEl(
@@ -370,7 +386,10 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
 
         clearTimeout(noteTimer);
         noteTimer = setTimeout(() => {
-            handleNotebookPatch(wine.id, { note: val }, () => renderNotebook());
+            if (handleNotebookPatch(wine.id, { note: val })) {
+                syncCardGlowClasses();
+                scheduleSecondaryViewsRefresh(120);
+            }
         }, 250);
     });
 
@@ -380,12 +399,14 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
 
     return item;
 }
-
 function createProducerCard(winery) {
-    const cardClass = winery.marketStatus === 'Seeking'
-        ? 'producer-card is-seeking-card'
-        : (winery.organic ? 'producer-card is-organic-card' : 'producer-card');
-    const card = createEl('article', cardClass);
+    const card = createEl('article', 'producer-card');
+    if (winery.marketStatus === 'Seeking') {
+        card.dataset.status = 'seeking';
+    }
+    if (winery.organic) {
+        card.dataset.organic = 'true';
+    }
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
     card.addEventListener('click', () => openProducerDialog(winery));
@@ -395,6 +416,14 @@ function createProducerCard(winery) {
             openProducerDialog(winery);
         }
     });
+
+    const cleanLogo = safeUrl(winery.logoUrl, '');
+    const logoGlow = createEl('span', `card-logo-glow${cleanLogo ? ' has-image' : ''}`);
+    logoGlow.setAttribute('aria-hidden', 'true');
+    if (cleanLogo) {
+        logoGlow.style.backgroundImage = `url("${cleanLogo}")`;
+    }
+    card.appendChild(logoGlow);
 
     const top = createEl('div', 'card-top');
     top.appendChild(createEl('span', 'card-region', `${winery.city || ''}${winery.region ? `, ${winery.region}` : ''}`));
@@ -708,6 +737,7 @@ function setupNavigation() {
         navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
         sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
         if (targetId === 'section-notebook') renderNotebook();
+        if (targetId === 'section-masterclasses') renderMasterclassesView();
         updateCounter(targetId);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -842,12 +872,12 @@ function renderMasterclassesView() {
         state.data,
         {
             onOpenWinery: openProducerDialog,
-            createWineCard
+            createWineCard,
+            getEntry: (wineId) => getWineEntry(state.notebook, wineId)
         },
         state.mcFilter
     );
 }
-
 function setupControls() {
     dom.searchInput?.addEventListener('input', (e) => {
         state.filters.query = e.target.value;

@@ -24,6 +24,7 @@
         <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M19.5 3.5c-6.5 0-12 3.3-13.8 9.2-.5 1.7-.4 3.4.2 4.9l-2.2 2.2a1 1 0 1 0 1.4 1.4l2.2-2.2c1.5.6 3.2.7 4.9.2 5.9-1.8 9.2-7.3 9.2-13.8a1.9 1.9 0 0 0-1.9-1.9zm-8.6 13.7c-1.4.4-2.7.2-3.7-.4l5.9-5.9a1 1 0 0 0-1.4-1.4l-5.9 5.9c-.6-1-.8-2.3-.4-3.7C6.8 7.5 11.2 5.6 17.4 5.5c-.1 6.2-2 10.6-6.5 11.7z"/></symbol>
         <symbol id="icon-handshake" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm6.9 6h-3a15.3 15.3 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4a13.4 13.4 0 0 1 1.9 4h-3.8A13.4 13.4 0 0 1 12 4zM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h3a15.3 15.3 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16zm3-8h-3a8 8 0 0 1 4.4-3.6A15.3 15.3 0 0 0 8.1 8zM12 20a13.4 13.4 0 0 1-1.9-4h3.8A13.4 13.4 0 0 1 12 20zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.2 5.6A15.3 15.3 0 0 0 15.9 16h3a8 8 0 0 1-4.4 3.6zM16.3 14a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4z"/></symbol>
         <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+        <symbol id="icon-note" viewBox="0 0 24 24"><path d="M4 4h11l5 5v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm10 1.5V10h4.5L14 5.5zM6 13h12v1.8H6V13zm0 3.5h8v1.8H6v-1.8z"/></symbol>
         <symbol id="icon-map" viewBox="0 0 24 24"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></symbol>
         <symbol id="icon-calendar" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></symbol>
         <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></symbol>
@@ -143,10 +144,24 @@
             </div>
             <div id="masterclass-filters" class="quick-filters mc-filters-bar" role="group" aria-label="Filter masterclass wines">
                 <button type="button" class="filter-btn active" data-mc-filter="all" aria-pressed="true">All</button>
-                <button type="button" class="filter-btn" data-mc-filter="barolo" aria-pressed="false">Barolo</button>
-                <button type="button" class="filter-btn" data-mc-filter="organic" aria-pressed="false">Organic</button>
-                <button type="button" class="filter-btn" data-mc-filter="red" aria-pressed="false">Red</button>
-                <button type="button" class="filter-btn" data-mc-filter="white" aria-pressed="false">White</button>
+                <button type="button" class="filter-btn" data-mc-filter="barolo" aria-pressed="false">
+                    <svg class="filter-icon" aria-hidden="true"><use href="#icon-glass"></use></svg> Barolo
+                </button>
+                <button type="button" class="filter-btn" data-mc-filter="organic" aria-pressed="false">
+                    <svg class="filter-icon" aria-hidden="true"><use href="#icon-grape"></use></svg> Organic
+                </button>
+                <button type="button" class="filter-btn" data-mc-filter="toTaste" aria-pressed="false">
+                    <svg class="filter-icon" aria-hidden="true"><use href="#icon-glass-full"></use></svg> To taste
+                </button>
+                <button type="button" class="filter-btn" data-mc-filter="tasted" aria-pressed="false">
+                    <svg class="filter-icon" aria-hidden="true"><use href="#icon-glass-empty"></use></svg> Tasted
+                </button>
+                <button type="button" class="filter-btn" data-mc-filter="favourite" aria-pressed="false">
+                    <svg class="filter-icon" aria-hidden="true"><use href="#icon-heart"></use></svg> Favourite
+                </button>
+                <button type="button" class="filter-btn" data-mc-filter="withNotes" aria-pressed="false">
+                    <svg class="filter-icon" aria-hidden="true"><use href="#icon-note"></use></svg> With notes
+                </button>
             </div>
             <div id="masterclass-list" class="mc-container"></div>
         </section>
