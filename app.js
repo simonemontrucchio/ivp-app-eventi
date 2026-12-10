@@ -276,11 +276,12 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     }
     item.appendChild(meta);
 
-    const statusRow = createEl('div', 'wine-status-pills');
+    const statusRow = createEl('div', `wine-status-pills${entry.toTaste || entry.tasted ? ' has-active' : ''}`);
     const pillButtons = {};
 
     const syncPillUI = () => {
         const current = getWineEntry(state.notebook, wine.id);
+        statusRow.classList.toggle('has-active', Boolean(current.toTaste || current.tasted));
         Object.entries(pillButtons).forEach(([k, b]) => {
             const isActive = Boolean(current[k]);
             b.classList.toggle('active', isActive);
@@ -300,7 +301,24 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
             const patch = nextVal ? { [key]: true, [otherKey]: false } : { [key]: false };
             if (handleNotebookPatch(wine.id, patch)) {
                 syncPillUI();
-                renderNotebook();
+                if (nextVal) {
+                    btn.classList.remove('is-popping');
+                    void btn.offsetWidth;
+                    btn.classList.add('is-popping');
+                    clearTimeout(btn._popTimer);
+                    btn._popTimer = setTimeout(() => {
+                        btn.classList.remove('is-popping');
+                    }, 600);
+                } else {
+                    btn.classList.remove('is-popping');
+                }
+
+                if (state.activeSection === 'section-notebook') {
+                    clearTimeout(statusRow._nbTimer);
+                    statusRow._nbTimer = setTimeout(() => renderNotebook(), nextVal ? 580 : 180);
+                } else {
+                    renderNotebook();
+                }
             }
         });
         pillButtons[key] = btn;
