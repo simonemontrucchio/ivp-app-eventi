@@ -1013,7 +1013,6 @@ function setupPwa() {
 
 let listenersInitialized = false;
 
-let listenersInitialized = false;
 
 async function init() {
     if (!listenersInitialized) {
