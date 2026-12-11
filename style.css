@@ -1,4 +1,20 @@
-/* Barolo & Friends - v6.3.6 Frosted Glass, 3-Tab Nav, Dynamic Glow & Motion Design */
+/* Barolo & Friends - v6.3.7 Local Fonts GDPR-Safe, Frosted Glass & 380ms Motion */
+@font-face {
+    font-family: 'Playfair Display';
+    src: url('fonts/playfair-display.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('fonts/inter.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --brand: #b32543;
     --brand-dark: #781529;
@@ -19,7 +35,7 @@
         0 8px 20px rgba(120, 21, 41, 0.07);
 
     --font-heading: 'Playfair Display', Georgia, serif;
-    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
     --radius: 20px;
     --radius-sm: 12px;
@@ -72,6 +88,11 @@ body:has(dialog[open]) {
 ::view-transition-new(root) {
     animation-duration: 0.26s;
     animation-timing-function: var(--ease-out);
+}
+
+::view-transition-group(bottom-nav),
+::view-transition-group(top-nav) {
+    animation: none !important;
 }
 
 .svg-sprite {
@@ -170,7 +191,7 @@ a {
     line-height: 16px;
 }
 
-/* Tactile Motion Feedback (scale 0.96 + ease-out) */
+/* Tactile Motion Feedback */
 .btn-primary,
 .btn-gold,
 .btn-outline-gold,
@@ -272,7 +293,7 @@ a {
 
 .btn-outline-gold.small {
     min-height: 44px;
-    padding: 8px 16px;
+    padding: 8px 14px;
     font-size: 12px;
 }
 
@@ -292,8 +313,8 @@ a {
     .top-nav-desktop {
         display: block;
         background: rgba(255, 255, 255, 0.48);
-        -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.1);
-        backdrop-filter: blur(18px) saturate(1.6) brightness(1.1);
+        -webkit-backdrop-filter: blur(18px) saturate(1.5) brightness(1.06);
+        backdrop-filter: blur(18px) saturate(1.5) brightness(1.06);
         transform: translate3d(0, 0, 0);
         border-bottom: 1px solid rgba(255, 255, 255, 0.78);
         box-shadow:
@@ -305,8 +326,8 @@ a {
         view-transition-name: top-nav;
     }
 
-    .mobile-only {
-        display: none;
+    .header-actions-row {
+        display: none !important;
     }
 }
 
@@ -332,6 +353,12 @@ a {
     display: flex;
     gap: 24px;
     height: 100%;
+}
+
+.top-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .nav-item-desktop {
@@ -449,12 +476,17 @@ a {
     animation: skeletonShimmer 1.3s infinite var(--ease-out);
 }
 
-.counter-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
+/* Header Actions 2 Colonne Pari Larghezza + Counter sotto */
+.header-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
     margin-top: 16px;
+}
+
+.header-actions-row .btn-outline-gold {
+    width: 100%;
+    min-width: 0;
 }
 
 .counter-text {
@@ -462,9 +494,10 @@ a {
     line-height: 24px;
     color: var(--text-muted);
     font-weight: 500;
+    margin-top: 12px;
 }
 
-/* === VETRO SMERIGLIATO PERSONALIZZATO A 3 TAB (.bottom-nav) === */
+/* === VETRO SMERIGLIATO BILANCIATO & ANGOLI FISSI (.bottom-nav) === */
 .bottom-nav {
     position: fixed;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -474,12 +507,12 @@ a {
     max-width: 344px;
     height: 64px;
     padding: 0 6px;
-    background: rgba(255, 255, 255, 0.25);
-    -webkit-backdrop-filter: blur(4px) saturate(1.5) brightness(1.25);
-    backdrop-filter: blur(4px) saturate(1.5) brightness(1.25);
+    background: rgba(255, 255, 255, 0.28);
+    -webkit-backdrop-filter: blur(6px) saturate(1.45) brightness(1.06);
+    backdrop-filter: blur(6px) saturate(1.45) brightness(1.06);
     border: 1px solid rgba(255, 255, 255, 0.78);
-    border-radius: var(--radius-lg);
-    corner-shape: squircle;
+    border-radius: 24px !important;
+    overflow: hidden;
     box-shadow:
         0 12px 32px rgba(45, 10, 18, 0.16),
         inset 0 1px 0 rgba(255, 255, 255, 0.92),
@@ -497,7 +530,7 @@ a {
     bottom: 6px;
     left: 6px;
     width: calc((100% - 12px) / 3);
-    border-radius: 16px;
+    border-radius: 18px;
     background: rgba(179, 37, 67, 0.13);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
     pointer-events: none;
@@ -511,7 +544,7 @@ a {
     z-index: 1;
     background: transparent;
     border: none;
-    border-radius: 16px;
+    border-radius: 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -542,17 +575,10 @@ a {
     fill: currentColor;
 }
 
-.nav-icon-wrap {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.nav-item .badge {
+.nav-notebook-badge {
     position: absolute;
-    top: -4px;
-    right: -8px;
+    top: 6px;
+    right: calc(50% - 22px);
     background: var(--brand);
     color: #fff;
     font-size: 10px;
@@ -577,16 +603,16 @@ a {
     }
 }
 
-/* Back to Top Vetro Smerigliato Coerente */
+/* Back to Top Vetro Smerigliato Bilanciato */
 .back-to-top {
     position: fixed;
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px);
     right: 24px;
     width: 48px;
     height: 48px;
-    background: rgba(255, 255, 255, 0.42);
-    -webkit-backdrop-filter: blur(6px) saturate(1.5) brightness(1.2);
-    backdrop-filter: blur(6px) saturate(1.5) brightness(1.2);
+    background: rgba(255, 255, 255, 0.36);
+    -webkit-backdrop-filter: blur(6px) saturate(1.45) brightness(1.06);
+    backdrop-filter: blur(6px) saturate(1.45) brightness(1.06);
     color: var(--brand);
     border: 1px solid rgba(255, 255, 255, 0.78);
     border-radius: 50%;
@@ -682,7 +708,7 @@ a {
     width: 100%;
 }
 
-/* Tutti i filtri Masterclasses & Notebook visibili su righe (flex-wrap: wrap) */
+/* Filtri Compatti Senza Spazi Vuoti a Destra */
 .mc-filters-bar,
 .notebook-filter-bar {
     display: flex;
@@ -694,7 +720,9 @@ a {
 .mc-filters-bar .filter-btn,
 .notebook-filter-bar .filter-btn {
     width: auto;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
     padding: 8px 14px;
 }
 
@@ -727,6 +755,11 @@ a {
     .filter-btn {
         width: auto;
         padding: 8px 16px;
+    }
+
+    .mc-filters-bar .filter-btn,
+    .notebook-filter-bar .filter-btn {
+        flex: 0 0 auto;
     }
 }
 
@@ -783,7 +816,7 @@ a {
     text-decoration: underline;
 }
 
-/* Sections & Stagger Animation (35ms) */
+/* Sections & Stagger Animation (65ms per elemento) */
 .page-section {
     max-width: 1000px;
     margin: 0 auto;
@@ -793,7 +826,7 @@ a {
 
 .page-section.active {
     display: block;
-    animation: sectionFadeSlide 0.26s var(--ease-out);
+    animation: sectionFadeSlide 0.28s var(--ease-out);
 }
 
 @keyframes sectionFadeSlide {
@@ -802,7 +835,7 @@ a {
 }
 
 @keyframes cardStaggerIn {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -825,7 +858,12 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
-/* === CARD PRODUTTORI: Glow Logo Dinamico (Fallback B/N Oro) + Oro Rafforzato === */
+.mc-card {
+    animation: cardStaggerIn 0.34s var(--ease-out) both;
+    animation-delay: calc(var(--stagger-idx, 0) * 65ms);
+}
+
+/* Card Produttori: Glow Logo Dinamico + Stagger 65ms */
 .producer-card {
     position: relative;
     overflow: hidden;
@@ -838,8 +876,8 @@ a {
     --p-glow-bl: radial-gradient(circle at 0% 100%, transparent 0%, transparent 100%);
     --p-glow-br: radial-gradient(circle at 100% 100%, rgba(184, 142, 74, 0.26) 0%, rgba(184, 142, 74, 0.07) 44%, transparent 68%);
     background-image: var(--p-glow-tl), var(--p-glow-tr), var(--p-glow-bl), var(--p-glow-br);
-    animation: cardStaggerIn 0.28s var(--ease-out) both;
-    animation-delay: calc(var(--stagger-idx, 0) * 35ms);
+    animation: cardStaggerIn 0.34s var(--ease-out) both;
+    animation-delay: calc(var(--stagger-idx, 0) * 65ms);
 }
 
 .producer-card[data-status="seeking"] {
@@ -1091,7 +1129,7 @@ a {
     padding: 0 16px 24px;
 }
 
-/* === DIALOG MOTION DESIGN: 280ms apertura / 200ms chiusura + transform-origin dal tap === */
+/* === DIALOG MOTION DESIGN: 380ms apertura/chiusura + transform-origin dal tap === */
 .native-dialog {
     border: none;
     padding: 0;
@@ -1114,31 +1152,31 @@ a {
 }
 
 .native-dialog[open] .dialog-sheet {
-    transform-origin: var(--origin-x, 50%) var(--origin-y, 60%);
-    animation: dialogSheetIn 0.28s var(--ease-out) forwards;
+    transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
+    animation: dialogSheetIn 0.38s var(--ease-out) forwards;
 }
 
 .native-dialog[open]::backdrop {
-    animation: dialogBackdropIn 0.26s var(--ease-out) forwards;
+    animation: dialogBackdropIn 0.38s var(--ease-out) forwards;
 }
 
 .native-dialog.is-closing .dialog-sheet {
-    transform-origin: var(--origin-x, 50%) var(--origin-y, 60%);
-    animation: dialogSheetOut 0.20s var(--ease-out) forwards;
+    transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
+    animation: dialogSheetOut 0.38s var(--ease-out) forwards;
 }
 
 .native-dialog.is-closing::backdrop {
-    animation: dialogBackdropOut 0.20s var(--ease-out) forwards;
+    animation: dialogBackdropOut 0.38s var(--ease-out) forwards;
 }
 
 @keyframes dialogSheetIn {
-    from { opacity: 0; transform: translateY(18px) scale(0.94); }
+    from { opacity: 0; transform: translateY(20px) scale(0.92); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes dialogSheetOut {
     from { opacity: 1; transform: translateY(0) scale(1); }
-    to { opacity: 0; transform: translateY(14px) scale(0.95); }
+    to { opacity: 0; transform: translateY(18px) scale(0.92); }
 }
 
 @keyframes dialogBackdropIn {
@@ -1392,7 +1430,7 @@ a {
     gap: 16px;
 }
 
-/* === CARD VINO: 4 Angoli Reattivi + Bordo Organic + Stagger 35ms === */
+/* Card Vino: 4 Angoli Reattivi + Bordo Organic + Stagger 65ms */
 .wine-item {
     position: relative;
     padding: 16px;
@@ -1402,8 +1440,8 @@ a {
     --w-glow-bl: radial-gradient(circle at 0% 100%, transparent 0%, transparent 100%);
     --w-glow-br: radial-gradient(circle at 100% 100%, transparent 0%, transparent 100%);
     background-image: var(--w-glow-tl), var(--w-glow-tr), var(--w-glow-bl), var(--w-glow-br);
-    animation: cardStaggerIn 0.28s var(--ease-out) both;
-    animation-delay: calc(var(--stagger-idx, 0) * 35ms);
+    animation: cardStaggerIn 0.34s var(--ease-out) both;
+    animation-delay: calc(var(--stagger-idx, 0) * 65ms);
 }
 
 .wine-item[data-wine-color="white"] {
@@ -1588,7 +1626,7 @@ a {
     100% { opacity: 0; transform: translate(3px, -26px) scale(1); }
 }
 
-/* Metadati vino: Pallino piatto e nitido (zero box-shadow) + Organic fisso a destra */
+/* Metadati vino */
 .wine-meta {
     font-size: 14px;
     line-height: 24px;
@@ -1656,7 +1694,7 @@ a {
     background: #ffffff;
 }
 
-/* === PULSANTI TO TASTE / TASTED A FISARMONICA FLUIDA === */
+/* Pulsanti To taste / Tasted a Fisarmonica Fluida */
 .wine-producer-label {
     font-size: 11px;
     line-height: 16px;
@@ -1723,7 +1761,6 @@ a {
         transform 0.26s var(--ease-out);
 }
 
-/* A riposo: Tasted compatto senza icona, To taste con icona */
 .wine-status-pills:not(.has-active) .pill-tasted {
     gap: 0;
     padding: 8px 12px;
@@ -1735,7 +1772,6 @@ a {
     transform: scale(0);
 }
 
-/* Quando uno è attivo: l'altro nasconde l'icona e si stringe dolcemente */
 .wine-status-pills.has-active .status-pill:not(.active):not(.note-toggle-btn) {
     gap: 0;
     padding: 8px 12px;
@@ -1758,7 +1794,6 @@ a {
     transform: scale(1);
 }
 
-/* Bollicine effervescenti su To taste / Tasted al click (.is-popping) */
 .status-pill.is-popping::before,
 .status-pill.is-popping::after {
     content: "";

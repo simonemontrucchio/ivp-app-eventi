@@ -73,8 +73,9 @@ export function renderMasterclasses(container, data, handlers = {}, activeFilter
 
     const fragment = document.createDocumentFragment();
 
-    masterclasses.forEach((mc) => {
+masterclasses.forEach((mc, mcIdx) => {
         const card = createEl('article', 'mc-card');
+        card.style.setProperty('--stagger-idx', String(Math.min(mcIdx, 8)));
 
         const header = createEl('div', 'mc-header');
         const topRow = createEl('div', 'mc-header-top');

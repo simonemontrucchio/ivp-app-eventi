@@ -856,7 +856,7 @@ function openDialogSmooth(dialogEl, triggerEvent = null) {
     const sheet = dialogEl.querySelector('.dialog-sheet');
     if (sheet) {
         sheet.style.setProperty('--origin-x', '50%');
-        sheet.style.setProperty('--origin-y', '60%');
+        sheet.style.setProperty('--origin-y', '50%');
     }
     if (!dialogEl.open) dialogEl.showModal();
 
@@ -884,7 +884,7 @@ function closeDialogSmooth(dialogEl) {
     setTimeout(() => {
         dialogEl.classList.remove('is-closing');
         if (dialogEl.open) dialogEl.close();
-    }, 200);
+    }, 380);
 }
 
 function setupDialogs() {
@@ -910,16 +910,18 @@ function setupDialogs() {
 
     document.getElementById('btn-info-desktop')?.addEventListener('click', (e) => openDialogSmooth(dom.dialogInfo, e));
     document.getElementById('btn-info-mobile')?.addEventListener('click', (e) => openDialogSmooth(dom.dialogInfo, e));
-    document.getElementById('btn-open-map')?.addEventListener('click', (e) => {
-        dom.dialogInfo.close();
-        openDialogSmooth(dom.dialogMap, e);
-    });
+    document.getElementById('btn-open-partners-desktop')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
+    document.getElementById('btn-open-partners-header')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
     document.getElementById('btn-open-partners-info')?.addEventListener('click', (e) => {
         dom.dialogInfo.close();
         openDialogSmooth(dialogPartners, e);
     });
     document.getElementById('btn-open-partners-footer')?.addEventListener('click', (e) => {
         openDialogSmooth(dialogPartners, e);
+    });
+    document.getElementById('btn-open-map')?.addEventListener('click', (e) => {
+        dom.dialogInfo.close();
+        openDialogSmooth(dom.dialogMap, e);
     });
 
     document.getElementById('btn-calendar-ics')?.addEventListener('click', () => {
@@ -963,7 +965,6 @@ function setupDialogs() {
     document.getElementById('map-zoom-reset')?.addEventListener('click', () => applyMapZoom(1));
     dom.floorPlanImg?.addEventListener('dblclick', () => applyMapZoom(mapZoom > 1 ? 1 : 2.2));
 }
-
 
 
 function renderMasterclassesView() {
