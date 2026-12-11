@@ -90,7 +90,7 @@ body:has(dialog[open]) {
     animation-timing-function: var(--ease-out);
 }
 
-::view-transition-group(bottom-nav),
+
 ::view-transition-group(top-nav) {
     animation: none !important;
 }
@@ -2308,16 +2308,14 @@ a,
 input,
 select,
 [role="button"],
-.nav-item,
-.chip {
+.nav-item {
   -webkit-tap-highlight-color: transparent;
   outline: none;
 }
 
 button:focus-visible,
 a:focus-visible,
-.nav-item:focus-visible,
-.chip:focus-visible {
+.nav-item:focus-visible {
   outline: 2px solid rgba(179, 37, 67, 0.35);
   outline-offset: 2px;
 }

@@ -1,0 +1,1096 @@
+// ============================================================================
+// BAROLO & FRIENDS - MASTER TEMPLATE & JSON BRIDGE (v3)
+// ============================================================================
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('🍷 Barolo & Friends App')
+    .addItem('1. Crea / Formatta Struttura Master', 'setupMasterTemplate')
+    .addSeparator()
+    .addItem('2. Sincronizza Nuove Risposte da Form', 'syncNewResponses')
+    .addItem('3. Aggiorna Report & Verifica JSON', 'updateReportAndPreview')
+    .addToUi();
+} 
+
+function onEdit(e) {
+  const sheetName = e && e.range ? e.range.getSheet().getName() : '';
+  if (sheetName === 'Producers' || sheetName === 'Wines') {
+    generateReportSheet();
+  }
+}
+
+// ============================================================================
+// 1. GENERATORE MASTER TEMPLATE
+// ============================================================================
+function setupMasterTemplate() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  const specs = [
+    {
+      name: 'Event_Info',
+      tabColor: '#7A1528',
+      headerColor: '#7A1528',
+      rowAltColor: '#FCEFF1',
+      centerCols: [],
+      headers: ['key', 'value', 'note'],
+      widths: [180, 380, 320],
+      sampleRows: [
+        ['sourceSheetUrl', '', 'INCOLLA QUI il link del Google Sheet con le risposte del Form'],
+        ['title', 'Barolo & Friends', 'Titolo principale evento'],
+        ['city', 'Oslo', 'Città evento'],
+        ['country', 'Norway', 'Paese evento'],
+        ['date', '2026-08-31', 'Formato YYYY-MM-DD'],
+        ['dateLabel', 'August 31st, 2026', 'Data leggibile in inglese'],
+        ['venue', 'Gamle Logen, Grev Wedels plass 2, Oslo', 'Indirizzo location'],
+        ['hoursTrade', '13:00 - 16:00', 'Orario Trade'],
+        ['hoursConsumers', '16:45 - 20:00', 'Orario Wine Lovers'],
+        ['ticketsUrl', '', 'Link acquisto biglietti consumers (a pagamento)'],
+        ['tradeUrl', '', 'Link registrazione gratuita Trade / professionisti'],
+        ['territoryMapPdfUrl', '', 'Link PDF mappa territorio (opzionale)'],
+        ['floorPlanImage', 'assets/floorplan.webp', 'Percorso locale o URL mappa'],
+        ['logoBaseUrl', 'assets/logos/', 'Cartella o URL base per i loghi (es. https://.../loghi/)']
+      ]
+    },
+    {
+      name: 'Producers',
+      tabColor: '#0D47A1',
+      headerColor: '#0D47A1',
+      rowAltColor: '#E8F0FE',
+      centerCols: [1, 4, 8], // table, province, organic
+      headers: [
+        'table', 'name', 'city', 'province', 'region', 'production', 'bio',
+        'organic', 'certification', 'marketStatus', 'importerName',
+        'hospitality', 'logoUrl', 'website', 'contactName', 'contactRole', 'contactEmail'
+      ],
+      widths: [70, 210, 145, 75, 100, 210, 260, 75, 150, 110, 160, 185, 160, 185, 150, 140, 195]
+    },
+    {
+      name: 'Wines',
+      tabColor: '#6A1B9A',
+      headerColor: '#6A1B9A',
+      rowAltColor: '#F3E5F5',
+      centerCols: [3, 4, 5, 7, 8],
+      headers: ['producerName', 'name', 'vintage', 'color', 'style', 'denomination', 'organic', 'servingOrder'],
+      widths: [210, 330, 75, 90, 100, 195, 75, 105]
+    },
+{
+      name: 'Masterclasses',
+      tabColor: '#1B5E20',
+      headerColor: '#1B5E20',
+      rowAltColor: '#E8F5E9',
+      centerCols: [6, 9, 10, 11, 13], // servingOrder, vintage, color, style, organic
+      headers: [
+        'title', 'time', 'room', 'speaker', 'target', 'servingOrder',
+        'wineryName', 'wineName', 'vintage', 'color', 'style', 'denomination', 'organic'
+      ],
+      widths: [240, 120, 160, 180, 150, 100, 210, 280, 80, 95, 100, 180, 80]
+    },
+    {
+      name: 'Partners',
+      tabColor: '#BF360C',
+      headerColor: '#BF360C',
+      rowAltColor: '#FBE9E7',
+      centerCols: [],
+      headers: ['sectionTitle', 'name', 'description', 'website', 'logoUrl'],
+      widths: [200, 200, 320, 200, 180]
+    },
+    {
+      name: 'Report',
+      tabColor: '#004D40',
+      headerColor: '#004D40',
+      rowAltColor: '#E0F2F1',
+      centerCols: [2, 3, 4, 5],
+      headers: ['Cantina', 'Tavolo', 'Vini', 'Senza Annata', 'Status', 'Note / Azioni Richieste'],
+      widths: [230, 90, 80, 110, 115, 340]
+    }
+  ];
+
+  specs.forEach((spec) => {
+    let sheet = ss.getSheetByName(spec.name);
+    if (!sheet) sheet = ss.insertSheet(spec.name);
+
+    sheet.setTabColor(spec.tabColor);
+
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, spec.headers.length).setValues([spec.headers]);
+      if (spec.sampleRows && spec.sampleRows.length > 0) {
+        sheet.getRange(2, 1, spec.sampleRows.length, spec.headers.length).setValues(spec.sampleRows);
+      }
+    } else if (spec.name === 'Producers' || spec.name === 'Wines' || spec.name === 'Event_Info') {
+      sheet.getRange(1, 1, 1, spec.headers.length).setValues([spec.headers]);
+    }
+
+    formatSheetLayout(sheet, spec.headers.length, spec.headerColor, spec.rowAltColor, spec.widths, spec.centerCols);
+  });
+
+  // Convalida dati su Wines!A2:A800 collegata a Producers!B2:B300
+  const prodSheet = ss.getSheetByName('Producers');
+  const winesSheet = ss.getSheetByName('Wines');
+  if (prodSheet && winesSheet) {
+    const rule = SpreadsheetApp.newDataValidation()
+      .requireValueInRange(prodSheet.getRange('B2:B300'), true)
+      .setAllowInvalid(true)
+      .build();
+    winesSheet.getRange('A2:A800').setDataValidation(rule);
+    const mcSheet = ss.getSheetByName('Masterclasses');
+  if (prodSheet && mcSheet) {
+    const mcRule = SpreadsheetApp.newDataValidation()
+      .requireValueInRange(prodSheet.getRange('B2:B300'), true)
+      .setAllowInvalid(true)
+      .build();
+    mcSheet.getRange('G2:G200').setDataValidation(mcRule);
+    const colorRule = SpreadsheetApp.newDataValidation().requireValueInList(['red', 'white', 'sparkling', 'rose'], true).build();
+  const styleRule = SpreadsheetApp.newDataValidation().requireValueInList(['Still', 'Sparkling'], true).build();
+  const boolRule = SpreadsheetApp.newDataValidation().requireValueInList(['TRUE', 'FALSE'], true).build();
+
+  if (winesSheet) {
+    winesSheet.getRange('D2:D800').setDataValidation(colorRule);
+    winesSheet.getRange('E2:E800').setDataValidation(styleRule);
+    winesSheet.getRange('G2:G800').setDataValidation(boolRule);
+  }
+  if (mcSheet) {
+    mcSheet.getRange('J2:J200').setDataValidation(colorRule);
+    mcSheet.getRange('K2:K200').setDataValidation(styleRule);
+    mcSheet.getRange('M2:M200').setDataValidation(boolRule);
+  }
+  }
+  }
+
+  const defaultSheet = ss.getSheetByName('Foglio1') || ss.getSheetByName('Sheet1');
+  if (defaultSheet && ss.getSheets().length > 1 && defaultSheet.getLastRow() === 0) {
+    ss.deleteSheet(defaultSheet);
+  }
+
+  generateReportSheet();
+
+  const eventSheet = ss.getSheetByName('Event_Info');
+  if (eventSheet) {
+    eventSheet.getRange('B2')
+      .setBackground('#FFFF00')
+      .setBorder(true, true, true, true, false, false, '#7A1528', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+    ss.setActiveSheet(eventSheet);
+  }
+
+  SpreadsheetApp.getUi().alert('Master Template aggiornato!');
+}
+
+function formatSheetLayout(sheet, numCols, headerColor, rowAltColor, widths, centerCols) {
+  sheet.setFrozenRows(1);
+  const maxRows = Math.max(sheet.getMaxRows(), 60);
+
+  const fullRange = sheet.getRange(1, 1, maxRows, numCols);
+  fullRange.setVerticalAlignment('middle').setWrap(true);
+
+  const headerRange = sheet.getRange(1, 1, 1, numCols);
+  headerRange
+    .setBackground(headerColor)
+    .setFontColor('#FFFFFF')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('left');
+  sheet.setRowHeight(1, 34);
+
+  (centerCols || []).forEach((colIdx) => {
+    sheet.getRange(1, colIdx, maxRows, 1).setHorizontalAlignment('center');
+  });
+
+  sheet.getBandings().forEach((b) => b.remove());
+  const banding = fullRange.applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY);
+  banding.setHeaderRowColor(headerColor);
+  banding.setFirstRowColor('#FFFFFF');
+  banding.setSecondRowColor(rowAltColor);
+
+  if (!sheet.getFilter()) headerRange.createFilter();
+  sheet.autoResizeColumns(1, numCols);
+  for (let c = 1; c <= numCols; c++) {
+    const w = sheet.getColumnWidth(c);
+    if (w > 320) sheet.setColumnWidth(c, 320);
+    else sheet.setColumnWidth(c, w + 12);
+  }
+}
+
+function applyConditionalFormatting(ss) {
+  const prodSheet = ss.getSheetByName('Producers');
+  if (prodSheet) {
+    const lastP = Math.max(prodSheet.getLastRow(), 2);
+    const rules = [];
+
+    // Giallo fluo indipendente dalla lingua sulle righe attive per table(A), bio(G), logoUrl(M), contactRole(P)
+    if (prodSheet.getLastRow() >= 2) {
+      rules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenCellEmpty()
+          .setBackground('#FFFF00')
+          .setRanges([
+            prodSheet.getRange(2, 1, lastP - 1, 1),  // table
+            prodSheet.getRange(2, 7, lastP - 1, 1),  // bio
+            prodSheet.getRange(2, 13, lastP - 1, 1), // logoUrl
+            prodSheet.getRange(2, 16, lastP - 1, 1)  // contactRole
+          ])
+          .build()
+      );
+    }
+
+    rules.push(
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('TRUE').setBackground('#C8E6C9').setFontColor('#1B5E20').setBold(true).setRanges([prodSheet.getRange('H2:H300')]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('FALSE').setBackground('#ECEFF1').setFontColor('#546E7A').setRanges([prodSheet.getRange('H2:H300')]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Seeking').setBackground('#FFE082').setFontColor('#5D4037').setRanges([prodSheet.getRange('J2:J300')]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Imported').setBackground('#C8E6C9').setFontColor('#1B5E20').setRanges([prodSheet.getRange('J2:J300')]).build()
+    );
+    prodSheet.setConditionalFormatRules(rules);
+  }
+
+  const winesSheet = ss.getSheetByName('Wines');
+  if (winesSheet) {
+    const lastW = Math.max(winesSheet.getLastRow(), 2);
+    const colorRange = winesSheet.getRange('D2:D800');
+    const rules = [
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('red').setBackground('#FFCDD2').setFontColor('#7A1528').setRanges([colorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('white').setBackground('#FFF9C4').setFontColor('#827717').setRanges([colorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('sparkling').setBackground('#E0E0E0').setFontColor('#212121').setRanges([colorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('rose').setBackground('#F8BBD0').setFontColor('#880E4F').setRanges([colorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('TRUE').setBackground('#C8E6C9').setFontColor('#1B5E20').setRanges([winesSheet.getRange('G2:G800')]).build()
+    ];
+    if (winesSheet.getLastRow() >= 2) {
+      rules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenCellEmpty()
+          .setBackground('#FFCDD2')
+          .setRanges([winesSheet.getRange(2, 3, lastW - 1, 1)])
+          .build()
+      );
+    }
+    winesSheet.setConditionalFormatRules(rules);
+  }
+  const mcSheet = ss.getSheetByName('Masterclasses');
+  if (mcSheet) {
+    const mcColorRange = mcSheet.getRange('J2:J200');
+    const mcRules = [
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('red').setBackground('#FFCDD2').setFontColor('#7A1528').setRanges([mcColorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('white').setBackground('#FFF9C4').setFontColor('#827717').setRanges([mcColorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('sparkling').setBackground('#E0E0E0').setFontColor('#212121').setRanges([mcColorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('rose').setBackground('#F8BBD0').setFontColor('#880E4F').setRanges([mcColorRange]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('TRUE').setBackground('#C8E6C9').setFontColor('#1B5E20').setRanges([mcSheet.getRange('M2:M200')]).build()
+    ];
+    mcSheet.setConditionalFormatRules(mcRules);
+  }
+
+  const reportSheet = ss.getSheetByName('Report');
+  if (reportSheet) {
+    const rules = [
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('MANCA').setBackground('#FFCDD2').setFontColor('#B71C1C').setBold(true).setRanges([reportSheet.getRange('B7:B300')]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('OK').setBackground('#C8E6C9').setFontColor('#1B5E20').setBold(true).setRanges([reportSheet.getRange('F7:F300')]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains('Manca').setBackground('#FFF9C4').setFontColor('#7A4F01').setRanges([reportSheet.getRange('F7:F300')]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains('Nessun vino').setBackground('#FFCDD2').setFontColor('#B71C1C').setBold(true).setRanges([reportSheet.getRange('F7:F300')]).build()
+    ];
+    reportSheet.setConditionalFormatRules(rules);
+  }
+}
+
+// ============================================================================
+// 2. ENDPOINT WEB APP & REPORT
+// ============================================================================
+function doGet(e) {
+  const sheetId = e && e.parameter && e.parameter.sheet ? String(e.parameter.sheet).trim() : '';
+  const payload = buildAppJson(sheetId);
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+
+function updateReportAndPreview() {
+  generateReportSheet();
+  const payload = buildAppJson();
+  SpreadsheetApp.getUi().alert(
+    `Report aggiornato!\n\n` +
+    `- Cantine: ${payload.wineries.length}\n` +
+    `- Vini al banco: ${payload.wineries.reduce((s, w) => s + w.wines.length, 0)}\n` +
+    `- Masterclasses: ${payload.masterclasses.length}\n` +
+    `- Sezioni Partner: ${payload.partnerSections.length}`
+  );
+}
+
+function generateReportSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const reportSheet = ss.getSheetByName('Report');
+  if (!reportSheet) return;
+
+  const producers = readTableSheet(ss.getSheetByName('Producers'));
+  const wines = readTableSheet(ss.getSheetByName('Wines'));
+
+  const winesByProd = {};
+  wines.forEach((w) => {
+    const k = slugify(w.producerName);
+    if (!k) return;
+    if (!winesByProd[k]) winesByProd[k] = [];
+    winesByProd[k].push(w);
+  });
+
+  let missingTables = 0;
+  let missingBio = 0;
+  let totalMissingVintage = 0;
+  let importedCount = 0;
+  let seekingCount = 0;
+
+  const detailRows = producers.map((p) => {
+    const k = slugify(p.name);
+    const pWines = winesByProd[k] || [];
+    const missingV = pWines.filter((w) => !cleanText(w.vintage) && /\bDOCG?\b/i.test(w.name)).length;
+
+    const notes = [];
+    if (p.table === '' || p.table === null || p.table === undefined) {
+      missingTables++;
+      notes.push('Manca tavolo');
+    }
+    if (!cleanText(p.bio)) {
+      missingBio++;
+      notes.push('Manca bio');
+    }
+    if (!cleanText(p.logoUrl)) notes.push('Manca logo');
+    if (pWines.length === 0) notes.push('Nessun vino');
+    if (missingV > 0) {
+      totalMissingVintage += missingV;
+      notes.push(`${missingV} DOC/DOCG senza annata`);
+    }
+
+    if (p.marketStatus === 'Imported') importedCount++;
+    else if (p.marketStatus === 'Seeking') seekingCount++;
+
+    return [
+      p.name || '',
+      p.table !== '' && p.table != null ? p.table : 'MANCA',
+      pWines.length,
+      missingV,
+      p.marketStatus || '-',
+      notes.length > 0 ? notes.join(' • ') : 'OK'
+    ];
+  });
+
+  reportSheet.clearContents();
+  reportSheet.getRange('A1:F1').setValues([['RIEPILOGO STATISTICHE APP', '', '', '', '', '']]);
+  reportSheet.getRange('A2:F4').setValues([
+    ['Totale Cantine', producers.length, 'Imported', importedCount, 'Tavoli mancanti', missingTables],
+    ['Totale Vini', wines.length, 'Seeking', seekingCount, 'Bio mancanti', missingBio],
+    ['Vini DOC/DOCG senza annata', totalMissingVintage, '', '', '', '']
+  ]);
+
+  reportSheet.getRange('A6:F6').setValues([['Cantina', 'Tavolo', 'Vini', 'Senza Annata', 'Status', 'Note / Azioni Richieste']]);
+  if (detailRows.length > 0) {
+    reportSheet.getRange(7, 1, detailRows.length, 6).setValues(detailRows);
+  }
+  applyConditionalFormatting(ss);
+}
+
+function buildAppJson(optionalSheetId) {
+  const ss = optionalSheetId
+    ? SpreadsheetApp.openById(optionalSheetId)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  const eventMap = readKeyValueSheet(ss.getSheetByName('Event_Info'));
+  const logoBaseUrl = eventMap.logoBaseUrl || 'assets/logos/';
+
+  const producersRows = readTableSheet(ss.getSheetByName('Producers'));
+  const winesRows = readTableSheet(ss.getSheetByName('Wines'));
+  const mcRows = readTableSheet(ss.getSheetByName('Masterclasses'));
+  const partnerRows = readTableSheet(ss.getSheetByName('Partners'));
+
+  const winesByProducer = {};
+  let wineCounter = 1;
+  winesRows.forEach((row) => {
+    const pKey = slugify(row.producerName);
+    if (!pKey || !row.name) return;
+    if (!winesByProducer[pKey]) winesByProducer[pKey] = [];
+    winesByProducer[pKey].push({
+      id: `wine-${wineCounter++}`,
+      name: String(row.name).trim(),
+      vintage: String(row.vintage || '').trim(),
+      color: String(row.color || 'red').trim().toLowerCase(),
+      style: String(row.style || 'Still').trim(),
+      denomination: String(row.denomination || '').trim(),
+      organic: toBool(row.organic),
+      servingOrder: Number(row.servingOrder) || 99
+    });
+  });
+
+  const wineries = producersRows
+    .filter((row) => row.name)
+    .map((row, idx) => {
+      const slug = slugify(row.name);
+      const pWines = (winesByProducer[slug] || []).sort((a, b) => a.servingOrder - b.servingOrder);
+
+      return {
+        id: `w-${slug || idx + 1}`,
+        table: row.table !== '' && row.table != null ? Number(row.table) : null,
+        name: String(row.name).trim(),
+        city: String(row.city || '').trim(),
+        province: String(row.province || '').trim(),
+        region: String(row.region || 'Piedmont').trim(),
+        production: String(row.production || '').trim(),
+        bio: String(row.bio || '').trim(),
+        certification: String(row.certification || '').trim(),
+        marketStatus: String(row.marketStatus || '').trim(),
+        importerName: String(row.importerName || '').trim(),
+        organic: toBool(row.organic),
+        hospitality: String(row.hospitality || '')
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+        logoUrl: resolveLogoUrl(row.logoUrl, logoBaseUrl),
+        website: ensureHttps(row.website),
+        contact: {
+          name: String(row.contactName || '').trim(),
+          role: String(row.contactRole || '').trim(),
+          email: String(row.contactEmail || '').trim().toLowerCase()
+        },
+        wines: pWines
+      };
+    });
+
+ const mcMap = {};
+  let mcWineCounter = 1;
+  mcRows.forEach((row) => {
+    const title = String(row.title || '').trim();
+    if (!title) return;
+    const mcKey = slugify(title);
+    if (!mcMap[mcKey]) {
+      mcMap[mcKey] = {
+        id: mcKey,
+        title,
+        time: String(row.time || '').trim(),
+        room: String(row.room || '').trim(),
+        speaker: String(row.speaker || '').trim(),
+        target: String(row.target || '').trim(),
+        wines: []
+      };
+    }
+    if (row.wineName) {
+      const matchedWinery = wineries.find((w) => slugify(w.name) === slugify(row.wineryName));
+      const rawName = String(row.wineName).trim();
+      const autoParsed = formatWineVba62Full(rawName);
+      mcMap[mcKey].wines.push({
+        servingOrder: Number(row.servingOrder) || mcMap[mcKey].wines.length + 1,
+        wineId: `mc-wine-${mcWineCounter++}`,
+        wineryId: matchedWinery ? matchedWinery.id : '',
+        wineryName: String(row.wineryName || '').trim(),
+        wineName: rawName,
+        vintage: String(row.vintage || autoParsed.vintage || '').trim(),
+        color: String(row.color || autoParsed.color || 'red').trim().toLowerCase(),
+        style: String(row.style || autoParsed.style || 'Still').trim(),
+        denomination: String(row.denomination || autoParsed.denomination || '').trim(),
+        organic: row.organic !== '' && row.organic != null ? toBool(row.organic) : (matchedWinery ? matchedWinery.organic : false)
+      });
+    }
+  });
+
+  const partnerMap = {};
+  let partnerCounter = 1;
+  partnerRows.forEach((row) => {
+    if (!row.name) return;
+    const secTitle = String(row.sectionTitle || 'Partners').trim();
+    if (!partnerMap[secTitle]) {
+      partnerMap[secTitle] = { id: slugify(secTitle), title: secTitle, items: [] };
+    }
+    partnerMap[secTitle].items.push({
+      id: `p-${partnerCounter++}`,
+      name: String(row.name).trim(),
+      description: String(row.description || '').trim(),
+      website: ensureHttps(row.website),
+      logoUrl: resolveLogoUrl(row.logoUrl, logoBaseUrl)
+    });
+  });
+
+  return {
+    event: {
+      id: slugify(`${eventMap.title || 'bf'}-${eventMap.city || 'event'}`),
+      title: eventMap.title || 'Barolo & Friends',
+      city: eventMap.city || '',
+      country: eventMap.country || '',
+      date: eventMap.date || '',
+      dateLabel: eventMap.dateLabel || '',
+      venue: eventMap.venue || '',
+      hours: {
+        trade: eventMap.hoursTrade || '',
+        consumers: eventMap.hoursConsumers || ''
+      },
+      ticketsUrl: eventMap.ticketsUrl || '',
+      tradeUrl: eventMap.tradeUrl || '',
+      territoryMapPdfUrl: eventMap.territoryMapPdfUrl || '',
+      floorPlanImage: eventMap.floorPlanImage || 'assets/floorplan.webp'
+    },
+    wineries,
+    masterclasses: Object.values(mcMap),
+    partnerSections: Object.values(partnerMap)
+  };
+}
+
+// ============================================================================
+// 3. SINCRONIZZAZIONE INCREMENTALE
+// ============================================================================
+function syncNewResponses() {
+  const targetSs = SpreadsheetApp.getActiveSpreadsheet();
+  const eventMap = readKeyValueSheet(targetSs.getSheetByName('Event_Info'));
+  const sourceUrlOrId = eventMap.sourceSheetUrl;
+
+  if (!sourceUrlOrId) {
+    SpreadsheetApp.getUi().alert('Incolla prima il link del Google Sheet delle risposte in Event_Info (cella B2).');
+    return;
+  }
+
+  const sourceId = extractSpreadsheetId(sourceUrlOrId);
+  if (!sourceId) {
+    SpreadsheetApp.getUi().alert('Link non valido in Event_Info (cella B2).');
+    return;
+  }
+
+  const sourceSs = SpreadsheetApp.openById(sourceId);
+  const sourceSheet = sourceSs.getSheetByName('Risposte del modulo 1') || sourceSs.getSheets()[0];
+  const values = sourceSheet.getDataRange().getValues();
+  if (values.length < 2) return;
+
+  const headers = values[0].map((h) => String(h).toLowerCase());
+  const findColPriority = (patterns) => {
+    for (const p of patterns) {
+      const idx = headers.findIndex((h) => h.includes(p));
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
+
+  const cName = findColPriority(['nome azienda', 'cantina', 'ragione']);
+  const cCity = findColPriority(['comune', 'città', 'citta']);
+  const cProv = findColPriority(['provincia', 'prov']);
+  const cEmail = headers.findIndex((h) => (h.trim() === 'e-mail' || h.trim() === 'email') && !h.includes('referente'));
+  const cWeb = findColPriority(['sito web', 'sito']);
+  const cBottles = findColPriority(['bottiglie prodotte', 'bottiglie']);
+  const cHectares = findColPriority(['ettari vitati', 'ettari']);
+  const cBio = findColPriority(['azienda certificata biologica', 'certifica']);
+  const cServices = findColPriority(['la nostra struttura comprende', 'servizi']);
+  const cImpStatus = findColPriority(['importazione']);
+  const cImpName = findColPriority(['nome importatore', 'se importate specificare']);
+  const cRefName = findColPriority(['nominativo del referente']);
+
+  const wineCols = [];
+  headers.forEach((h, idx) => {
+    if (/referenza n\.[1-6]$/.test(h.trim())) wineCols.push(idx);
+  });
+
+  const prodSheet = targetSs.getSheetByName('Producers');
+  const winesSheet = targetSs.getSheetByName('Wines');
+
+  const existingProducers = new Set(
+    readTableSheet(prodSheet).map((r) => slugify(r.name)).filter(Boolean)
+  );
+
+  const newProducers = [];
+  const newWines = [];
+
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    const rawName = cleanText(row[cName]);
+    if (!rawName) continue;
+
+    const name = cleanWineryName(rawName);
+    const slug = slugify(name);
+    if (existingProducers.has(slug)) continue;
+    existingProducers.add(slug);
+
+    const city = formatCityName(cleanText(row[cCity]));
+    const province = cleanText(row[cProv]).toUpperCase();
+    const production = formatProduction(cleanText(row[cBottles]), cleanText(row[cHectares]));
+
+    const rawCert = cleanText(row[cBio]);
+    const certUpper = rawCert.toUpperCase();
+    const isOrganic = Boolean(
+      certUpper &&
+      !['NESSUNA CERTIFICAZIONE', 'SENZA CERTIFICAZIONE', 'NO', 'NO BIO', 'NAN'].includes(certUpper)
+    );
+    const certification = isOrganic ? rawCert : '';
+
+    const rawServ = cleanText(row[cServices]).toLowerCase();
+    const hosp = [];
+    if (rawServ.includes('camere')) hosp.push('accommodation');
+    if (rawServ.includes('ristorante')) hosp.push('restaurant');
+    if (rawServ.includes('vigna')) hosp.push('vineyard');
+    if (rawServ.includes('piscina')) hosp.push('pool');
+
+    const { marketStatus, importerName } = parseImporter(
+      cleanText(row[cImpStatus]),
+      cleanText(row[cImpName])
+    );
+
+    const producerEmail = cEmail !== -1 ? cleanText(row[cEmail]).toLowerCase() : '';
+
+    newProducers.push([
+      '', // table
+      name,
+      city,
+      province,
+      'Piedmont',
+      production,
+      '', // bio
+      isOrganic ? 'TRUE' : 'FALSE',
+      certification,
+      marketStatus,
+      importerName,
+      hosp.join(', '),
+      '', // logoUrl
+      formatWebsiteDisplay(row[cWeb]),
+      toTitleCase(cleanText(row[cRefName])),
+      '', // contactRole
+      producerEmail
+    ]);
+
+    const parsedWines = [];
+    wineCols.forEach((colIdx) => {
+      const rawWine = cleanText(row[colIdx]);
+      if (!rawWine) return;
+      const cleaned = formatWineVba62Full(rawWine);
+      parsedWines.push({ ...cleaned, score: calcWineOrderScore(cleaned.fullName) });
+    });
+
+    parsedWines.sort((a, b) => a.score - b.score);
+    parsedWines.forEach((w, idx) => {
+      newWines.push([
+        name, w.fullName, w.vintage, w.color, w.style, w.denomination,
+        isOrganic ? 'TRUE' : 'FALSE', idx + 1
+      ]);
+    });
+  }
+
+  appendRowsToSheet(prodSheet, newProducers);
+  appendRowsToSheet(winesSheet, newWines);
+  generateReportSheet();
+
+  SpreadsheetApp.getUi().alert(
+    newProducers.length === 0
+      ? 'Nessuna nuova cantina trovata. Report aggiornato.'
+      : `Aggiunte ${newProducers.length} nuove cantine e ${newWines.length} nuovi vini! Report aggiornato.`
+  );
+}
+
+// ============================================================================
+// 4. PARSER VINI VBA V6.2 + NUOVE REGOLE
+// ============================================================================
+function formatWineVba62Full(vinoRaw) {
+  let w = cleanText(vinoRaw);
+  if (!w) return { fullName: '', vintage: '', color: 'red', style: 'Still', denomination: '' };
+
+  w = w
+    .replace(/\(bio(?:\s*-\s*metodo classico)?\)/gi, '')
+    .replace(/preferito per la masterclass/gi, '')
+    .replace(/[`‘’]/g, "'")
+    .replace(/[“”"]/g, '')
+    .replace(/QUALITA'/gi, 'Qualità')
+    .replace(/NEBOLE'/gi, 'Nebolé')
+    .replace(/RABAJA'/gi, 'Rabajà')
+    .replace(/RUCHE'/gi, 'Ruchè')
+    .replace(/ROSE'/gi, 'Rosé')
+    .replace(/SORI'/gi, 'Sorì')
+    .replace(/BRAGHE'/gi, 'Braghé')
+    .replace(/NOE'/gi, 'Noè')
+    .replace(/PAS DOSE'/gi, 'Pas Dosé')
+    .replace(/\bD[' ]ALBA\b/gi, "d'Alba")
+    .replace(/\bD[' ]ASTI\b/gi, "d'Asti")
+    .replace(/\bD[' ]ACQUI\b/gi, "d'Acqui")
+    .replace(/\bCOME DI\b/gi, 'del Comune di')
+    .replace(/\bDELL[' ]ANNUNZIATA\b/gi, "dell'Annunziata")
+    .replace(/\bMOMFERRATO\b/gi, 'Monferrato')
+    .replace(/\bDCOG\b|\bODCG\b/gi, 'DOCG')
+    .replace(/\bDOCG DOCG\b/gi, 'DOCG')
+    .replace(/\bDOC DOC\b/gi, 'DOC');
+
+  let tokenAnno = '';
+  const yearMatch = w.match(/\b(19\d{2}|20\d{2})\b/);
+  if (yearMatch) {
+    tokenAnno = yearMatch[1];
+    w = cleanText(w.replace(yearMatch[0], ''));
+  }
+  w = cleanText(w.replace(/[,.]+$/, ''));
+
+  const wLow = w.toLowerCase();
+
+  // Regola specifica Castellinaldo Barbera -> Barbera d'Alba DOC Castellinaldo Superiore
+  if (wLow.includes('castellinaldo') && wLow.includes('barbera')) {
+    const full = `Barbera d'Alba DOC Castellinaldo${wLow.includes('superiore') ? ' Superiore' : ''}${tokenAnno ? ' ' + tokenAnno : ''}`;
+    return buildWineMeta(full, tokenAnno, "Barbera d'Alba DOC");
+  }
+
+  // Regola Colli Tortonesi
+  if (/colli tortonesi|derthona|monleale|bragh[eé]|montino|vegia rampana|bricco bartolomeo/.test(wLow)) {
+    const prefix = 'Colli Tortonesi DOC';
+    let full = `${prefix} Derthona Timorasso`;
+    if (wLow.includes('piccolo')) full = `${prefix} Derthona Timorasso "Piccolo"`;
+    else if (wLow.includes('montino')) full = `${prefix} Derthona Timorasso "Il Montino"`;
+    else if (wLow.includes('bricco bartolomeo')) full = `${prefix} Cortese "Bricco Bartolomeo"`;
+    else if (wLow.includes('vegia rampana')) full = `${prefix} Barbera "Vegia Rampana"`;
+    else if (wLow.includes('bricco san michele')) full = `${prefix} Derthona Timorasso Bricco San Michele`;
+    else if (wLow.includes('cavallina')) full = `${prefix} Derthona Timorasso Cavallina`;
+    else if (/bragh[eé]/.test(wLow)) full = `${prefix} Freisa "Braghé"`;
+    else if (wLow.includes('monleale')) full = `${prefix} Barbera Monleale`;
+
+    return buildWineMeta(`${full}${tokenAnno ? ' ' + tokenAnno : ''}`, tokenAnno, prefix);
+  }
+
+  let tokenSuperiore = '';
+  if (/\bsuperiore\b/i.test(w)) {
+    tokenSuperiore = 'Superiore';
+    w = w.replace(/\bsuperiore\b/gi, '');
+  }
+  let tokenRiserva = '';
+  if (/\briserva\b/i.test(w)) {
+    tokenRiserva = 'Riserva';
+    w = w.replace(/\briserva\b/gi, '');
+  }
+  let tokenTecnico = '';
+  const tecMatch = w.match(/\b(\d+)\s+mesi\s+(?:su|sui|in)\s+lieviti\b/i);
+  if (tecMatch) {
+    tokenTecnico = `${tecMatch[1]} Mesi sui Lieviti`;
+    w = w.replace(tecMatch[0], '');
+  }
+  w = cleanText(w);
+
+  let tokenDenom = '';
+  let tokenDoc = '';
+
+  if (/vino spumante di qualit[aà]|\bvsq\b/i.test(w)) {
+    tokenDenom = 'Vino Spumante di Qualità';
+    w = w.replace(/vino spumante di qualit[aà]|\bvsq\b/gi, '');
+  } else if (/vino spumante/i.test(w)) {
+    tokenDenom = 'Vino Spumante';
+    w = w.replace(/vino spumante/gi, '');
+  } else if (/\bpelaverga\b/i.test(w)) {
+    tokenDenom = 'Verduno Pelaverga';
+    tokenDoc = 'DOC';
+    w = w.replace(/\bverduno\b|\bpelaverga\b|\bdoc\b/gi, '');
+  } else {
+    const knownDenoms = [
+      ['Roero Arneis', 'Roero Arneis', 'DOCG'],
+      ['Roero', 'Roero', 'DOCG'],
+      ['Barolo', 'Barolo', 'DOCG'],
+      ['Barbaresco', 'Barbaresco', 'DOCG'],
+      ["Barbera d'Asti", "Barbera d'Asti", 'DOCG'],
+      ['Nizza', 'Nizza', 'DOCG'],
+      ['Gattinara', 'Gattinara', 'DOCG'],
+      ['Ghemme', 'Ghemme', 'DOCG'],
+      ['Alta Langa', 'Alta Langa', 'DOCG'],
+      ['Gavi', 'Gavi', 'DOCG'],
+      ["Moscato d'Asti", "Moscato d'Asti", 'DOCG'],
+      ['Canelli', 'Canelli', 'DOCG'],
+      ["Brachetto d'Acqui", "Brachetto d'Acqui", 'DOCG'],
+      ["Dolcetto di Diano d'Alba", "Dolcetto di Diano d'Alba", 'DOCG'],
+      ['Erbaluce di Caluso', 'Erbaluce di Caluso', 'DOCG'],
+      ['Ruch[eè] di Castagnole Monferrato', 'Ruchè di Castagnole Monferrato', 'DOCG'],
+      ['Ruch[eè]', 'Ruchè', 'DOCG'],
+      ['Dogliani', 'Dogliani', 'DOCG'],
+      ['Monferrato(?:\\s+DOC)?\\s+Bianco', 'Monferrato DOC Bianco', ''],
+      ['Monferrato(?:\\s+DOC)?\\s+Rosso', 'Monferrato DOC Rosso', ''],
+      ['Monferrato(?:\\s+DOC)?\\s+Dolcetto', 'Monferrato DOC Dolcetto', ''],
+      ['Monferrato(?:\\s+DOC)?\\s+Nebbiolo', 'Monferrato DOC Nebbiolo', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Nebbiolo', 'Langhe DOC Nebbiolo', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Arneis', 'Langhe DOC Arneis', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Chardonnay', 'Langhe DOC Chardonnay', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Riesling', 'Langhe DOC Riesling', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Rosato', 'Langhe DOC Rosato', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Nascetta', 'Langhe DOC Nascetta', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Favorita', 'Langhe DOC Favorita', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Freisa', 'Langhe DOC Freisa', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Pinot Nero', 'Langhe DOC Pinot Nero', ''],
+      ['Langhe(?:\\s+DOC)?\\s+Bianco', 'Langhe DOC Bianco', ''],
+      ['Langhe DOC', 'Langhe DOC', ''],
+      ['Piemonte(?:\\s+DOC)?\\s+Grignolino', 'Piemonte DOC Grignolino', ''],
+      ['Piemonte(?:\\s+DOC)?\\s+Albarossa', 'Piemonte DOC Albarossa', ''],
+      ['Piemonte(?:\\s+DOC)?\\s+Barbera', 'Piemonte DOC Barbera', ''],
+      ['Piemonte(?:\\s+DOC)?\\s+Spumante', 'Piemonte DOC Spumante', ''],
+      ['Langhe', 'Langhe', 'DOC'],
+      ['Monferrato', 'Monferrato', 'DOC'],
+      ["Nebbiolo d'Alba", "Nebbiolo d'Alba", 'DOC'],
+      ["Barbera d'Alba", "Barbera d'Alba", 'DOC'],
+      ["Dolcetto d'Alba", "Dolcetto d'Alba", 'DOC'],
+      ["Grignolino d'Asti", "Grignolino d'Asti", 'DOC'],
+      ["Freisa d'Asti", "Freisa d'Asti", 'DOC'],
+      ['Coste della Sesia', 'Coste della Sesia', 'DOC'],
+      ['Nebbiolo Spumante', 'Nebbiolo Spumante', 'DOC'],
+      ['Piemonte', 'Piemonte', 'DOC']
+    ];
+    for (const [pattern, outDenom, outDoc] of knownDenoms) {
+      const rx = new RegExp(`\\b${pattern}\\b`, 'i');
+      if (rx.test(w)) {
+        tokenDenom = outDenom;
+        tokenDoc = outDoc;
+        w = w.replace(rx, '');
+        break;
+      }
+    }
+  }
+  w = cleanText(w);
+
+  const fantasyList = [
+    'Rosè de Noir Extra Brut Millesimato', 'Blanc de Noir Zèro Dosage',
+    "La Vigna dell'Angelo", 'Vigne Sorì San Martino', 'Vigna Sori Ginestra', 'Vigna Sori',
+    'Donna Margherita', 'Bricco Bartolomeo', 'Bricco del Drago', 'Bosco delle Cicale',
+    'Vigna Pressenda', 'Cascina Sciulun', 'Vigna dei Prey', 'Millenovecento48',
+    'Ciabot Mentin', 'Bricco Bastia', 'Bricco Torta', 'Tenuta Parco', 'Vegia Rampana',
+    'Il Montino', 'La Barbatella', 'Undicicomuni', 'Sui Cristalli', 'Aeroplanservaj',
+    'Perarmando', 'I Manichei', 'Settembrino', 'Pian Balbo', 'Costa Bruna', 'Classe 91',
+    'El Sartu', 'Fontanassa', '2Reblanc', 'Capisme-e', 'Ginestrino', 'Braghé', 'Piccolo',
+    'Vignota', 'Special', 'Chèrna', 'Cherna', 'Nebolé', 'Nebole', 'Arvià', 'Arvia',
+    'Sbilauta', 'Mesedì', 'Pajana', 'Percristina', 'Persiera', 'Zinzasco', 'Buschet',
+    'Silio', 'Odda', 'Delia', 'Siamne', 'Ruanera', 'Noè', 'Lin', 'Trey', 'Ranera',
+    'La Villa', 'La Chiesa', 'I Cortini', 'Bilotto'
+  ];
+
+  let fantasyFound = '';
+  for (const fName of fantasyList) {
+    const rx = new RegExp(`\\b${escapeRegex(fName)}(?=[^a-zA-Z0-9À-ÿ]|$)`, 'i');
+    if (rx.test(w)) {
+      const cleanF = fName.toLowerCase() === 'nebole' ? 'Nebolé' : fName;
+      fantasyFound = `"${cleanF}"`;
+      w = cleanText(w.replace(rx, ''));
+      break;
+    }
+  }
+
+  const mgaList = [
+    'Albesani Vigna Santo Stefano', 'Rocche di Castiglione', "Rocche dell'Annunziata",
+    'Giacosa Spessa', 'Bricco San Michele', 'Bricco San Pietro', 'Monvigliero',
+    'Castelletto', 'Montebertotto', 'Serragrilli', 'Bric Balin', 'Montestefano',
+    'Montanello', 'Mariondino', 'Bricco Ambrogio', 'Bricco Luciani', 'Vallegrande',
+    'San Stunet', 'Cavallina', 'Monleale', 'Derthona', 'Cerretta', 'Giacosa',
+    'Roncaglie', 'Badarina', 'Fausoni', 'Marcorino', 'Bordini', 'Gallina',
+    'Bussia', 'Ravera', 'Villero', 'Cannubi', 'Ginestra', 'Conca', 'Perno', 'Boiolo',
+    'Giachini', 'Case Nere', 'Serra', 'Ascheri', 'Pianezzo'
+  ];
+
+  let mgaFound = '';
+  for (const mName of mgaList) {
+    const rx = new RegExp(`\\b${escapeRegex(mName)}\\b`, 'i');
+    if (rx.test(w)) {
+      mgaFound = mName;
+      w = cleanText(w.replace(rx, ''));
+      break;
+    }
+  }
+
+  let tokenComune = '';
+  const comMap = [
+    [/\b(?:del\s+)?comune\s+di\s+monforte(?:\s*d'alba)?\b|\bmonforte(?:\s*d'alba)?\b/i, "del Comune di Monforte d'Alba"],
+    [/\b(?:del\s+)?comune\s+di\s+la\s*morra\b|\bla\s*morra\b/i, 'del Comune di La Morra'],
+    [/\b(?:del\s+)?comune\s+di\s+verduno\b|\bverduno\b/i, 'del Comune di Verduno'],
+    [/\b(?:del\s+)?comune\s+di\s+castiglione(?:\s*falletto)?\b/i, 'del Comune di Castiglione Falletto'],
+    [/\b(?:del\s+)?comune\s+di\s+serralunga(?:\s*d'alba)?\b|\bserralunga(?:\s*d'alba)?\b/i, "del Comune di Serralunga d'Alba"],
+    [/\b(?:del\s+)?comune\s+di\s+novello\b/i, 'del Comune di Novello']
+  ];
+  for (const [rx, label] of comMap) {
+    if (rx.test(w)) {
+      tokenComune = label;
+      w = cleanText(w.replace(rx, ''));
+      break;
+    }
+  }
+
+  if (!tokenDoc && !/\bDOCG?\b/.test(tokenDenom) && !tokenDenom.startsWith('Vino Spumante')) {
+    if (/\bdocg\b/i.test(w)) {
+      tokenDoc = 'DOCG';
+      w = w.replace(/\bdocg\b/gi, '');
+    } else if (/\bdoc\b/i.test(w)) {
+      tokenDoc = 'DOC';
+      w = w.replace(/\bdoc\b/gi, '');
+    }
+  } else {
+    w = w.replace(/\bdocg?\b/gi, '');
+  }
+  w = cleanText(w);
+
+  const cleanRes = w.replace(/["']/g, ' ').trim();
+  const isJunkOnly = /^(del|comune|di|del comune|del comune di|comune di|doc|docg|barolo|barbaresco|pelaverga|verduno|\s)+$/i.test(cleanRes);
+  if (cleanRes && !isJunkOnly && !fantasyFound) {
+    fantasyFound = `"${toTitleCase(cleanRes)}"`;
+  }
+
+  const parts = [
+    tokenDenom, tokenDoc, tokenSuperiore, tokenComune,
+    mgaFound, tokenRiserva, fantasyFound, tokenTecnico, tokenAnno
+  ].filter(Boolean);
+
+  const fullName = cleanText(parts.join(' '))
+    .replace(/dell'annunziata/gi, "dell'Annunziata")
+    .replace(/d'alba/gi, "d'Alba")
+    .replace(/d'asti/gi, "d'Asti")
+    .replace(/d'acqui/gi, "d'Acqui");
+
+  const uniformDenom = tokenDenom
+    ? (tokenDoc && !/\bDOCG?\b/.test(tokenDenom) ? `${tokenDenom} ${tokenDoc}` : tokenDenom)
+    : '';
+
+  return buildWineMeta(fullName, tokenAnno, uniformDenom);
+}
+
+function buildWineMeta(fullName, vintage, denomination) {
+  const score = calcWineOrderScore(fullName);
+  const low = fullName.toLowerCase();
+  let color = 'red';
+  let style = 'Still';
+
+  if (score === 1) {
+    color = 'sparkling';
+    style = 'Sparkling';
+  } else if (low.includes('rosato') || low.includes('rosé') || low.includes('rosè')) {
+    color = 'rose';
+  } else if (score === 2 || score === 8) {
+    color = 'white';
+  }
+
+  return { fullName, vintage, color, style, denomination };
+}
+
+function calcWineOrderScore(wineName) {
+  const v = cleanText(wineName).toLowerCase();
+  if (/alta langa|spumante|brut|pas dos[eé]|metodo classico|blanc de noir|ros[eèé] de noir|nebol[eé]/.test(v)) return 1;
+  if (/moscato|canelli|brachetto|vermouth|passito|loazzolo|malvasia|strevi/.test(v)) return 8;
+  if (v.includes('riserva') && /barolo|barbaresco|gattinara|nizza/.test(v)) return 7;
+  if (/arneis|gavi|cortese|erbaluce|derthona|timorasso|chardonnay|riesling|nascetta|favorita|bianco/.test(v)) return 2;
+  if (v.includes('barbaresco')) return 5;
+  if (v.includes('barolo')) return 6;
+  if (/terre alfieri|barbera d['’]asti|nizza|boca|bramaterra|gattinara|ghemme|roero docg|dogliani/.test(v)) return 4;
+  if (/nebbiolo|pelaverga|pinot|dolcetto|barbera d['’]alba|grignolino|ruch[eè]|freisa|coste della sesia|rosato|ros[eé]|albarossa/.test(v)) return 3;
+  return 9;
+}
+
+// ============================================================================
+// 5. UTILITY & FORMATTAZIONE NOMI
+// ============================================================================
+function cleanWineryName(raw) {
+  let s = cleanText(raw)
+    .replace(/(?:azienda\s+agricola|az\.?\s*agr\.?|societ[aà]\s+agricola\s+semplice|societ[aà]\s+agricola|soc\.?\s*agr\.?|s\.s\.a\.?|s\.r\.l\.?|s\.a\.c\.?|s\.s\.|viticoltore)/gi, '')
+    .replace(/\s+\./g, ' ')
+    .replace(/^[\s.,-]+|[\s.,-]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!s) s = cleanText(raw);
+  return toTitleCase(s);
+}
+
+function formatCityName(raw) {
+  if (!raw) return '';
+  const cleaned = raw.replace(/\s*,\s*/g, ', ').replace(/,\s*$/, '').trim();
+  return toTitleCase(cleaned)
+    .replace(/D'alba/gi, "d'Alba")
+    .replace(/D'asti/gi, "d'Asti")
+    .replace(/D'elvio/gi, "d'Elvio");
+}
+
+function formatProduction(bottlesRaw, hectaresRaw) {
+  const parts = [];
+  if (bottlesRaw) {
+    const formatted = bottlesRaw
+      .replace(/[']/g, '.')
+      .replace(/\b(\d{4,})\b/g, (m) => m.replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    parts.push(`Production: ${formatted} bottles`);
+  }
+  if (hectaresRaw) parts.push(`${hectaresRaw} ha`);
+  return parts.join(' • ');
+}
+
+function formatWebsiteDisplay(url) {
+  let s = cleanText(url).toLowerCase();
+  if (!s || s === 'nan') return '';
+  s = s.replace(/^https?:\/\//, '').split('/')[0];
+  if (s && !s.startsWith('www.')) s = `www.${s}`;
+  return s;
+}
+
+function ensureHttps(url) {
+  const s = cleanText(url).toLowerCase();
+  if (!s || s === 'nan') return '';
+  return s.startsWith('http://') || s.startsWith('https://') ? s : `https://${s}`;
+}
+
+function resolveLogoUrl(rawLogo, logoBaseUrl) {
+  const val = cleanText(rawLogo);
+  if (!val) return '';
+  if (/^(https?:\/\/|assets\/)/i.test(val)) return val;
+  return `${logoBaseUrl}${val}`;
+}
+
+function parseImporter(statusRaw, nameRaw) {
+  const s = statusRaw.toLowerCase();
+  const n = nameRaw.toLowerCase();
+  if (n.includes('non specificare') || s.includes('non specificare')) {
+    return { marketStatus: '', importerName: '' };
+  }
+  const junk = ['', 'no', 'nan', '/', '-', '0', 'nessun importatore', 'non importata', 'azienda alla ricerca di importatore'];
+  const cleanImp = junk.includes(n) || /^\.+$/.test(n) ? '' : nameRaw;
+  if (s.includes('importata') && cleanImp) return { marketStatus: 'Imported', importerName: cleanImp };
+  if (s.includes('ricerca')) return { marketStatus: 'Seeking', importerName: '' };
+  if (cleanImp) return { marketStatus: 'Imported', importerName: cleanImp };
+  return { marketStatus: 'Seeking', importerName: '' };
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function extractSpreadsheetId(urlOrId) {
+  const s = cleanText(urlOrId);
+  const match = s.match(/\/d\/([a-zA-Z0-9-_]+)/);
+  if (match) return match[1];
+  return /^[a-zA-Z0-9-_]{20,}$/.test(s) ? s : '';
+}
+
+function cleanText(val) {
+  return val === null || val === undefined ? '' : String(val).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}
+
+function toTitleCase(str) {
+  return str ? str.toLowerCase().replace(/(?:^|\s|['-])\S/g, (c) => c.toUpperCase()) : '';
+}
+
+function slugify(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function toBool(val) {
+  if (typeof val === 'boolean') return val;
+  const s = String(val || '').trim().toLowerCase();
+  return s === 'true' || s === 'si' || s === 'sì' || s === '1' || s === 'yes';
+}
+
+function readKeyValueSheet(sheet) {
+  const map = {};
+  if (!sheet) return map;
+  const tz = Session.getScriptTimeZone();
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const k = cleanText(rows[i][0]);
+    if (!k) continue;
+    const rawVal = rows[i][1];
+    map[k] = rawVal instanceof Date
+      ? Utilities.formatDate(rawVal, tz, 'yyyy-MM-dd')
+      : cleanText(rawVal);
+  }
+  return map;
+}
+
+function readTableSheet(sheet) {
+  if (!sheet) return [];
+  const data = sheet.getDataRange().getValues();
+  if (data.length < 2) return [];
+  const headers = data[0].map((h) => cleanText(h));
+  const out = [];
+  for (let i = 1; i < data.length; i++) {
+    const obj = {};
+    let hasValue = false;
+    headers.forEach((h, idx) => {
+      if (!h) return;
+      obj[h] = data[i][idx];
+      if (data[i][idx] !== '' && data[i][idx] !== null) hasValue = true;
+    });
+    if (hasValue) out.push(obj);
+  }
+  return out;
+}
+
+function appendRowsToSheet(sheet, rows) {
+  if (!sheet || rows.length === 0) return;
+  const startRow = Math.max(sheet.getLastRow() + 1, 2);
+  sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
+}
