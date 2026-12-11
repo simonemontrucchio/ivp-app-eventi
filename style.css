@@ -1,4 +1,4 @@
-/* Barolo & Friends - v6.3.8 Motion Stagger Reveal, 550ms Dialogs, Floorplan & Distinct Icons */
+/* Barolo & Friends - v6.3.9 Scroll Reveal (-80px), Deep Card Entrance & Outer Notebook Badge */
 @font-face {
     font-family: 'Playfair Display';
     src: url('fonts/playfair-display.woff2') format('woff2');
@@ -299,7 +299,6 @@ a {
     font-size: 12px;
 }
 
-/* Pulsante Floorplan Distintivo a Larghezza Piena */
 .btn-floorplan-header {
     display: flex;
     justify-content: center;
@@ -504,7 +503,6 @@ a {
     animation: skeletonShimmer 1.3s infinite var(--ease-out);
 }
 
-/* Header Actions 2 Colonne Pari Larghezza + Floorplan + Counter */
 .header-actions-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -525,7 +523,7 @@ a {
     margin-top: 12px;
 }
 
-/* === VETRO SMERIGLIATO BILANCIATO & BADGE FUORI DALL'ICONA === */
+/* === BARRA INFERIORE + BADGE NOTEBOOK COMPLETAMENTE ESTERNO ALL'ICONA === */
 .bottom-nav {
     position: fixed;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -614,16 +612,20 @@ a {
 
 .nav-notebook-badge {
     position: absolute;
-    top: -6px;
-    right: -10px;
+    top: -8px;
+    right: -14px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
     background: var(--brand);
     color: #fff;
     font-size: 10px;
-    line-height: 14px;
+    line-height: 18px;
     font-weight: 700;
-    padding: 0 5px;
+    text-align: center;
     border-radius: 10px;
     border: 2px solid #fff;
+    box-sizing: content-box;
 }
 
 @media (min-width: 768px) {
@@ -889,25 +891,25 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
-/* === STAGGER REALE & SCROLL REVEAL SULLE CARD (.is-revealed) === */
+/* === ANIMAZIONE INGRESSO CARD PIÙ PROFONDA & SCROLL REVEAL (550ms, 95ms stagger) === */
 .producer-card,
 .wine-item,
 .mc-card {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(28px) scale(0.97);
     transition:
-        opacity 0.45s var(--ease-out),
-        transform 0.45s var(--ease-out),
+        opacity 0.55s var(--ease-out),
+        transform 0.55s var(--ease-out),
         box-shadow 0.22s ease,
         border-color 0.22s ease;
-    transition-delay: calc(var(--stagger-idx, 0) * 85ms);
+    transition-delay: calc(var(--stagger-idx, 0) * 95ms);
 }
 
 .producer-card.is-revealed,
 .wine-item.is-revealed,
 .mc-card.is-revealed {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
 }
 
 .producer-card {
@@ -1179,7 +1181,7 @@ a {
     padding: 0 16px 24px;
 }
 
-/* === DIALOG MOTION DESIGN: 550ms apertura / 400ms chiusura + transform-origin dal tap === */
+/* === DIALOG MOTION DESIGN: 550ms apertura / 400ms chiusura === */
 .native-dialog {
     border: none;
     padding: 0;
@@ -1480,7 +1482,6 @@ a {
     gap: 16px;
 }
 
-/* Card Vino: 4 Angoli Reattivi + Bordo Organic */
 .wine-item {
     position: relative;
     padding: 16px;

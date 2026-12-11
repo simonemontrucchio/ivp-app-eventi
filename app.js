@@ -182,7 +182,7 @@ function showToast(message) {
     }, 3500);
 }
 
-function revealCardsWithStagger(containerEl) {
+function revealCardsWithStagger(containerEl, scrollRoot = null) {
     if (!containerEl) return;
     if (containerEl._revealObserver) {
         containerEl._revealObserver.disconnect();
@@ -193,13 +193,17 @@ function revealCardsWithStagger(containerEl) {
     );
     if (cards.length === 0) return;
 
-    const vh = window.innerHeight || 800;
+    const rootBottom = scrollRoot
+        ? scrollRoot.getBoundingClientRect().bottom - 80
+        : (window.innerHeight || 800) - 80;
+
     const immediate = [];
     const deferred = [];
 
     cards.forEach((card) => {
         const rect = card.getBoundingClientRect();
-        if (rect.top < vh + 40 && (rect.width > 0 || rect.height > 0)) {
+        const isVisibleNow = rect.top < rootBottom && (rect.width > 0 || rect.height > 0);
+        if (isVisibleNow && immediate.length < 4) {
             immediate.push(card);
         } else {
             deferred.push(card);
@@ -208,7 +212,7 @@ function revealCardsWithStagger(containerEl) {
 
     if (immediate.length > 0) {
         immediate.forEach((card, idx) => {
-            card.style.setProperty('--stagger-idx', String(Math.min(idx, 8)));
+            card.style.setProperty('--stagger-idx', String(idx));
         });
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -218,20 +222,22 @@ function revealCardsWithStagger(containerEl) {
     }
 
     if (deferred.length > 0 && 'IntersectionObserver' in window) {
-        let revealBatchCount = 0;
         const obs = new IntersectionObserver((entries) => {
             const visibleEntries = entries.filter((entry) => entry.isIntersecting);
             if (visibleEntries.length === 0) return;
-            visibleEntries.forEach((entry, i) => {
+            visibleEntries.forEach((entry, idx) => {
                 const target = entry.target;
-                target.style.setProperty('--stagger-idx', String(Math.min(i + (revealBatchCount % 3), 5)));
+                target.style.setProperty('--stagger-idx', String(Math.min(idx, 3)));
                 requestAnimationFrame(() => {
                     target.classList.add('is-revealed');
                 });
                 obs.unobserve(target);
             });
-            revealBatchCount++;
-        }, { threshold: 0.08 });
+        }, {
+            root: scrollRoot,
+            rootMargin: '0px 0px -80px 0px',
+            threshold: 0.15
+        });
 
         deferred.forEach((card) => obs.observe(card));
         containerEl._revealObserver = obs;
@@ -676,6 +682,7 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
     const logo = document.getElementById('mp-logo');
     const logoFallback = document.getElementById('mp-logo-fallback');
     const sheetHeader = dom.dialogProducer?.querySelector('.sheet-header');
+    const sheetBody = dom.dialogProducer?.querySelector('.sheet-body');
     const cleanLogo = safeUrl(winery.logoUrl, '');
 
     if (cleanLogo) {
@@ -765,7 +772,9 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
     });
 
     openDialogSmooth(dom.dialogProducer, triggerEvent);
-    revealCardsWithStagger(winesWrap);
+    requestAnimationFrame(() => {
+        revealCardsWithStagger(winesWrap, sheetBody || null);
+    });
 
     if (highlightWineName) {
         const targetNorm = highlightWineName.toLowerCase().trim();
@@ -883,7 +892,6 @@ function setupNavigation() {
         });
     });
 }
-
 
 function buildEventCalendarDates(eventInfo) {
     let datePart = '';
@@ -1038,7 +1046,6 @@ function renderMasterclassesView() {
     );
     revealCardsWithStagger(mcContainer);
 }
-
 
 function setupControls() {
     dom.searchInput?.addEventListener('input', (e) => {
