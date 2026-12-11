@@ -2301,3 +2301,36 @@ a {
     line-height: 24px;
     max-width: 300px;
 }
+
+/* 1. Rimuove il flash/rettangolo azzurro al tap su mobile e PWA */
+button,
+a,
+input,
+select,
+[role="button"],
+.nav-item,
+.chip {
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+.nav-item:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid rgba(179, 37, 67, 0.35);
+  outline-offset: 2px;
+}
+
+/* 2. Elimina la duplicazione/eco su icone e testi della barra in basso durante View Transition */
+::view-transition-group(bottom-nav),
+::view-transition-image-pair(bottom-nav),
+::view-transition-old(bottom-nav),
+::view-transition-new(bottom-nav) {
+  animation: none !important;
+  mix-blend-mode: normal !important;
+}
+
+::view-transition-old(bottom-nav) {
+  display: none !important;
+}
