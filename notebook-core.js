@@ -2,12 +2,12 @@ const STORAGE_KEY = 'bf_notebook_v1';
 export const MAX_NOTE_LENGTH = 1000;
 
 export const NOTEBOOK_FILTERS = [
-    { id: 'all', label: 'All Saved' },
-    { id: 'toTaste', label: 'To taste' },
-    { id: 'tasted', label: 'Tasted' },
-    { id: 'favourite', label: 'Favourite' },
-    { id: 'withNotes', label: 'With notes' },
-    { id: 'producers', label: 'Producers' }
+    { id: 'all', label: 'All Saved', icon: null },
+    { id: 'toTaste', label: 'To taste', icon: 'icon-glass-full' },
+    { id: 'tasted', label: 'Tasted', icon: 'icon-glass-empty' },
+    { id: 'favourite', label: 'Favourite', icon: 'icon-heart' },
+    { id: 'withNotes', label: 'With notes', icon: 'icon-note' },
+    { id: 'producers', label: 'Producers', icon: 'icon-users' }
 ];
 
 export function loadNotebook() {

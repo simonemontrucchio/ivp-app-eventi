@@ -145,7 +145,7 @@ export function renderMasterclasses(container, data, handlers = {}, activeFilter
         if (wines.length === 0) {
             winesList.appendChild(createEl('p', 'mc-empty-filter', 'No wines match the selected filter in this session.'));
         } else {
-            wines.forEach((mcWine) => {
+            wines.forEach((mcWine, idx) => {
                 const matchedWinery = wineries.find((w) => w.id === mcWine.wineryId) || {
                     id: mcWine.wineryId || 'mc',
                     name: mcWine.wineryName || '',
@@ -161,13 +161,15 @@ export function renderMasterclasses(container, data, handlers = {}, activeFilter
                         style: mcWine.style || 'Still',
                         denomination: mcWine.denomination || '',
                         organic: Boolean(mcWine.organic),
-                        servingOrder: mcWine.servingOrder
+                        servingOrder: mcWine.servingOrder ?? (idx + 1),
+                        hideTableLabel: true
                     };
-                    const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, () => {
+                    const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, (ev) => {
                         if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {
-                            handlers.onOpenWinery(matchedWinery, mcWine.wineName);
+                            handlers.onOpenWinery(matchedWinery, mcWine.wineName, ev);
                         }
                     });
+                    wineCard.style.setProperty('--stagger-idx', String(Math.min(idx, 8)));
                     winesList.appendChild(wineCard);
                 }
             });
