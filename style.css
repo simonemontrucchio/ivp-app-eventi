@@ -1,4 +1,4 @@
-/* Barolo & Friends - v6.3.7 Local Fonts GDPR-Safe, Frosted Glass & 380ms Motion */
+/* Barolo & Friends - v6.3.8 Motion Stagger Reveal, 550ms Dialogs, Floorplan & Distinct Icons */
 @font-face {
     font-family: 'Playfair Display';
     src: url('fonts/playfair-display.woff2') format('woff2');
@@ -195,10 +195,10 @@ a {
 .btn-primary,
 .btn-gold,
 .btn-outline-gold,
+.btn-floorplan-header,
 .btn-action,
 .filter-btn,
 .status-pill,
-.producer-card,
 .close-btn,
 .mc-cal-btn {
     transition: transform 0.16s var(--ease-out), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
@@ -207,6 +207,7 @@ a {
 .btn-primary:active,
 .btn-gold:active,
 .btn-outline-gold:active,
+.btn-floorplan-header:active,
 .btn-action:active,
 .filter-btn:active,
 .status-pill:active,
@@ -214,6 +215,7 @@ a {
 .close-btn:active,
 .mc-cal-btn:active {
     transform: scale(0.96);
+    transition-delay: 0ms;
 }
 
 .btn-primary {
@@ -295,6 +297,32 @@ a {
     min-height: 44px;
     padding: 8px 14px;
     font-size: 12px;
+}
+
+/* Pulsante Floorplan Distintivo a Larghezza Piena */
+.btn-floorplan-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 8px 16px;
+    background: rgba(179, 37, 67, 0.08);
+    border: 1px solid rgba(179, 37, 67, 0.28);
+    border-radius: 14px;
+    color: var(--brand);
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 16px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn-floorplan-header:hover {
+    background: rgba(179, 37, 67, 0.14);
+    border-color: rgba(179, 37, 67, 0.45);
 }
 
 .btn-icon {
@@ -476,7 +504,7 @@ a {
     animation: skeletonShimmer 1.3s infinite var(--ease-out);
 }
 
-/* Header Actions 2 Colonne Pari Larghezza + Counter sotto */
+/* Header Actions 2 Colonne Pari Larghezza + Floorplan + Counter */
 .header-actions-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -497,7 +525,7 @@ a {
     margin-top: 12px;
 }
 
-/* === VETRO SMERIGLIATO BILANCIATO & ANGOLI FISSI (.bottom-nav) === */
+/* === VETRO SMERIGLIATO BILANCIATO & BADGE FUORI DALL'ICONA === */
 .bottom-nav {
     position: fixed;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -569,6 +597,15 @@ a {
     transform: scale(0.96);
 }
 
+.nav-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 22px;
+    height: 22px;
+}
+
 .nav-icon {
     width: 22px;
     height: 22px;
@@ -577,15 +614,15 @@ a {
 
 .nav-notebook-badge {
     position: absolute;
-    top: 6px;
-    right: calc(50% - 22px);
+    top: -6px;
+    right: -10px;
     background: var(--brand);
     color: #fff;
     font-size: 10px;
-    line-height: 16px;
+    line-height: 14px;
     font-weight: 700;
-    padding: 0 6px;
-    border-radius: 12px;
+    padding: 0 5px;
+    border-radius: 10px;
     border: 2px solid #fff;
 }
 
@@ -708,7 +745,6 @@ a {
     width: 100%;
 }
 
-/* Filtri Compatti Senza Spazi Vuoti a Destra */
 .mc-filters-bar,
 .notebook-filter-bar {
     display: flex;
@@ -816,7 +852,7 @@ a {
     text-decoration: underline;
 }
 
-/* Sections & Stagger Animation (65ms per elemento) */
+/* Sections */
 .page-section {
     max-width: 1000px;
     margin: 0 auto;
@@ -831,11 +867,6 @@ a {
 
 @keyframes sectionFadeSlide {
     from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes cardStaggerIn {
-    from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -858,12 +889,27 @@ a {
     box-shadow: var(--surface-shadow);
 }
 
+/* === STAGGER REALE & SCROLL REVEAL SULLE CARD (.is-revealed) === */
+.producer-card,
+.wine-item,
 .mc-card {
-    animation: cardStaggerIn 0.34s var(--ease-out) both;
-    animation-delay: calc(var(--stagger-idx, 0) * 65ms);
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+        opacity 0.45s var(--ease-out),
+        transform 0.45s var(--ease-out),
+        box-shadow 0.22s ease,
+        border-color 0.22s ease;
+    transition-delay: calc(var(--stagger-idx, 0) * 85ms);
 }
 
-/* Card Produttori: Glow Logo Dinamico + Stagger 65ms */
+.producer-card.is-revealed,
+.wine-item.is-revealed,
+.mc-card.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
 .producer-card {
     position: relative;
     overflow: hidden;
@@ -876,8 +922,6 @@ a {
     --p-glow-bl: radial-gradient(circle at 0% 100%, transparent 0%, transparent 100%);
     --p-glow-br: radial-gradient(circle at 100% 100%, rgba(184, 142, 74, 0.26) 0%, rgba(184, 142, 74, 0.07) 44%, transparent 68%);
     background-image: var(--p-glow-tl), var(--p-glow-tr), var(--p-glow-bl), var(--p-glow-br);
-    animation: cardStaggerIn 0.34s var(--ease-out) both;
-    animation-delay: calc(var(--stagger-idx, 0) * 65ms);
 }
 
 .producer-card[data-status="seeking"] {
@@ -888,12 +932,18 @@ a {
     --p-glow-bl: radial-gradient(circle at 0% 100%, rgba(102, 138, 28, 0.22) 0%, rgba(102, 138, 28, 0.05) 42%, transparent 68%);
 }
 
-.producer-card:hover {
+.producer-card.is-revealed:hover {
     transform: translateY(-2px);
+    transition-delay: 0ms;
     box-shadow:
         0 0 0 1px rgba(120, 21, 41, 0.09),
         inset 0 1px 0 rgba(255, 255, 255, 0.95),
         0 12px 26px rgba(120, 21, 41, 0.12);
+}
+
+.producer-card.is-revealed:active {
+    transform: scale(0.96);
+    transition-delay: 0ms;
 }
 
 /* Loading Skeleton */
@@ -1129,7 +1179,7 @@ a {
     padding: 0 16px 24px;
 }
 
-/* === DIALOG MOTION DESIGN: 380ms apertura/chiusura + transform-origin dal tap === */
+/* === DIALOG MOTION DESIGN: 550ms apertura / 400ms chiusura + transform-origin dal tap === */
 .native-dialog {
     border: none;
     padding: 0;
@@ -1153,30 +1203,30 @@ a {
 
 .native-dialog[open] .dialog-sheet {
     transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
-    animation: dialogSheetIn 0.38s var(--ease-out) forwards;
+    animation: dialogSheetIn 0.55s var(--ease-out) forwards;
 }
 
 .native-dialog[open]::backdrop {
-    animation: dialogBackdropIn 0.38s var(--ease-out) forwards;
+    animation: dialogBackdropIn 0.55s var(--ease-out) forwards;
 }
 
 .native-dialog.is-closing .dialog-sheet {
     transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
-    animation: dialogSheetOut 0.38s var(--ease-out) forwards;
+    animation: dialogSheetOut 0.40s var(--ease-out) forwards;
 }
 
 .native-dialog.is-closing::backdrop {
-    animation: dialogBackdropOut 0.38s var(--ease-out) forwards;
+    animation: dialogBackdropOut 0.40s var(--ease-out) forwards;
 }
 
 @keyframes dialogSheetIn {
-    from { opacity: 0; transform: translateY(20px) scale(0.92); }
+    from { opacity: 0; transform: translateY(28px) scale(0.95); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes dialogSheetOut {
     from { opacity: 1; transform: translateY(0) scale(1); }
-    to { opacity: 0; transform: translateY(18px) scale(0.92); }
+    to { opacity: 0; transform: translateY(24px) scale(0.95); }
 }
 
 @keyframes dialogBackdropIn {
@@ -1430,7 +1480,7 @@ a {
     gap: 16px;
 }
 
-/* Card Vino: 4 Angoli Reattivi + Bordo Organic + Stagger 65ms */
+/* Card Vino: 4 Angoli Reattivi + Bordo Organic */
 .wine-item {
     position: relative;
     padding: 16px;
@@ -1440,8 +1490,6 @@ a {
     --w-glow-bl: radial-gradient(circle at 0% 100%, transparent 0%, transparent 100%);
     --w-glow-br: radial-gradient(circle at 100% 100%, transparent 0%, transparent 100%);
     background-image: var(--w-glow-tl), var(--w-glow-tr), var(--w-glow-bl), var(--w-glow-br);
-    animation: cardStaggerIn 0.34s var(--ease-out) both;
-    animation-delay: calc(var(--stagger-idx, 0) * 65ms);
 }
 
 .wine-item[data-wine-color="white"] {

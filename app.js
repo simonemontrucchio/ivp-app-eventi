@@ -47,7 +47,7 @@ const dom = {
     backToTop: document.getElementById('back-to-top'),
     dialogProducer: document.getElementById('dialog-producer'),
     dialogInfo: document.getElementById('dialog-info'),
-    dialogMap: document.getElementById('dialog-map'),
+    dialogMap: document.getElementById('dialog-floorplan'),
     floorPlanImg: document.getElementById('floor-plan-img'),
     notebookFilters: document.getElementById('notebook-filters'),
     notebookList: document.getElementById('notebook-list'),
@@ -180,6 +180,64 @@ function showToast(message) {
     showToast._timer = setTimeout(() => {
         dom.toast.classList.remove('is-visible');
     }, 3500);
+}
+
+function revealCardsWithStagger(containerEl) {
+    if (!containerEl) return;
+    if (containerEl._revealObserver) {
+        containerEl._revealObserver.disconnect();
+    }
+
+    const cards = Array.from(
+        containerEl.querySelectorAll('.producer-card:not(.is-revealed), .wine-item:not(.is-revealed), .mc-card:not(.is-revealed)')
+    );
+    if (cards.length === 0) return;
+
+    const vh = window.innerHeight || 800;
+    const immediate = [];
+    const deferred = [];
+
+    cards.forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        if (rect.top < vh + 40 && (rect.width > 0 || rect.height > 0)) {
+            immediate.push(card);
+        } else {
+            deferred.push(card);
+        }
+    });
+
+    if (immediate.length > 0) {
+        immediate.forEach((card, idx) => {
+            card.style.setProperty('--stagger-idx', String(Math.min(idx, 8)));
+        });
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                immediate.forEach((card) => card.classList.add('is-revealed'));
+            });
+        });
+    }
+
+    if (deferred.length > 0 && 'IntersectionObserver' in window) {
+        let revealBatchCount = 0;
+        const obs = new IntersectionObserver((entries) => {
+            const visibleEntries = entries.filter((entry) => entry.isIntersecting);
+            if (visibleEntries.length === 0) return;
+            visibleEntries.forEach((entry, i) => {
+                const target = entry.target;
+                target.style.setProperty('--stagger-idx', String(Math.min(i + (revealBatchCount % 3), 5)));
+                requestAnimationFrame(() => {
+                    target.classList.add('is-revealed');
+                });
+                obs.unobserve(target);
+            });
+            revealBatchCount++;
+        }, { threshold: 0.08 });
+
+        deferred.forEach((card) => obs.observe(card));
+        containerEl._revealObserver = obs;
+    } else if (deferred.length > 0) {
+        deferred.forEach((card) => card.classList.add('is-revealed'));
+    }
 }
 
 function formatMarketStatus(winery) {
@@ -535,6 +593,7 @@ function renderNextBatch() {
 
     dom.producerList.appendChild(fragment);
     state.renderedCount += slice.length;
+    revealCardsWithStagger(dom.producerList);
 
     if (state.renderedCount < state.filteredWineries.length) {
         const sentinel = createEl('div', 'lazy-sentinel');
@@ -701,13 +760,12 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
 
     const winesWrap = document.getElementById('mp-wines');
     winesWrap.replaceChildren();
-    (winery.wines || []).forEach((wine, idx) => {
-        const wineCard = createWineCard(wine, winery, false);
-        wineCard.style.setProperty('--stagger-idx', String(Math.min(idx, 8)));
-        winesWrap.appendChild(wineCard);
+    (winery.wines || []).forEach((wine) => {
+        winesWrap.appendChild(createWineCard(wine, winery, false));
     });
 
     openDialogSmooth(dom.dialogProducer, triggerEvent);
+    revealCardsWithStagger(winesWrap);
 
     if (highlightWineName) {
         const targetNorm = highlightWineName.toLowerCase().trim();
@@ -764,25 +822,26 @@ function renderNotebook() {
     const fragment = document.createDocumentFragment();
     let lastWineryId = null;
 
-    items.forEach(({ winery, wine, entry, sourceType, masterclassTitle }, idx) => {
+    items.forEach(({ winery, wine, entry, sourceType, masterclassTitle }) => {
         if (state.notebookFilter === 'producers' && winery.id !== lastWineryId) {
             const hasTable = winery.table != null && winery.table !== '' && winery.table !== '-';
             const groupLabel = hasTable ? `${winery.name} — Table ${winery.table}` : winery.name;
             fragment.appendChild(createEl('h3', 'notebook-producer-group', groupLabel));
             lastWineryId = winery.id;
         }
-        const card = createWineCard(
-            wine,
-            winery,
-            state.notebookFilter !== 'producers',
-            (ev) => openProducerDialog(winery, wine.name, ev),
-            { sourceType, masterclassTitle, updatedAt: entry.updatedAt }
+        fragment.appendChild(
+            createWineCard(
+                wine,
+                winery,
+                state.notebookFilter !== 'producers',
+                (ev) => openProducerDialog(winery, wine.name, ev),
+                { sourceType, masterclassTitle, updatedAt: entry.updatedAt }
+            )
         );
-        card.style.setProperty('--stagger-idx', String(Math.min(idx, 8)));
-        fragment.appendChild(card);
     });
 
     dom.notebookList.appendChild(fragment);
+    revealCardsWithStagger(dom.notebookList);
 }
 
 function setupNavigation() {
@@ -799,6 +858,7 @@ function setupNavigation() {
         state.activeSection = targetId;
         navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
         sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
+        if (targetId === 'section-producers') revealCardsWithStagger(dom.producerList);
         if (targetId === 'section-notebook') renderNotebook();
         if (targetId === 'section-masterclasses') renderMasterclassesView();
         updateCounter(targetId);
@@ -823,6 +883,7 @@ function setupNavigation() {
         });
     });
 }
+
 
 function buildEventCalendarDates(eventInfo) {
     let datePart = '';
@@ -884,7 +945,7 @@ function closeDialogSmooth(dialogEl) {
     setTimeout(() => {
         dialogEl.classList.remove('is-closing');
         if (dialogEl.open) dialogEl.close();
-    }, 380);
+    }, 400);
 }
 
 function setupDialogs() {
@@ -912,13 +973,8 @@ function setupDialogs() {
     document.getElementById('btn-info-mobile')?.addEventListener('click', (e) => openDialogSmooth(dom.dialogInfo, e));
     document.getElementById('btn-open-partners-desktop')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
     document.getElementById('btn-open-partners-header')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
-    document.getElementById('btn-open-partners-info')?.addEventListener('click', (e) => {
-        dom.dialogInfo.close();
-        openDialogSmooth(dialogPartners, e);
-    });
-    document.getElementById('btn-open-partners-footer')?.addEventListener('click', (e) => {
-        openDialogSmooth(dialogPartners, e);
-    });
+    document.getElementById('btn-open-partners-footer')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
+    document.getElementById('btn-floorplan-header')?.addEventListener('click', (e) => openDialogSmooth(dom.dialogMap, e));
     document.getElementById('btn-open-map')?.addEventListener('click', (e) => {
         dom.dialogInfo.close();
         openDialogSmooth(dom.dialogMap, e);
@@ -969,8 +1025,9 @@ function setupDialogs() {
 
 function renderMasterclassesView() {
     if (!state.data) return;
+    const mcContainer = document.getElementById('masterclass-list');
     renderMasterclasses(
-        document.getElementById('masterclass-list'),
+        mcContainer,
         state.data,
         {
             onOpenWinery: openProducerDialog,
@@ -979,6 +1036,7 @@ function renderMasterclassesView() {
         },
         state.mcFilter
     );
+    revealCardsWithStagger(mcContainer);
 }
 
 
