@@ -2540,3 +2540,76 @@ a:focus-visible,
     line-height: 16px;
     color: var(--text-muted-light);
 }
+
+/* === v6.4.2 Install App Banner === */
+.install-banner {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--surface-shadow);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.install-banner-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    object-fit: cover;
+}
+
+.install-banner-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.install-banner-title {
+    font-size: 13px;
+    line-height: 17px;
+    font-weight: 600;
+    color: var(--brand-dark);
+}
+
+.install-banner-subtitle {
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--text-muted);
+}
+
+.install-banner-cta {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 12px;
+    line-height: 16px;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.install-banner-close {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.install-banner-close:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--text-main);
+}

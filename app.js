@@ -20,6 +20,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
+const APP_VERSION = 'v6.4.2';
 
 const state = {
     data: null,
@@ -1273,6 +1274,8 @@ function setupPwa() {
         });
     }
 
+    initInstallBanner();
+
     const installArea = document.getElementById('pwa-install-area');
     const installBtn = document.getElementById('pwa-install-btn');
     const iosTooltip = document.getElementById('ios-install-tooltip');
@@ -1314,11 +1317,81 @@ function setupPwa() {
     });
 }
 
+function initInstallBanner() {
+    const banner = document.getElementById('install-app-banner');
+    const subtitle = document.getElementById('install-banner-subtitle');
+    const ctaBtn = document.getElementById('install-banner-cta');
+    const closeBtn = document.getElementById('install-banner-close');
+    if (!banner || !subtitle || !ctaBtn || !closeBtn) return;
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+        banner.classList.add('is-hidden');
+        return;
+    }
+
+    let isDismissed = false;
+    try {
+        isDismissed = localStorage.getItem('bf_install_dismissed') === '1';
+    } catch {
+        isDismissed = false;
+    }
+    if (isDismissed) {
+        banner.classList.add('is-hidden');
+        return;
+    }
+
+    let deferredPrompt = null;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    closeBtn.addEventListener('click', () => {
+        try {
+            localStorage.setItem('bf_install_dismissed', '1');
+        } catch {
+            // Ignora errori storage
+        }
+        banner.classList.add('is-hidden');
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        subtitle.textContent = 'Save tasting notes even without Wi-Fi';
+        ctaBtn.classList.remove('is-hidden');
+        banner.classList.remove('is-hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        banner.classList.add('is-hidden');
+    });
+
+    ctaBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+            trackEvent('pwa_install', 'pwa', 1, 'banner_accepted');
+            banner.classList.add('is-hidden');
+        }
+        deferredPrompt = null;
+    });
+
+    if (isIos) {
+        subtitle.textContent = 'Tap Share in Safari toolbar, then Add to Home Screen';
+        ctaBtn.classList.add('is-hidden');
+        banner.classList.remove('is-hidden');
+    }
+}
+
 let listenersInitialized = false;
 
 
 async function init() {
     if (!listenersInitialized) {
+        document.querySelectorAll('.footer-version').forEach((el) => {
+            el.textContent = APP_VERSION;
+        });
         setupNavigation();
         setupDialogs();
         setupControls();

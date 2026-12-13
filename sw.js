@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bf-pwa-v15';
+const CACHE_NAME = 'bf-pwa-v16';
 const APP_SHELL = [
     './',
     './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
     './fonts/playfair-display.woff2',
     './fonts/inter.woff2',
     './assets/floorplan.webp',
-    './assets/icon-192.png',
+    './assets/icon-256.png',
     './assets/icon-512.png'
 ];
 
