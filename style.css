@@ -2424,3 +2424,119 @@ a:focus-visible,
     background: rgba(255, 255, 255, 0.24);
     color: #ffffff;
 }
+
+/* === v6.4.1 Hotfix Partners, Notebook Grid 3x2, Tech Link & Back-to-Top === */
+.notebook-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 16px 16px;
+}
+
+.notebook-filter-bar .filter-btn {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 6px;
+    font-size: 11px;
+    line-height: 14px;
+    gap: 4px;
+}
+
+@media (min-width: 768px) {
+    .notebook-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .notebook-filter-bar .filter-btn {
+        width: auto;
+        flex: 0 0 auto;
+        padding: 8px 14px;
+        font-size: 12px;
+    }
+}
+
+.mc-tech-sheet-link {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 0;
+    min-height: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--brand);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mc-tech-sheet-link:hover {
+    background: transparent;
+    color: var(--brand-dark);
+}
+
+.back-to-top {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 82px);
+}
+
+.partner-card {
+    background: var(--surface-modal-card);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--surface-shadow);
+}
+
+.partner-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.partner-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    object-fit: contain;
+    background: #ffffff;
+    flex-shrink: 0;
+    padding: 4px;
+}
+
+.partner-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.partner-name {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 600;
+    color: var(--brand-dark);
+    margin: 0;
+}
+
+.partner-website-link {
+    display: inline-block;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--accent-gold-dark);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    width: fit-content;
+}
+
+.footer-version {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--text-muted-light);
+}

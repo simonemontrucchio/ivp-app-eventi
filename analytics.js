@@ -22,6 +22,23 @@ export function slugify(str) {
         .replace(/^_+|_+$/g, '');
 }
 
+export function normalizeEventId(rawId, eventInfo = {}) {
+    const raw = String(rawId || '').trim().toLowerCase();
+    if (/^bf-[a-z0-9-]+-\d{4}$/.test(raw)) {
+        return raw;
+    }
+    const citySlug = String(eventInfo?.city || 'event')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'event';
+    const dateSrc = `${eventInfo?.date || ''} ${eventInfo?.dateLabel || ''}`;
+    const yearMatch = dateSrc.match(/\b(20\d{2})\b/);
+    const year = yearMatch ? yearMatch[1] : '2027';
+    return `bf-${citySlug}-${year}`;
+}
+
 export function buildProducerSlug(wineryName) {
     return slugify(wineryName);
 }
@@ -78,13 +95,13 @@ function saveQueue(queue) {
     try {
         localStorage.setItem(QUEUE_KEY, JSON.stringify(queue.slice(-MAX_QUEUE_SIZE)));
     } catch {
-        // Ignora errori di storage pieno per non bloccare la UX
+        // Ignora errori storage pieno per non bloccare la UX
     }
 }
 
-export function initAnalytics({ endpoint, eventId }) {
+export function initAnalytics({ endpoint, eventId, eventInfo }) {
     analyticsState.endpoint = String(endpoint || '').trim();
-    analyticsState.eventId = String(eventId || '').trim();
+    analyticsState.eventId = normalizeEventId(eventId, eventInfo);
 
     if (analyticsState.initialized) {
         flushAnalytics(false);
@@ -107,9 +124,9 @@ export function initAnalytics({ endpoint, eventId }) {
     flushAnalytics(false);
 }
 
-export function trackEvent(action, targetId = '', delta = 0, extra = '') {
+export function trackEvent(action, targetId = '', delta = 1, extra = '') {
     if (!action) return;
-    const cleanDelta = delta === 1 ? 1 : (delta === -1 ? -1 : 0);
+    const cleanDelta = delta === -1 ? -1 : 1;
 
     const queue = loadQueue();
     queue.push({
@@ -134,7 +151,7 @@ export async function flushAnalytics(useKeepalive = false) {
 
     const batch = queue.map((ev) => ({
         ...ev,
-        eventId: ev.eventId || analyticsState.eventId
+        eventId: analyticsState.eventId
     }));
 
     analyticsState.flushing = true;

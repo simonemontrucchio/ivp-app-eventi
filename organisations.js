@@ -73,7 +73,7 @@ export function renderMasterclasses(container, data, handlers = {}, activeFilter
 
     const fragment = document.createDocumentFragment();
 
-masterclasses.forEach((mc, mcIdx) => {
+    masterclasses.forEach((mc, mcIdx) => {
         const card = createEl('article', 'mc-card');
         card.style.setProperty('--stagger-idx', String(Math.min(mcIdx, 8)));
 
@@ -168,7 +168,7 @@ masterclasses.forEach((mc, mcIdx) => {
                     };
                     const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, (ev) => {
                         if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {
-                            handlers.onOpenWinery(matchedWinery, mcWine.wineName, ev);
+                            handlers.onOpenWinery(matchedWinery, mcWine.wineName, ev, 'masterclass');
                         }
                     });
                     wineCard.style.setProperty('--stagger-idx', String(Math.min(idx, 8)));
@@ -206,34 +206,46 @@ export function renderPartnerSections(container, data) {
         }
 
         (section.items || []).forEach((partner) => {
-            const card = createEl('article', 'mc-card partner-card');
+            const card = createEl('article', 'partner-card');
 
-            const top = createEl('div', 'partner-top');
-            const logo = document.createElement('img');
-            logo.className = 'partner-logo';
-            logo.src = safeUrl(partner.logoUrl, 'assets/icon-192.png');
-            logo.alt = `${partner.name || 'Partner'} logo`;
-            logo.loading = 'lazy';
-            logo.onerror = () => { logo.src = 'assets/icon-192.png'; };
-            top.appendChild(logo);
-
-            const textWrap = createEl('div', 'partner-info');
-            textWrap.appendChild(createEl('h4', 'partner-name', partner.name || ''));
-            if (partner.description) {
-                textWrap.appendChild(createEl('p', 'partner-desc', partner.description));
+            const header = createEl('div', 'partner-header');
+            const cleanLogo = safeUrl(partner.logoUrl, '');
+            if (cleanLogo) {
+                const logo = document.createElement('img');
+                logo.className = 'partner-logo';
+                logo.src = cleanLogo;
+                logo.alt = `${partner.name || 'Partner'} logo`;
+                logo.loading = 'lazy';
+                logo.decoding = 'async';
+                logo.onerror = () => {
+                    logo.classList.add('is-hidden');
+                };
+                header.appendChild(logo);
             }
+
+            const headerText = createEl('div', 'partner-header-text');
+            headerText.appendChild(createEl('h4', 'partner-name', partner.name || ''));
 
             const siteUrl = safeUrl(partner.website, '');
             if (siteUrl) {
-                const link = createEl('a', 'partner-link', siteUrl.replace(/^https?:\/\//, ''));
+                const link = createEl('a', 'partner-website-link', 'Website ↗');
                 link.href = siteUrl;
                 link.target = '_blank';
                 link.rel = 'noopener noreferrer';
-                textWrap.appendChild(link);
+                headerText.appendChild(link);
             }
 
-            top.appendChild(textWrap);
-            card.appendChild(top);
+            header.appendChild(headerText);
+            card.appendChild(header);
+
+            const descText = String(partner.description || '').trim();
+            if (descText) {
+                const details = createEl('details', 'bio-accordion');
+                details.appendChild(createEl('summary', '', 'About'));
+                details.appendChild(createEl('p', 'mp-bio-body', descText));
+                card.appendChild(details);
+            }
+
             fragment.appendChild(card);
         });
     });

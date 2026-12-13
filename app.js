@@ -439,14 +439,12 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
 
     const safeTechSheet = safeUrl(wine.technicalSheet, '');
     if (safeTechSheet && /^https:\/\//i.test(safeTechSheet)) {
-        const techLink = createEl('a', 'mc-tech-sheet-link');
+        const techLink = createEl('a', 'mc-tech-sheet-link', 'Technical sheet ↗');
         techLink.href = safeTechSheet;
         techLink.target = '_blank';
         techLink.rel = 'noopener noreferrer';
-        techLink.appendChild(createSvgUse('icon-note', 'mc-tech-sheet-icon'));
-        techLink.appendChild(createEl('span', '', 'Technical sheet'));
         techLink.addEventListener('click', () => {
-            trackEvent('pdf_open', wineSlug, 0, 'technical_sheet');
+            trackEvent('pdf_open', wineSlug, 1, 'technical_sheet');
         });
         item.appendChild(techLink);
     }
@@ -571,7 +569,6 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     return item;
 }
 
-
 function createProducerCard(winery, batchIdx = 0) {
     const card = createEl('article', 'producer-card');
     card.style.setProperty('--stagger-idx', String(Math.min(batchIdx, 8)));
@@ -583,11 +580,11 @@ function createProducerCard(winery, batchIdx = 0) {
     }
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
-    card.addEventListener('click', (e) => openProducerDialog(winery, '', e));
+    card.addEventListener('click', (e) => openProducerDialog(winery, '', e, 'home_list'));
     card.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            openProducerDialog(winery, '', e);
+            openProducerDialog(winery, '', e, 'home_list');
         }
     });
 
@@ -720,15 +717,16 @@ function updateCounter(sectionId = state.activeSection) {
     dom.mainCounter.textContent = `${totalWineries} ${totalWineries === 1 ? 'producer' : 'producers'} • ${totalWines} ${totalWines === 1 ? 'wine' : 'wines'}`;
 }
 
-function openProducerDialog(winery, highlightWineName = '', triggerEvent = null) {
+function openProducerDialog(winery, highlightWineName = '', triggerEvent = null, sourceContext = 'home_list') {
     const logo = document.getElementById('mp-logo');
     const logoFallback = document.getElementById('mp-logo-fallback');
     const sheetHeader = dom.dialogProducer?.querySelector('.sheet-header');
     const sheetBody = dom.dialogProducer?.querySelector('.sheet-body');
     const cleanLogo = safeUrl(winery.logoUrl, '');
     const prodSlug = buildProducerSlug(winery.name);
+    const validSource = ['home_list', 'masterclass', 'notebook'].includes(sourceContext) ? sourceContext : 'home_list';
 
-    trackEvent('producer_open', prodSlug, 0, winery.marketStatus || '');
+    trackEvent('producer_open', prodSlug, 1, validSource);
 
     if (cleanLogo) {
         logo.src = cleanLogo;
@@ -812,7 +810,7 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
         websiteLink.href = safeSite;
         websiteLink.textContent = safeSite.replace(/^https?:\/\//, '');
         websiteLink.classList.remove('is-hidden');
-        websiteLink.onclick = () => trackEvent('external_link', prodSlug, 0, 'website');
+        websiteLink.onclick = () => trackEvent('external_link', prodSlug, 1, 'website');
     } else {
         websiteLink.classList.add('is-hidden');
         websiteLink.onclick = null;
@@ -821,7 +819,7 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
     if (winery.contact?.email) {
         emailLink.href = `mailto:${winery.contact.email}`;
         emailLink.classList.remove('is-hidden');
-        emailLink.onclick = () => trackEvent('external_link', prodSlug, 0, 'email');
+        emailLink.onclick = () => trackEvent('external_link', prodSlug, 1, 'email');
     } else {
         emailLink.classList.add('is-hidden');
         emailLink.onclick = null;
@@ -868,11 +866,10 @@ function renderNotebookFilters() {
         if (f.icon) {
             btn.appendChild(createSvgUse(f.icon, 'filter-icon'));
         }
-        btn.appendChild(createEl('span', '', f.label));
-        btn.appendChild(createEl('span', 'filter-count', String(counts[f.id] ?? 0)));
+        btn.appendChild(createEl('span', '', `${f.label} · ${counts[f.id] ?? 0}`));
         btn.addEventListener('click', () => {
             state.notebookFilter = f.id;
-            trackEvent('filter_use', `notebook_${f.id}`, 0, 'notebook');
+            trackEvent('filter_use', `notebook_${f.id}`, 1, 'notebook');
             renderNotebookFilters();
             renderNotebook();
         });
@@ -913,7 +910,7 @@ function renderNotebook() {
                 wine,
                 winery,
                 state.notebookFilter !== 'producers',
-                (ev) => openProducerDialog(winery, wine.name, ev),
+                (ev) => openProducerDialog(winery, wine.name, ev, 'notebook'),
                 { sourceType, masterclassTitle, updatedAt: entry.updatedAt }
             )
         );
@@ -1054,11 +1051,11 @@ function setupDialogs() {
     document.getElementById('btn-open-partners-header')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
     document.getElementById('btn-open-partners-footer')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
     document.getElementById('btn-floorplan-header')?.addEventListener('click', (e) => {
-        trackEvent('floorplan_open', 'floorplan', 0, 'header');
+        trackEvent('floorplan_open', 'floorplan', 1, 'header');
         openDialogSmooth(dom.dialogMap, e);
     });
     document.getElementById('btn-open-map')?.addEventListener('click', (e) => {
-        trackEvent('floorplan_open', 'floorplan', 0, 'info_modal');
+        trackEvent('floorplan_open', 'floorplan', 1, 'info_modal');
         dom.dialogInfo.close();
         openDialogSmooth(dom.dialogMap, e);
     });
@@ -1105,7 +1102,6 @@ function setupDialogs() {
     dom.floorPlanImg?.addEventListener('dblclick', () => applyMapZoom(mapZoom > 1 ? 1 : 2.2));
 }
 
-
 function renderMasterclassesView() {
     if (!state.data) return;
     const mcContainer = document.getElementById('masterclass-list');
@@ -1133,7 +1129,9 @@ function setupControls() {
             state.filters[key] = !state.filters[key];
             btn.classList.toggle('active', state.filters[key]);
             btn.setAttribute('aria-pressed', String(state.filters[key]));
-            trackEvent('filter_use', key, state.filters[key] ? 1 : -1, 'producers');
+            if (state.filters[key]) {
+                trackEvent('filter_use', key, 1, 'producers');
+            }
             applyFiltersAndRender();
         });
     };
@@ -1151,7 +1149,7 @@ function setupControls() {
                 b.classList.toggle('active', isActive);
                 b.setAttribute('aria-pressed', String(isActive));
             });
-            trackEvent('filter_use', `mc_${state.mcFilter}`, 0, 'masterclass');
+            trackEvent('filter_use', `mc_${state.mcFilter}`, 1, 'masterclass');
             renderMasterclassesView();
         });
     });
@@ -1234,7 +1232,7 @@ function hydrateEventHeader(eventInfo) {
         if (clean) {
             el.href = clean;
             el.classList.remove('is-hidden');
-            el.onclick = () => trackEvent(trackAction, trackTarget, 0, trackExtra);
+            el.onclick = () => trackEvent(trackAction, trackTarget, 1, trackExtra);
         } else {
             el.classList.add('is-hidden');
             el.onclick = null;
@@ -1248,7 +1246,7 @@ function hydrateEventHeader(eventInfo) {
     const mapsBtn = document.getElementById('btn-google-maps');
     if (mapsBtn && eventInfo.venue) {
         mapsBtn.href = `https://maps.google.com/?q=${encodeURIComponent(eventInfo.venue)}`;
-        mapsBtn.onclick = () => trackEvent('external_link', 'google_maps', 0, 'info_modal');
+        mapsBtn.onclick = () => trackEvent('external_link', 'google_maps', 1, 'info_modal');
     }
 
     const gcalBtn = document.getElementById('btn-google-calendar');
@@ -1262,7 +1260,7 @@ function hydrateEventHeader(eventInfo) {
             location: eventInfo.venue || ''
         });
         gcalBtn.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
-        gcalBtn.onclick = () => trackEvent('external_link', 'google_calendar', 0, 'info_modal');
+        gcalBtn.onclick = () => trackEvent('external_link', 'google_calendar', 1, 'info_modal');
     }
 }
 
@@ -1365,9 +1363,10 @@ async function init() {
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         initAnalytics({
             endpoint: GOOGLE_SHEET_API_URL,
-            eventId: data?.event?.id || ''
+            eventId: data?.event?.id || '',
+            eventInfo: data?.event || {}
         });
-        trackEvent('app_open', data?.event?.id || 'event', 0, isStandalone ? 'pwa' : 'browser');
+        trackEvent('app_open', data?.event?.id || 'event', 1, isStandalone ? 'pwa' : 'browser');
     } catch (err) {
         console.error('Failed to load catalogue:', err);
         if (dom.eventDateCity) {
