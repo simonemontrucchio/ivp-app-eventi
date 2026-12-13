@@ -97,6 +97,11 @@ function getInitials(name) {
 function extractLogoAccentColor(imgEl, cardEl) {
     const FALLBACK_GOLD_RGB = '184, 142, 74';
     if (!cardEl) return;
+    if (!imgEl || !imgEl.complete || imgEl.naturalWidth === 0) {
+        cardEl.style.setProperty('--logo-glow-rgb', FALLBACK_GOLD_RGB);
+        return;
+    }
+
     try {
         const canvas = document.createElement('canvas');
         canvas.width = 8;
@@ -141,7 +146,6 @@ function extractLogoAccentColor(imgEl, cardEl) {
         cardEl.style.setProperty('--logo-glow-rgb', FALLBACK_GOLD_RGB);
     }
 }
-
 function createLogoElement(logoUrl, name, className, cardEl = null) {
     const cleanUrl = safeUrl(logoUrl, '');
     if (!cleanUrl) {

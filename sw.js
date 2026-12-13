@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bf-pwa-v11';
+const CACHE_NAME = 'bf-pwa-v12';
 const APP_SHELL = [
     './',
     './index.html',
@@ -11,6 +11,7 @@ const APP_SHELL = [
     './event-config.json',
     './fonts/playfair-display.woff2',
     './fonts/inter.woff2',
+    './assets/floorplan.webp',
     './assets/icon-192.png',
     './assets/icon-512.png'
 ];
@@ -24,8 +25,6 @@ self.addEventListener('install', (event) => {
             .then(() => self.skipWaiting())
     );
 });
-
-
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(

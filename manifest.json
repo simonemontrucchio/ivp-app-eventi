@@ -3,7 +3,7 @@
   "short_name": "B&F",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#FDFBF7",
+  "background_color": "#F8F3EB",
   "theme_color": "#b32543",
   "icons": [
     {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
