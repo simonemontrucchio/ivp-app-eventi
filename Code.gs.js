@@ -9,13 +9,42 @@ function onOpen() {
     .addSeparator()
     .addItem('2. Sincronizza Nuove Risposte da Form', 'syncNewResponses')
     .addItem('3. Aggiorna Report & Verifica JSON', 'updateReportAndPreview')
+    .addItem('4. Sync Masterclass Wine Metadata', 'syncMasterclassWineMetadata')
+    .addItem('5. Genera / Aggiorna Slug Analytics', 'syncSlugsForAnalytics')
     .addToUi();
-} 
+}
 
 function onEdit(e) {
-  const sheetName = e && e.range ? e.range.getSheet().getName() : '';
+  if (!e || !e.range) return;
+  const sheet = e.range.getSheet();
+  const sheetName = sheet.getName();
+
   if (sheetName === 'Producers' || sheetName === 'Wines') {
     generateReportSheet();
+    return;
+  }
+
+  if (sheetName === 'Masterclasses') {
+    const colMap = getSheetHeaderMap_(sheet);
+    const wineryCol = colMap.wineryname;
+    const wineCol = colMap.winename;
+    if (!wineryCol && !wineCol) return;
+
+    const startCol = e.range.getColumn();
+    const endCol = e.range.getLastColumn();
+    const startRow = e.range.getRow();
+    const endRow = e.range.getLastRow();
+
+    const touchesWinery = wineryCol && startCol <= wineryCol && endCol >= wineryCol;
+    const touchesWine = wineCol && startCol <= wineCol && endCol >= wineCol;
+
+    if (endRow >= 2 && (touchesWinery || touchesWine)) {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const { winesLookup, producersOrganic } = buildMasterclassLookups_(ss);
+      for (let r = Math.max(2, startRow); r <= endRow; r++) {
+        autofillMasterclassRow_(sheet, r, colMap, winesLookup, producersOrganic, true);
+      }
+    }
   }
 }
 
@@ -81,9 +110,9 @@ function setupMasterTemplate() {
       centerCols: [6, 9, 10, 11, 13], // servingOrder, vintage, color, style, organic
       headers: [
         'title', 'time', 'room', 'speaker', 'target', 'servingOrder',
-        'wineryName', 'wineName', 'vintage', 'color', 'style', 'denomination', 'organic'
+        'wineryName', 'wineName', 'vintage', 'color', 'style', 'denomination', 'organic', 'technicalSheet'
       ],
-      widths: [240, 120, 160, 180, 150, 100, 210, 280, 80, 95, 100, 180, 80]
+      widths: [240, 120, 160, 180, 150, 100, 210, 280, 80, 95, 100, 180, 80, 220]
     },
     {
       name: 'Partners',
@@ -447,7 +476,7 @@ function buildAppJson(optionalSheetId) {
 
  const mcMap = {};
   let mcWineCounter = 1;
-  mcRows.forEach((row) => {
+mcRows.forEach((row) => {
     const title = String(row.title || '').trim();
     if (!title) return;
     const mcKey = slugify(title);
@@ -466,7 +495,13 @@ function buildAppJson(optionalSheetId) {
       const matchedWinery = wineries.find((w) => slugify(w.name) === slugify(row.wineryName));
       const rawName = String(row.wineName).trim();
       const autoParsed = formatWineVba62Full(rawName);
-      mcMap[mcKey].wines.push({
+      const techEntry = Object.entries(row).find(
+        ([k]) => k.toLowerCase().replace(/\s+/g, '') === 'technicalsheet'
+      );
+      const rawTech = cleanText(techEntry ? techEntry[1] : '');
+      const technicalSheet = /^https:\/\//i.test(rawTech) ? rawTech : '';
+
+      const wineItem = {
         servingOrder: Number(row.servingOrder) || mcMap[mcKey].wines.length + 1,
         wineId: `mc-wine-${mcWineCounter++}`,
         wineryId: matchedWinery ? matchedWinery.id : '',
@@ -477,7 +512,9 @@ function buildAppJson(optionalSheetId) {
         style: String(row.style || autoParsed.style || 'Still').trim(),
         denomination: String(row.denomination || autoParsed.denomination || '').trim(),
         organic: row.organic !== '' && row.organic != null ? toBool(row.organic) : (matchedWinery ? matchedWinery.organic : false)
-      });
+      };
+      if (technicalSheet) wineItem.technicalSheet = technicalSheet;
+      mcMap[mcKey].wines.push(wineItem);
     }
   });
 
@@ -1093,4 +1130,245 @@ function appendRowsToSheet(sheet, rows) {
   if (!sheet || rows.length === 0) return;
   const startRow = Math.max(sheet.getLastRow() + 1, 2);
   sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
+}
+
+
+function syncMasterclassWineMetadata() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const mcSheet = ss.getSheetByName('Masterclasses');
+  if (!mcSheet || mcSheet.getLastRow() < 2) {
+    SpreadsheetApp.getUi().alert('Nessuna riga trovata nel foglio Masterclasses.');
+    return;
+  }
+
+  const colMap = getSheetHeaderMap_(mcSheet);
+  if (!colMap.winename) {
+    SpreadsheetApp.getUi().alert('Colonna wineName non trovata nella riga 1 di Masterclasses.');
+    return;
+  }
+
+  const { winesLookup, producersOrganic } = buildMasterclassLookups_(ss);
+  const lastRow = mcSheet.getLastRow();
+  let updatedCount = 0;
+
+  for (let r = 2; r <= lastRow; r++) {
+    if (autofillMasterclassRow_(mcSheet, r, colMap, winesLookup, producersOrganic, false)) {
+      updatedCount++;
+    }
+  }
+
+  SpreadsheetApp.getUi().alert(`Sync Masterclass completato! Righe aggiornate: ${updatedCount}.`);
+}
+
+function buildMasterclassLookups_(ss) {
+  const winesRows = readTableSheet(ss.getSheetByName('Wines'));
+  const prodRows = readTableSheet(ss.getSheetByName('Producers'));
+
+  const winesLookup = {};
+  winesRows.forEach((w) => {
+    const pSlug = slugify(w.producerName);
+    const wSlug = slugify(w.name);
+    if (!pSlug || !wSlug) return;
+    winesLookup[`${pSlug}::${wSlug}`] = {
+      vintage: cleanText(w.vintage),
+      color: cleanText(w.color).toLowerCase() || 'red',
+      style: cleanText(w.style) || 'Still',
+      denomination: cleanText(w.denomination),
+      organic: toBool(w.organic) ? 'TRUE' : 'FALSE'
+    };
+  });
+
+  const producersOrganic = {};
+  prodRows.forEach((p) => {
+    const pSlug = slugify(p.name);
+    if (pSlug) producersOrganic[pSlug] = toBool(p.organic) ? 'TRUE' : 'FALSE';
+  });
+
+  return { winesLookup, producersOrganic };
+}
+
+function autofillMasterclassRow_(sheet, rowIdx, colMap, winesLookup, producersOrganic, overwriteExisting) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) return false;
+
+  const rowVals = sheet.getRange(rowIdx, 1, 1, lastCol).getValues()[0];
+  const getVal = (key) => (colMap[key] ? cleanText(rowVals[colMap[key] - 1]) : '');
+
+  const wineryName = getVal('wineryname');
+  const wineName = getVal('winename');
+  if (!wineName) return false;
+
+  const pSlug = slugify(wineryName);
+  const wSlug = slugify(wineName);
+  const matched = winesLookup[`${pSlug}::${wSlug}`];
+  const parsed = matched ? null : formatWineVba62Full(wineName);
+
+  const targets = {
+    vintage: matched ? matched.vintage : parsed.vintage,
+    color: matched ? matched.color : parsed.color,
+    style: matched ? matched.style : parsed.style,
+    denomination: matched ? matched.denomination : parsed.denomination,
+    organic: matched ? matched.organic : (producersOrganic[pSlug] || 'FALSE')
+  };
+
+  let changed = false;
+  Object.keys(targets).forEach((key) => {
+    const colIdx = colMap[key];
+    if (!colIdx) return;
+    const curVal = getVal(key);
+    const nextVal = overwriteExisting || !curVal ? targets[key] : curVal;
+    if (nextVal !== curVal) {
+      sheet.getRange(rowIdx, colIdx).setValue(nextVal);
+      changed = true;
+    }
+  });
+
+  return changed;
+}
+
+function getSheetHeaderMap_(sheet) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) return {};
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const map = {};
+  headers.forEach((h, idx) => {
+    const key = cleanText(h).toLowerCase().replace(/\s+/g, '');
+    if (key) map[key] = idx + 1;
+  });
+  return map;
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonPostResponse_({ ok: false, error: 'EMPTY_PAYLOAD' });
+    }
+
+    const body = JSON.parse(e.postData.contents);
+    const eventId = cleanText(body && body.eventId);
+    const events = body && Array.isArray(body.events) ? body.events : null;
+
+    if (!eventId || !events || events.length === 0 || events.length > 100) {
+      return jsonPostResponse_({ ok: false, error: 'INVALID_PAYLOAD' });
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const eventMap = readKeyValueSheet(ss.getSheetByName('Event_Info'));
+    const activeEventId = slugify(`${eventMap.title || 'bf'}-${eventMap.city || 'event'}`);
+
+    if (!activeEventId || eventId !== activeEventId) {
+      return jsonPostResponse_({ ok: false, error: 'INVALID_EVENT_ID' });
+    }
+
+    lock.waitLock(10000);
+
+    let logSheet = ss.getSheetByName('Analytics_Log');
+    if (!logSheet) {
+      logSheet = ss.insertSheet('Analytics_Log');
+      logSheet.setTabColor('#37474F');
+      const headers = ['timestamp', 'eventId', 'deviceId', 'sessionId', 'action', 'delta', 'targetId', 'extra'];
+      logSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      logSheet.setFrozenRows(1);
+    }
+
+    const rows = [];
+    events.forEach((ev) => {
+      if (!ev || typeof ev !== 'object') return;
+      const action = sanitizeAnalyticsCell_(ev.action);
+      if (!action) return;
+      const rawDelta = Number(ev.delta);
+      const delta = rawDelta === 1 ? 1 : (rawDelta === -1 ? -1 : 0);
+
+      rows.push([
+        sanitizeAnalyticsCell_(ev.timestamp || new Date().toISOString()),
+        sanitizeAnalyticsCell_(eventId),
+        sanitizeAnalyticsCell_(ev.deviceId),
+        sanitizeAnalyticsCell_(ev.sessionId),
+        action,
+        delta,
+        sanitizeAnalyticsCell_(ev.targetId),
+        sanitizeAnalyticsCell_(ev.extra)
+      ]);
+    });
+
+    if (rows.length > 0) {
+      const startRow = Math.max(logSheet.getLastRow() + 1, 2);
+      logSheet.getRange(startRow, 1, rows.length, 8).setValues(rows);
+    }
+
+    return jsonPostResponse_({ ok: true, count: rows.length });
+  } catch (err) {
+    return jsonPostResponse_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+function sanitizeAnalyticsCell_(val) {
+  let s = cleanText(val).slice(0, 120);
+  if (/^[=+\-@]/.test(s)) {
+    s = `'${s}`;
+  }
+  return s;
+}
+
+function jsonPostResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function analyticsSlugify_(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\b(societa\s+agricola(?:\s+semplice)?|azienda\s+agricola|soc\.?\s*agr\.?|az\.?\s*agr\.?|s\.s\.a\.?|s\.r\.l\.?|s\.a\.c\.?|s\.s\.|srl|ssa|ss|sac)\b/gi, ' ')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function syncSlugsForAnalytics() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const prodSheet = ss.getSheetByName('Producers');
+  const winesSheet = ss.getSheetByName('Wines');
+
+  let updatedProducers = 0;
+  let updatedWines = 0;
+
+  if (prodSheet) {
+    updatedProducers = upsertSlugColumn_(prodSheet, 'slug', (row, colMap) => {
+      const name = colMap.name ? cleanText(row[colMap.name - 1]) : '';
+      return name ? analyticsSlugify_(name) : '';
+    });
+  }
+
+  if (winesSheet) {
+    updatedWines = upsertSlugColumn_(winesSheet, 'slug', (row, colMap) => {
+      const prod = colMap.producername ? cleanText(row[colMap.producername - 1]) : '';
+      const wine = colMap.name ? cleanText(row[colMap.name - 1]) : '';
+      return prod && wine ? analyticsSlugify_(`${prod}_${wine}`) : '';
+    });
+  }
+
+  SpreadsheetApp.getUi().alert(`Slug aggiornati!\n- Producers: ${updatedProducers}\n- Wines: ${updatedWines}`);
+}
+
+function upsertSlugColumn_(sheet, colName, builderFn) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+
+  const colMap = getSheetHeaderMap_(sheet);
+  let slugCol = colMap[colName.toLowerCase()];
+  if (!slugCol) {
+    slugCol = sheet.getLastColumn() + 1;
+    sheet.getRange(1, slugCol).setValue(colName);
+  }
+
+  const lastCol = Math.max(sheet.getLastColumn(), slugCol);
+  const values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  const slugOut = values.map((row) => [builderFn(row, colMap)]);
+  sheet.getRange(2, slugCol, slugOut.length, 1).setValues(slugOut);
+  return slugOut.filter((r) => r[0] !== '').length;
 }

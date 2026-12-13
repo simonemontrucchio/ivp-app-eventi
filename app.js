@@ -6,10 +6,17 @@ import {
     getWineEntry,
     updateWineEntry,
     countSavedWines,
+    getNotebookCounts,
     collectSavedItems,
     buildExportMailto
 } from './notebook-core.js';
 import { renderMasterclasses, renderPartnerSections } from './organisations.js';
+import {
+    initAnalytics,
+    trackEvent,
+    buildProducerSlug,
+    buildWineSlug
+} from './analytics.js';
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
@@ -320,6 +327,9 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     item.dataset.wineColor = (wine.color || 'red').toLowerCase();
     if (wine.organic) item.dataset.organic = 'true';
 
+    const wineSlug = buildWineSlug(winery?.name, wine.name);
+    const contextExtra = notebookMeta?.sourceType || (wine.hideTableLabel ? 'masterclass' : 'desk');
+
     const syncCardGlowClasses = () => {
         const cur = getWineEntry(state.notebook, wine.id);
         item.classList.toggle('is-liked', Boolean(cur.favourite));
@@ -394,6 +404,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     heartBtn.addEventListener('click', () => {
         const nextFav = !getWineEntry(state.notebook, wine.id).favourite;
         if (handleNotebookPatch(wine.id, { favourite: nextFav })) {
+            trackEvent('wine_favourite', wineSlug, nextFav ? 1 : -1, contextExtra);
             heartBtn.classList.toggle('active', nextFav);
             heartBtn.setAttribute('aria-pressed', String(nextFav));
             syncCardGlowClasses();
@@ -426,6 +437,20 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
     }
     item.appendChild(meta);
 
+    const safeTechSheet = safeUrl(wine.technicalSheet, '');
+    if (safeTechSheet && /^https:\/\//i.test(safeTechSheet)) {
+        const techLink = createEl('a', 'mc-tech-sheet-link');
+        techLink.href = safeTechSheet;
+        techLink.target = '_blank';
+        techLink.rel = 'noopener noreferrer';
+        techLink.appendChild(createSvgUse('icon-note', 'mc-tech-sheet-icon'));
+        techLink.appendChild(createEl('span', '', 'Technical sheet'));
+        techLink.addEventListener('click', () => {
+            trackEvent('pdf_open', wineSlug, 0, 'technical_sheet');
+        });
+        item.appendChild(techLink);
+    }
+
     const statusRow = createEl('div', `wine-status-pills${entry.toTaste || entry.tasted ? ' has-active' : ''}`);
     const pairGroup = createEl('div', 'taste-pair-group');
     const pillButtons = {};
@@ -448,9 +473,18 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         btn.appendChild(createSvgUse(iconId, 'pill-icon'));
         btn.appendChild(createEl('span', '', label));
         btn.addEventListener('click', () => {
-            const nextVal = !getWineEntry(state.notebook, wine.id)[key];
+            const prevState = getWineEntry(state.notebook, wine.id);
+            const nextVal = !prevState[key];
+            const wasOtherActive = Boolean(prevState[otherKey]);
             const patch = nextVal ? { [key]: true, [otherKey]: false } : { [key]: false };
             if (handleNotebookPatch(wine.id, patch)) {
+                const actionName = key === 'toTaste' ? 'wine_totaste' : 'wine_tasted';
+                const otherAction = otherKey === 'toTaste' ? 'wine_totaste' : 'wine_tasted';
+                trackEvent(actionName, wineSlug, nextVal ? 1 : -1, contextExtra);
+                if (nextVal && wasOtherActive) {
+                    trackEvent(otherAction, wineSlug, -1, contextExtra);
+                }
+
                 syncPillUI();
                 syncCardGlowClasses();
                 if (nextVal) {
@@ -508,6 +542,7 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         if (!isHidden) textarea.focus();
     });
 
+    let hadSavedNote = hasNote;
     let noteTimer;
     textarea.addEventListener('input', () => {
         const val = textarea.value.slice(0, MAX_NOTE_LENGTH);
@@ -518,6 +553,11 @@ function createWineCard(wine, winery, showProducerHeader = false, onProducerClic
         clearTimeout(noteTimer);
         noteTimer = setTimeout(() => {
             if (handleNotebookPatch(wine.id, { note: val })) {
+                const nowHasNote = val.trim().length > 0;
+                if (nowHasNote !== hadSavedNote) {
+                    trackEvent('wine_note', wineSlug, nowHasNote ? 1 : -1, contextExtra);
+                    hadSavedNote = nowHasNote;
+                }
                 syncCardGlowClasses();
                 scheduleSecondaryViewsRefresh(120);
             }
@@ -652,20 +692,18 @@ function applyFiltersAndRender() {
 
 function updateCounter(sectionId = state.activeSection) {
     if (!dom.mainCounter) return;
+
+    if (sectionId === 'section-notebook') {
+        dom.mainCounter.classList.add('is-hidden');
+        return;
+    }
+
     dom.mainCounter.classList.remove('is-hidden');
 
     if (sectionId === 'section-masterclasses') {
         const mcs = Array.isArray(state.data?.masterclasses) ? state.data.masterclasses : [];
         const mcWines = mcs.reduce((sum, mc) => sum + (Array.isArray(mc.wines) ? mc.wines.length : 0), 0);
         dom.mainCounter.textContent = `${mcs.length} ${mcs.length === 1 ? 'masterclass' : 'masterclasses'} • ${mcWines} ${mcWines === 1 ? 'wine' : 'wines'}`;
-        return;
-    }
-
-    if (sectionId === 'section-notebook') {
-        const saved = countSavedWines(state.notebook);
-        dom.mainCounter.textContent = saved > 0
-            ? `${saved} ${saved === 1 ? 'saved wine' : 'saved wines'}`
-            : 'Your personal tasting notebook';
         return;
     }
 
@@ -688,6 +726,9 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
     const sheetHeader = dom.dialogProducer?.querySelector('.sheet-header');
     const sheetBody = dom.dialogProducer?.querySelector('.sheet-body');
     const cleanLogo = safeUrl(winery.logoUrl, '');
+    const prodSlug = buildProducerSlug(winery.name);
+
+    trackEvent('producer_open', prodSlug, 0, winery.marketStatus || '');
 
     if (cleanLogo) {
         logo.src = cleanLogo;
@@ -716,8 +757,21 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
     document.getElementById('mp-desk').textContent = winery.table ?? '-';
     document.getElementById('mp-region').textContent = `${winery.city || ''}${winery.region ? `, ${winery.region}` : ''}`;
 
-    const bioText = [winery.bio, winery.production].filter(Boolean).join(' — ');
-    document.getElementById('mp-production').textContent = bioText;
+    const prodEl = document.getElementById('mp-production');
+    if (prodEl) {
+        const prodText = String(winery.production || '').trim();
+        prodEl.textContent = prodText;
+        prodEl.classList.toggle('is-hidden', !prodText);
+    }
+
+    const bioAccordion = document.getElementById('mp-bio-accordion');
+    const bioTextEl = document.getElementById('mp-bio-text');
+    if (bioAccordion && bioTextEl) {
+        const storyText = String(winery.bio || '').trim();
+        bioTextEl.textContent = storyText;
+        bioAccordion.open = false;
+        bioAccordion.classList.toggle('is-hidden', !storyText);
+    }
 
     const modalStatus = formatMarketStatus(winery);
     const statusBadge = document.getElementById('mp-status-badge');
@@ -758,15 +812,19 @@ function openProducerDialog(winery, highlightWineName = '', triggerEvent = null)
         websiteLink.href = safeSite;
         websiteLink.textContent = safeSite.replace(/^https?:\/\//, '');
         websiteLink.classList.remove('is-hidden');
+        websiteLink.onclick = () => trackEvent('external_link', prodSlug, 0, 'website');
     } else {
         websiteLink.classList.add('is-hidden');
+        websiteLink.onclick = null;
     }
 
     if (winery.contact?.email) {
         emailLink.href = `mailto:${winery.contact.email}`;
         emailLink.classList.remove('is-hidden');
+        emailLink.onclick = () => trackEvent('external_link', prodSlug, 0, 'email');
     } else {
         emailLink.classList.add('is-hidden');
+        emailLink.onclick = null;
     }
 
     const winesWrap = document.getElementById('mp-wines');
@@ -799,6 +857,10 @@ function renderNotebookFilters() {
     if (!dom.notebookFilters) return;
     dom.notebookFilters.replaceChildren();
 
+    const counts = state.data
+        ? getNotebookCounts(state.data, state.notebook)
+        : { all: 0, toTaste: 0, tasted: 0, favourite: 0, withNotes: 0, producers: 0 };
+
     NOTEBOOK_FILTERS.forEach((f) => {
         const btn = createEl('button', `filter-btn${state.notebookFilter === f.id ? ' active' : ''}`);
         btn.type = 'button';
@@ -807,8 +869,10 @@ function renderNotebookFilters() {
             btn.appendChild(createSvgUse(f.icon, 'filter-icon'));
         }
         btn.appendChild(createEl('span', '', f.label));
+        btn.appendChild(createEl('span', 'filter-count', String(counts[f.id] ?? 0)));
         btn.addEventListener('click', () => {
             state.notebookFilter = f.id;
+            trackEvent('filter_use', `notebook_${f.id}`, 0, 'notebook');
             renderNotebookFilters();
             renderNotebook();
         });
@@ -816,8 +880,10 @@ function renderNotebookFilters() {
     });
 }
 
+
 function renderNotebook() {
     if (!dom.notebookList || !state.data) return;
+    renderNotebookFilters();
     const items = collectSavedItems(state.data, state.notebook, state.notebookFilter);
 
     dom.notebookList.replaceChildren();
@@ -856,6 +922,7 @@ function renderNotebook() {
     dom.notebookList.appendChild(fragment);
     revealCardsWithStagger(dom.notebookList);
 }
+
 
 function setupNavigation() {
     const navButtons = document.querySelectorAll('.nav-item, .nav-item-desktop');
@@ -986,8 +1053,12 @@ function setupDialogs() {
     document.getElementById('btn-open-partners-desktop')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
     document.getElementById('btn-open-partners-header')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
     document.getElementById('btn-open-partners-footer')?.addEventListener('click', (e) => openDialogSmooth(dialogPartners, e));
-    document.getElementById('btn-floorplan-header')?.addEventListener('click', (e) => openDialogSmooth(dom.dialogMap, e));
+    document.getElementById('btn-floorplan-header')?.addEventListener('click', (e) => {
+        trackEvent('floorplan_open', 'floorplan', 0, 'header');
+        openDialogSmooth(dom.dialogMap, e);
+    });
     document.getElementById('btn-open-map')?.addEventListener('click', (e) => {
+        trackEvent('floorplan_open', 'floorplan', 0, 'info_modal');
         dom.dialogInfo.close();
         openDialogSmooth(dom.dialogMap, e);
     });
@@ -1062,6 +1133,7 @@ function setupControls() {
             state.filters[key] = !state.filters[key];
             btn.classList.toggle('active', state.filters[key]);
             btn.setAttribute('aria-pressed', String(state.filters[key]));
+            trackEvent('filter_use', key, state.filters[key] ? 1 : -1, 'producers');
             applyFiltersAndRender();
         });
     };
@@ -1079,6 +1151,7 @@ function setupControls() {
                 b.classList.toggle('active', isActive);
                 b.setAttribute('aria-pressed', String(isActive));
             });
+            trackEvent('filter_use', `mc_${state.mcFilter}`, 0, 'masterclass');
             renderMasterclassesView();
         });
     });
@@ -1154,25 +1227,28 @@ function hydrateEventHeader(eventInfo) {
         consBlock?.classList.add('is-hidden');
     }
 
-    const bindOptionalLink = (id, url) => {
+    const bindOptionalLink = (id, url, trackAction, trackTarget, trackExtra) => {
         const el = document.getElementById(id);
         if (!el) return;
         const clean = safeUrl(url, '');
         if (clean) {
             el.href = clean;
             el.classList.remove('is-hidden');
+            el.onclick = () => trackEvent(trackAction, trackTarget, 0, trackExtra);
         } else {
             el.classList.add('is-hidden');
+            el.onclick = null;
         }
     };
 
-    bindOptionalLink('btn-tickets-url', eventInfo.ticketsUrl);
-    bindOptionalLink('btn-trade-url', eventInfo.tradeUrl);
-    bindOptionalLink('btn-territory-pdf', eventInfo.territoryMapPdfUrl);
+    bindOptionalLink('btn-tickets-url', eventInfo.ticketsUrl, 'external_link', 'tickets_url', 'info_modal');
+    bindOptionalLink('btn-trade-url', eventInfo.tradeUrl, 'external_link', 'trade_url', 'info_modal');
+    bindOptionalLink('btn-territory-pdf', eventInfo.territoryMapPdfUrl, 'pdf_open', 'territory_map', 'info_modal');
 
     const mapsBtn = document.getElementById('btn-google-maps');
     if (mapsBtn && eventInfo.venue) {
         mapsBtn.href = `https://maps.google.com/?q=${encodeURIComponent(eventInfo.venue)}`;
+        mapsBtn.onclick = () => trackEvent('external_link', 'google_maps', 0, 'info_modal');
     }
 
     const gcalBtn = document.getElementById('btn-google-calendar');
@@ -1186,6 +1262,7 @@ function hydrateEventHeader(eventInfo) {
             location: eventInfo.venue || ''
         });
         gcalBtn.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+        gcalBtn.onclick = () => trackEvent('external_link', 'google_calendar', 0, 'info_modal');
     }
 }
 
@@ -1214,6 +1291,10 @@ function setupPwa() {
         installArea.classList.remove('is-hidden');
     });
 
+    window.addEventListener('appinstalled', () => {
+        trackEvent('pwa_install', 'pwa', 1, 'installed');
+    });
+
     if (isIos && !isStandalone) {
         installArea.classList.remove('is-hidden');
     }
@@ -1221,7 +1302,10 @@ function setupPwa() {
     installBtn.addEventListener('click', async () => {
         if (deferredPrompt) {
             deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
+            const choice = await deferredPrompt.userChoice;
+            if (choice?.outcome === 'accepted') {
+                trackEvent('pwa_install', 'pwa', 1, 'prompt_accepted');
+            }
             deferredPrompt = null;
             installArea.classList.add('is-hidden');
             return;
@@ -1277,6 +1361,13 @@ async function init() {
         renderNotebook();
         renderMasterclassesView();
         renderPartnerSections(document.getElementById('partners-list'), state.data);
+
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        initAnalytics({
+            endpoint: GOOGLE_SHEET_API_URL,
+            eventId: data?.event?.id || ''
+        });
+        trackEvent('app_open', data?.event?.id || 'event', 0, isStandalone ? 'pwa' : 'browser');
     } catch (err) {
         console.error('Failed to load catalogue:', err);
         if (dom.eventDateCity) {

@@ -157,3 +157,30 @@ export function buildExportMailto(eventTitle, items) {
     const body = encodeURIComponent(lines.join('\n'));
     return `mailto:?subject=${subject}&body=${body}`;
 }
+
+export function getNotebookCounts(data, notebook) {
+    const items = collectSavedItems(data, notebook, 'all');
+    const producerIds = new Set();
+    let toTaste = 0;
+    let tasted = 0;
+    let favourite = 0;
+    let withNotes = 0;
+
+    items.forEach(({ winery, entry }) => {
+        if (entry.toTaste) toTaste++;
+        if (entry.tasted) tasted++;
+        if (entry.favourite) favourite++;
+        if (entry.note.trim().length > 0) withNotes++;
+        const pKey = winery?.id || winery?.name;
+        if (pKey) producerIds.add(pKey);
+    });
+
+    return {
+        all: items.length,
+        toTaste,
+        tasted,
+        favourite,
+        withNotes,
+        producers: producerIds.size
+    };
+}

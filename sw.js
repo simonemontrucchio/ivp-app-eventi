@@ -1,9 +1,10 @@
-const CACHE_NAME = 'bf-pwa-v12';
+const CACHE_NAME = 'bf-pwa-v13';
 const APP_SHELL = [
     './',
     './index.html',
     './style.css',
     './app.js',
+    './analytics.js',
     './catalogue-search.js',
     './notebook-core.js',
     './organisations.js',
@@ -44,10 +45,15 @@ self.addEventListener('fetch', (event) => {
     if (!url.protocol.startsWith('http')) return;
 
     if (
-        url.pathname.endsWith('.json') ||
+        url.hostname.endsWith('sharepoint.com') ||
         url.hostname === 'script.google.com' ||
         url.hostname === 'script.googleusercontent.com'
     ) {
+        event.respondWith(fetch(req));
+        return;
+    }
+
+    if (url.pathname.endsWith('.json')) {
         event.respondWith(
             fetch(req)
                 .then((networkRes) => {

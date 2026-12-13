@@ -163,7 +163,8 @@ masterclasses.forEach((mc, mcIdx) => {
                         denomination: mcWine.denomination || '',
                         organic: Boolean(mcWine.organic),
                         servingOrder: mcWine.servingOrder ?? (idx + 1),
-                        hideTableLabel: true
+                        hideTableLabel: true,
+                        technicalSheet: mcWine.technicalSheet || ''
                     };
                     const wineCard = handlers.createWineCard(wineObj, matchedWinery, true, (ev) => {
                         if (matchedWinery.id && matchedWinery.id !== 'mc' && handlers.onOpenWinery) {

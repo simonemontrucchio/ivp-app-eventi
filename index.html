@@ -220,6 +220,7 @@
                     <p><strong>No login required:</strong> Explore producers, masterclasses and save wines without creating an account.</p>
                     <p><strong>Your notebook:</strong> Favourites, tasting marks and notes are stored locally in this browser. Do not clear site data or browsing history during the event to keep your notes intact.</p>
                     <p><strong>Offline support:</strong> Catalogue data updates automatically when online and remains available offline.</p>
+                    <p><strong>Anonymous usage statistics:</strong> This app collects only anonymous, aggregated usage counters (with no profiling cookies, personal data, or cross-site tracking) to help improve event organization.</p>
                 </div>
             </details>
         </div>
@@ -267,20 +268,24 @@
                     <div class="mp-region" id="mp-region">Region, City</div>
                     <div class="detail-meta-row">
                         <div>
-                            <div id="mp-production" class="mp-bio"></div>
+                            <div id="mp-production" class="mp-production-line"></div>
                             <div class="status-badge" id="mp-status-badge">
                                 <span id="mp-market-status">Status</span>
                             </div>
                         </div>
                         <div class="eno-icons" id="mp-icons-right"></div>
                     </div>
+                    <details id="mp-bio-accordion" class="bio-accordion is-hidden">
+                        <summary>Winery story</summary>
+                        <p id="mp-bio-text" class="mp-bio-body"></p>
+                    </details>
                 </div>
 
                 <div class="eno-badges" id="mp-badges"></div>
 
                 <div class="contact-box">
                     <div class="contact-text">
-                        <span>At the desk you will meet:</span>
+                        <span>At the table you will meet:</span>
                         <div id="mp-contact-container">
                             <strong id="mp-contact-name">Name</strong>
                             <i id="mp-contact-role">Role</i>
