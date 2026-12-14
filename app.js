@@ -20,7 +20,8 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.2';
+const APP_VERSION = 'v6.4.3';
+const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
     data: null,
@@ -1386,6 +1387,72 @@ function initInstallBanner() {
 
 let listenersInitialized = false;
 
+function getEventCacheKey(sheetId) {
+    return `${EVENT_DATA_CACHE_PREFIX}${sheetId || 'default'}`;
+}
+
+function saveEventDataCache(sheetId, data) {
+    try {
+        const payload = {
+            savedAt: Date.now(),
+            sheetId: sheetId || 'default',
+            data
+        };
+        localStorage.setItem(getEventCacheKey(sheetId), JSON.stringify(payload));
+    } catch {
+        // Ignora QuotaExceededError o errori di accesso storage
+    }
+}
+
+function loadEventDataCache(sheetId) {
+    try {
+        const keysToTry = [getEventCacheKey(sheetId)];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(EVENT_DATA_CACHE_PREFIX) && !keysToTry.includes(k)) {
+                keysToTry.push(k);
+            }
+        }
+        for (const key of keysToTry) {
+            const raw = localStorage.getItem(key);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.data && Array.isArray(parsed.data.wineries)) {
+                return {
+                    data: parsed.data,
+                    savedAt: parsed.savedAt || null
+                };
+            }
+        }
+    } catch {
+        return null;
+    }
+    return null;
+}
+
+function applyCatalogData(data, { isOffline = false, savedAt = null } = {}) {
+    state.data = data;
+    hydrateEventHeader(data.event);
+    state.indexedWineries = buildIndex(data);
+    applyFiltersAndRender();
+    renderNotebook();
+    renderMasterclassesView();
+    renderPartnerSections(document.getElementById('partners-list'), state.data);
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    initAnalytics({
+        endpoint: GOOGLE_SHEET_API_URL,
+        eventId: data?.event?.id || '',
+        eventInfo: data?.event || {}
+    });
+    trackEvent('app_open', data?.event?.id || 'event', 1, isStandalone ? 'pwa' : 'browser');
+
+    if (isOffline) {
+        const savedLabel = savedAt ? ` (${formatNotebookTimestamp(savedAt)})` : '';
+        showToast(`Offline mode: showing saved event data${savedLabel}.`);
+    }
+}
+
 
 async function init() {
     if (!listenersInitialized) {
@@ -1401,14 +1468,14 @@ async function init() {
         listenersInitialized = true;
     }
 
+    let sheetId = '';
     try {
         if (!GOOGLE_SHEET_API_URL.startsWith('http')) {
             throw new Error('Missing Google Sheet API URL');
         }
 
-        let sheetId = '';
         try {
-            const cfgRes = await fetch('./event-config.json', { cache: 'no-cache' });
+            const cfgRes = await fetch('./event-config.json');
             if (cfgRes.ok) {
                 const cfg = await cfgRes.json();
                 sheetId = (cfg.sheetId || '').trim();
@@ -1421,27 +1488,31 @@ async function init() {
             ? `${GOOGLE_SHEET_API_URL}?sheet=${encodeURIComponent(sheetId)}`
             : GOOGLE_SHEET_API_URL;
 
-        const response = await fetch(dataUrl);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        let response;
+        try {
+            response = await fetch(dataUrl, { signal: controller.signal });
+        } finally {
+            clearTimeout(timeoutId);
+        }
+
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
+        if (!data || typeof data !== 'object' || !Array.isArray(data.wineries)) {
+            throw new Error('Invalid event payload');
+        }
 
-        state.data = data;
-        hydrateEventHeader(data.event);
-        state.indexedWineries = buildIndex(data);
-        applyFiltersAndRender();
-        renderNotebook();
-        renderMasterclassesView();
-        renderPartnerSections(document.getElementById('partners-list'), state.data);
-
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        initAnalytics({
-            endpoint: GOOGLE_SHEET_API_URL,
-            eventId: data?.event?.id || '',
-            eventInfo: data?.event || {}
-        });
-        trackEvent('app_open', data?.event?.id || 'event', 1, isStandalone ? 'pwa' : 'browser');
+        saveEventDataCache(sheetId, data);
+        applyCatalogData(data, { isOffline: false });
     } catch (err) {
-        console.error('Failed to load catalogue:', err);
+        console.warn('Online fetch failed, checking offline cache:', err);
+        const cached = loadEventDataCache(sheetId);
+        if (cached) {
+            applyCatalogData(cached.data, { isOffline: true, savedAt: cached.savedAt });
+            return;
+        }
+
         if (dom.eventDateCity) {
             dom.eventDateCity.classList.remove('is-skeleton');
             dom.eventDateCity.textContent = 'Connection unavailable';

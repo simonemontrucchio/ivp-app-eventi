@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bf-pwa-v16';
+const CACHE_NAME = 'bf-pwa-v17';
 const APP_SHELL = [
     './',
     './index.html',
@@ -63,7 +63,7 @@ self.addEventListener('fetch', (event) => {
                     }
                     return networkRes;
                 })
-                .catch(() => caches.match(req))
+                .catch(() => caches.match(req, { ignoreSearch: true }))
         );
         return;
     }
