@@ -2613,3 +2613,202 @@ a:focus-visible,
     background: rgba(0, 0, 0, 0.05);
     color: var(--text-main);
 }
+
+/* === v6.4.4 Offline Top Banner & Install Modal Overlay === */
+.offline-top-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1100;
+    background: #6B1D2F;
+    color: #FDF8F5;
+    border-bottom: 1px solid rgba(184, 142, 74, 0.55);
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
+    box-shadow: 0 4px 14px rgba(28, 14, 18, 0.22);
+}
+
+.offline-top-banner-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+}
+
+.offline-banner-icon {
+    width: 18px;
+    height: 18px;
+    fill: #FDF8F5;
+    flex-shrink: 0;
+}
+
+#offline-banner-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.offline-banner-close {
+    width: 44px;
+    height: 44px;
+    margin-right: -8px;
+    border: none;
+    background: transparent;
+    color: #FDF8F5;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.offline-banner-close:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+body.has-offline-banner {
+    padding-top: calc(57px + env(safe-area-inset-top, 0px));
+}
+
+.install-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.install-modal.is-hidden {
+    display: none !important;
+}
+
+.install-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(28, 14, 18, 0.62);
+}
+
+.install-modal-card {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(165deg, #FFFDFB 0%, #F7EFEA 100%);
+    border: 1px solid rgba(184, 142, 74, 0.38);
+    border-radius: 24px;
+    box-shadow:
+        0 24px 48px rgba(28, 14, 18, 0.28),
+        0 4px 12px rgba(107, 29, 47, 0.12);
+    max-width: 380px;
+    width: 100%;
+    padding: 28px 24px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    animation: installModalIn 0.32s var(--ease-out) forwards;
+}
+
+@keyframes installModalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.94) translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.install-modal-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: #5C4B4E;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+.install-modal-close:hover {
+    background: rgba(107, 29, 47, 0.08);
+    color: #6B1D2F;
+}
+
+.install-modal-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+    border: 1px solid rgba(184, 142, 74, 0.35);
+    box-shadow: 0 6px 16px rgba(28, 14, 18, 0.14);
+    object-fit: cover;
+}
+
+.install-modal-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #6B1D2F;
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 28px;
+    margin: 4px 0 0;
+}
+
+.install-modal-subtitle {
+    font-family: 'Inter', sans-serif;
+    color: #5C4B4E;
+    font-size: 14px;
+    line-height: 20px;
+    margin: 0 0 6px;
+}
+
+.install-modal-cta {
+    background: #7A1F33;
+    color: #FDF8F5;
+    min-height: 48px;
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(107, 29, 47, 0.26);
+    transition: transform 0.16s var(--ease-out), background-color 0.2s ease;
+}
+
+.install-modal-cta:hover {
+    background: #6B1D2F;
+}
+
+.install-modal-cta:active {
+    transform: scale(0.97);
+}
+
+.install-ios-steps {
+    width: 100%;
+    background: rgba(184, 142, 74, 0.12);
+    border: 1px solid rgba(184, 142, 74, 0.32);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 19px;
+    color: #5C4B4E;
+    text-align: center;
+}

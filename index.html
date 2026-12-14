@@ -12,6 +12,14 @@
 </head>
 <body>
 
+    <div id="offline-top-banner" class="offline-top-banner is-hidden" role="status" aria-live="polite">
+        <div class="offline-top-banner-inner">
+            <svg class="offline-banner-icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+            <span id="offline-banner-text">Offline mode: showing saved event data.</span>
+            <button type="button" id="offline-banner-close" class="offline-banner-close" aria-label="Close offline notice">✕</button>
+        </div>
+    </div>
+
    <svg class="svg-sprite" aria-hidden="true">
         <symbol id="icon-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
         <symbol id="icon-bottle" viewBox="0 0 24 24"><path d="M10 2h4v3.2l1.8 2.1c.45.52.7 1.19.7 1.88V20a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V9.18c0-.69.25-1.36.7-1.88L10 5.2V2zm1.5 2v1.8l-1.8 2.1c-.13.15-.2.34-.2.54V11h5V8.44c0-.2-.07-.39-.2-.54l-1.8-2.1V4h-1zM9.5 13v4h5v-4h-5z"/></symbol>
@@ -99,15 +107,7 @@
             <button type="button" id="btn-floorplan-header" class="btn-floorplan-header">
                 <svg class="btn-icon" aria-hidden="true"><use href="#icon-floorplan"></use></svg> Floorplan
             </button>
-            <div id="install-app-banner" class="install-banner is-hidden" role="region" aria-label="Install app">
-                <img class="install-banner-icon" src="assets/icon-256.png" alt="Barolo &amp; Friends icon" width="44" height="44">
-                <div class="install-banner-text">
-                    <strong class="install-banner-title">Install App for Offline Access</strong>
-                    <span id="install-banner-subtitle" class="install-banner-subtitle">Save tasting notes even without Wi-Fi</span>
-                </div>
-                <button type="button" id="install-banner-cta" class="btn-primary install-banner-cta">Install</button>
-                <button type="button" id="install-banner-close" class="install-banner-close" aria-label="Dismiss install banner">✕</button>
-            </div>
+            
             <div class="counter-text" id="main-counter">Loading catalogue...</div>
         </header>
 
@@ -444,6 +444,19 @@
             </div>
         </div>
     </dialog>
+    <div id="install-app-banner" class="install-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="install-banner-title">
+        <div class="install-modal-backdrop" id="install-modal-backdrop"></div>
+        <div class="install-modal-card">
+            <button type="button" id="install-banner-close" class="install-modal-close" aria-label="Close install prompt">✕</button>
+            <img src="assets/icon-256.png" alt="Barolo &amp; Friends" class="install-modal-icon" width="68" height="68">
+            <h3 id="install-banner-title" class="install-modal-title">Install Barolo &amp; Friends</h3>
+            <p id="install-banner-subtitle" class="install-modal-subtitle">Access producers, wines, floorplan and your tasting notes even without Wi-Fi.</p>
+            <button type="button" id="install-banner-cta" class="install-modal-cta">Install App</button>
+            <div id="install-ios-steps" class="install-ios-steps is-hidden">
+                Tap <strong>Share</strong> in the Safari toolbar, then choose <strong>Add to Home Screen</strong>.
+            </div>
+        </div>
+    </div>
 
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 

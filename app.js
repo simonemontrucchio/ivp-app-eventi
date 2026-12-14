@@ -20,7 +20,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.3';
+const APP_VERSION = 'v6.4.4';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -1320,10 +1320,11 @@ function setupPwa() {
 
 function initInstallBanner() {
     const banner = document.getElementById('install-app-banner');
-    const subtitle = document.getElementById('install-banner-subtitle');
+    const backdrop = document.getElementById('install-modal-backdrop');
     const ctaBtn = document.getElementById('install-banner-cta');
     const closeBtn = document.getElementById('install-banner-close');
-    if (!banner || !subtitle || !ctaBtn || !closeBtn) return;
+    const iosSteps = document.getElementById('install-ios-steps');
+    if (!banner || !ctaBtn || !closeBtn || !iosSteps) return;
 
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     if (isStandalone) {
@@ -1331,40 +1332,27 @@ function initInstallBanner() {
         return;
     }
 
-    let isDismissed = false;
-    try {
-        isDismissed = localStorage.getItem('bf_install_dismissed') === '1';
-    } catch {
-        isDismissed = false;
-    }
-    if (isDismissed) {
-        banner.classList.add('is-hidden');
-        return;
-    }
-
     let deferredPrompt = null;
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-    closeBtn.addEventListener('click', () => {
-        try {
-            localStorage.setItem('bf_install_dismissed', '1');
-        } catch {
-            // Ignora errori storage
-        }
+    const hideBanner = () => {
         banner.classList.add('is-hidden');
-    });
+    };
+
+    closeBtn.addEventListener('click', hideBanner);
+    backdrop?.addEventListener('click', hideBanner);
 
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        subtitle.textContent = 'Save tasting notes even without Wi-Fi';
         ctaBtn.classList.remove('is-hidden');
+        iosSteps.classList.add('is-hidden');
         banner.classList.remove('is-hidden');
     });
 
     window.addEventListener('appinstalled', () => {
         deferredPrompt = null;
-        banner.classList.add('is-hidden');
+        hideBanner();
     });
 
     ctaBtn.addEventListener('click', async () => {
@@ -1373,14 +1361,14 @@ function initInstallBanner() {
         const choice = await deferredPrompt.userChoice;
         if (choice?.outcome === 'accepted') {
             trackEvent('pwa_install', 'pwa', 1, 'banner_accepted');
-            banner.classList.add('is-hidden');
+            hideBanner();
         }
         deferredPrompt = null;
     });
 
     if (isIos) {
-        subtitle.textContent = 'Tap Share in Safari toolbar, then Add to Home Screen';
         ctaBtn.classList.add('is-hidden');
+        iosSteps.classList.remove('is-hidden');
         banner.classList.remove('is-hidden');
     }
 }
@@ -1430,6 +1418,29 @@ function loadEventDataCache(sheetId) {
     return null;
 }
 
+function showOfflineBanner(savedAt = null) {
+    const banner = document.getElementById('offline-top-banner');
+    const textEl = document.getElementById('offline-banner-text');
+    const closeBtn = document.getElementById('offline-banner-close');
+    if (!banner || !textEl) return;
+
+    const savedLabel = savedAt ? formatNotebookTimestamp(savedAt) : '';
+    textEl.textContent = savedLabel
+        ? `Offline mode: showing saved event data (${savedLabel}).`
+        : 'Offline mode: showing saved event data.';
+
+    banner.classList.remove('is-hidden');
+    document.body.classList.add('has-offline-banner');
+
+    if (closeBtn && !closeBtn.dataset.bound) {
+        closeBtn.dataset.bound = '1';
+        closeBtn.addEventListener('click', () => {
+            banner.classList.add('is-hidden');
+            document.body.classList.remove('has-offline-banner');
+        });
+    }
+}
+
 function applyCatalogData(data, { isOffline = false, savedAt = null } = {}) {
     state.data = data;
     hydrateEventHeader(data.event);
@@ -1448,8 +1459,10 @@ function applyCatalogData(data, { isOffline = false, savedAt = null } = {}) {
     trackEvent('app_open', data?.event?.id || 'event', 1, isStandalone ? 'pwa' : 'browser');
 
     if (isOffline) {
-        const savedLabel = savedAt ? ` (${formatNotebookTimestamp(savedAt)})` : '';
-        showToast(`Offline mode: showing saved event data${savedLabel}.`);
+        showOfflineBanner(savedAt);
+    } else {
+        document.getElementById('offline-top-banner')?.classList.add('is-hidden');
+        document.body.classList.remove('has-offline-banner');
     }
 }
 
