@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.1 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -617,6 +617,63 @@
     .toast.toast-warning { border-left-color: var(--warning); }
     .toast.toast-error { border-left-color: var(--primary); }
 
+
+    /* ================= ICONE & STILE BAROLO & FRIENDS v6.1 ================= */
+    .bf-ico { width: 13px; height: 13px; display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+    .bf-ico-sm { width: 11px; height: 11px; display: inline-block; vertical-align: -1px; flex-shrink: 0; }
+    .bf-ico-md { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex-shrink: 0; }
+
+    .bf-dot {
+      width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+      border: 1px solid rgba(28, 28, 30, 0.16); vertical-align: middle; flex-shrink: 0;
+    }
+    .bf-dot-red { background: #b32543; }
+    .bf-dot-white { background: #d6bc82; }
+    .bf-dot-sparkling { background: #9aa7b8; }
+    .bf-dot-rose { background: #e8a2b2; }
+
+    .views-split-wrap {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; width: 100%;
+    }
+    .views-left-stack {
+      display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 280px;
+    }
+    .views-group-row {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      padding: 6px 10px; border-radius: 10px;
+    }
+    .views-group-row.sheets-row {
+      background: #FCF9F4; border: 1px solid var(--gold-border);
+    }
+    .views-group-row.tableau-row {
+      background: #F4EFE6; border: 1px solid var(--border-strong);
+    }
+
+    .mc-summary-banner {
+      background: linear-gradient(135deg, #FFFFFF 0%, #FCF8F2 100%);
+      border: 1px solid var(--gold-border); border-left: 4px solid var(--primary);
+      border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mc-winner-box {
+      background: var(--ok-soft); border: 1px solid #a7f3d0; border-radius: 10px;
+      padding: 10px 12px; font-size: 12.5px; color: var(--text-primary);
+    }
+    .mc-laggard-box {
+      background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: 10px;
+      padding: 10px 12px; font-size: 12.5px; color: var(--text-primary);
+    }
+    .mc-wine-card {
+      border: 1px solid var(--border-color); background: #FCFBF8; border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mc-wine-card.is-top { border-color: var(--gold-border); background: #FFFCF6; }
+
+    .mc-dedicated-card {
+      border: 1px solid var(--gold-border); background: linear-gradient(135deg, #FFFDF9 0%, #FDF4F6 100%);
+      border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 8px;
+    }
+
     /* ================= STAMPA / PDF A4 PERFETTA (@media print) ================= */
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
@@ -693,7 +750,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.1</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -1008,7 +1065,7 @@
     (function () {
       'use strict';
 
-      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v50';
+      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v61';
       var JOINED_SHEET_KEY = '__JOINED_MASTER__';
       var SMART_INSIGHTS_ID = 'smart_insights';
       var PRODUCER_DETAIL_ID = 'producer_detail';
@@ -1061,6 +1118,8 @@
         producersCatalog: [],     // [{ slug, name, table, city, organic, marketStatus, importerName, contactName, contactRole, contactEmail, logoUrl }]
         producersMapByName: {},
         selectedProducerName: '',
+        masterclassesCatalog: [],
+        selectedMasterclassTitle: '__ALL__',
         rawRows: [],
         calculatedFields: [],
         enrichedRows: [],
@@ -1535,11 +1594,17 @@
         }
 
         var mcBySlug = {};
+        var mcCatalog = [];
         if (sMc && wb.Sheets[sMc]) {
-          XLSX.utils.sheet_to_json(wb.Sheets[sMc], { defval: '', raw: true }).forEach(function (r) {
+          XLSX.utils.sheet_to_json(wb.Sheets[sMc], { defval: '', raw: true }).forEach(function (r, idx) {
             var slug = cleanStr(r.slug);
-            if (!slug) return;
-            mcBySlug[slug] = {
+            var mcObj = {
+              title: stripOuterQuotes(r.title) || 'Masterclass',
+              time: cleanStr(r.time),
+              room: cleanStr(r.room),
+              speaker: cleanStr(r.speaker),
+              target: cleanStr(r.target),
+              servingOrder: cleanStr(r.servingOrder || r.serving_order).replace(/\.0$/, '') || String(idx + 1),
               wineryName: stripOuterQuotes(r.wineryName || r.winery_name),
               wineName: stripOuterQuotes(r.wineName || r.wine_name),
               vintage: r.vintage,
@@ -1547,10 +1612,13 @@
               style: cleanStr(r.style),
               denomination: cleanStr(r.denomination),
               organic: r.organic,
-              title: stripOuterQuotes(r.title)
+              slug: slug
             };
+            if (slug) mcBySlug[slug] = mcObj;
+            if (mcObj.wineName || mcObj.slug) mcCatalog.push(mcObj);
           });
         }
+        AppState.masterclassesCatalog = mcCatalog;
 
         var logRows = sLog && wb.Sheets[sLog]
           ? XLSX.utils.sheet_to_json(wb.Sheets[sLog], { defval: '', raw: true })
@@ -2255,25 +2323,64 @@
         renderProducerDetailView();
       }
 
+
+      function bfIconSvg(kind, sizeCls) {
+        sizeCls = sizeCls || 'bf-ico';
+        if (kind === 'like') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+        }
+        if (kind === 'tasted') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l1 7a5 5 0 0 1-10 0l1-7z"/><path d="M12 14v8"/><path d="M8 22h8"/></svg>';
+        }
+        if (kind === 'totaste') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+        }
+        if (kind === 'bio') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>';
+        }
+        if (kind === 'mail') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>';
+        }
+        if (kind === 'table') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>';
+        }
+        return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
+      }
+
+      function renderColorDot(colorVal) {
+        var c = cleanStr(colorVal).toLowerCase();
+        var cls = 'bf-dot-red';
+        if (c === 'white' || c === 'bianco') cls = 'bf-dot-white';
+        else if (c === 'sparkling' || c === 'spumante' || c === 'bollicine') cls = 'bf-dot-sparkling';
+        else if (c === 'rose' || c === 'rosato') cls = 'bf-dot-rose';
+        return '<span class="bf-dot ' + cls + '" title="Colore: ' + escapeHtml(colorVal || 'red') + '"></span>';
+      }
+
+      function clickableProducerLink(prodName, extraLabel) {
+        var p = cleanStr(prodName);
+        if (!p || p === '-') return escapeHtml(extraLabel || '-');
+        return '<span class="clickable-producer" data-open-producer="' + escapeHtml(p) + '" title="Apri scheda di ' + escapeHtml(p) + '">' + escapeHtml(extraLabel || p) + '</span>';
+      }
+
       function buildWinePillsHtml(w) {
         var pills = [];
-        if (w.tasted > 0) {
-          pills.push('<span class="stat-pill stat-pill-primary">' + (w.tasted === 1 ? '1 Assaggio' : formatInt(w.tasted) + ' Assaggi') + '</span>');
-        }
         if (w.fav > 0) {
-          pills.push('<span class="stat-pill">' + (w.fav === 1 ? '1 Cuore' : formatInt(w.fav) + ' Cuori') + '</span>');
+          pills.push('<span class="stat-pill stat-pill-primary">' + bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(w.fav) + '</span>');
+        }
+        if (w.tasted > 0) {
+          pills.push('<span class="stat-pill">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(w.tasted) + '</span>');
         }
         if (w.totaste > 0) {
-          pills.push('<span class="stat-pill">' + formatInt(w.totaste) + ' Da provare</span>');
+          pills.push('<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(w.totaste) + '</span>');
         }
         if (w.notes > 0) {
-          pills.push('<span class="stat-pill">' + (w.notes === 1 ? '1 Nota' : formatInt(w.notes) + ' Note') + '</span>');
+          pills.push('<span class="stat-pill">' + formatInt(w.notes) + ' Note</span>');
         }
         if (w.pdfs > 0) {
-          pills.push('<span class="stat-pill stat-pill-gold">' + formatInt(w.pdfs) + ' Schede PDF</span>');
+          pills.push('<span class="stat-pill stat-pill-gold">' + formatInt(w.pdfs) + ' PDF</span>');
         }
         if (!pills.length) {
-          pills.push('<span class="stat-pill stat-pill-primary">' + formatInt(w.score) + ' Saldo Netto</span>');
+          pills.push('<span class="stat-pill stat-pill-primary">' + formatInt(w.score) + ' Netti</span>');
         }
         return pills.join('');
       }
@@ -2430,7 +2537,11 @@
         }
 
         var allWinesArr = Object.keys(wineMap).map(function (k) { return wineMap[k]; });
-        var topWines = allWinesArr.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 5);
+        var topWines = allWinesArr.slice().sort(function (a, b) {
+          if (b.fav !== a.fav) return b.fav - a.fav;
+          if (b.tasted !== a.tasted) return b.tasted - a.tasted;
+          return b.score - a.score;
+        }).slice(0, 5);
 
         var seekingList = Object.keys(winerySeekingMap).map(function (k) { return winerySeekingMap[k]; })
           .sort(function (a, b) { return b.total - a.total; }).slice(0, 5);
@@ -2476,16 +2587,16 @@
           'Il <strong>' + pwaInstallPct + '% dei partecipanti</strong> ha installato la Web App (PWA), generando il <strong>' +
           appPwaShare + '% degli accessi</strong> da app installata rispetto al browser web.';
 
-        var choiceInsight = (wineTastedTotal + wineFavTotal >= wineToTasteTotal)
-          ? ('intensit\u00E0 di scelta elevata (<strong>' + formatInt(wineTastedTotal) + ' assaggi</strong> e <strong>' + formatInt(wineFavTotal) + ' cuori</strong> superano i ' + formatInt(wineToTasteTotal) + ' da provare)')
-          : ('forte domanda esplorativa (<strong>' + formatInt(wineToTasteTotal) + ' vini salvati da provare</strong>)');
+        var choiceInsight = (wineFavTotal + wineTastedTotal >= wineToTasteTotal)
+          ? ('preferenze forti: <strong>' + formatInt(wineFavTotal) + ' Like</strong> e <strong>' + formatInt(wineTastedTotal) + ' Tasted</strong> superano i ' + formatInt(wineToTasteTotal) + ' To taste')
+          : ('forte lista To taste (<strong>' + formatInt(wineToTasteTotal) + ' vini salvati</strong>)');
 
         var s2Html = topW
-          ? ('Il vino leader \u00E8 <strong>' + escapeHtml(topW.name) + '</strong>' +
-            (topW.producer !== '-' ? ' (' + escapeHtml(topW.producer) + ')' : '') +
-            ' con <strong>' + formatInt(topW.score) + ' interazioni nette</strong>' +
+          ? ('Il vino più amato è <strong>' + escapeHtml(topW.name) + '</strong>' +
+            (topW.producer !== '-' ? ' (' + clickableProducerLink(topW.producer) + ')' : '') +
+            ' con <strong>' + formatInt(topW.fav) + ' Like</strong> e <strong>' + formatInt(topW.tasted) + ' Tasted</strong>' +
             (topD ? ', trainando <strong>' + escapeHtml(topD.name) + '</strong>' : '') + '. ' +
-            'Il comportamento mostra ' + choiceInsight + ', con il <strong>' + deskPct + '% ai Tavoli Walk-Around</strong> e il <strong>' + mcPct + '% nelle Masterclass</strong>.')
+            'Il comportamento mostra ' + choiceInsight + ', con il <strong>' + deskPct + '% ai Tavoli</strong> e il <strong>' + mcPct + '% nelle Masterclass</strong>.')
           : 'Non sono ancora presenti interazioni vino nel filtro attuale.';
 
         var s3Html = (topSeek
@@ -2977,13 +3088,90 @@
           }
         }
 
+        var prodMcWines = [];
+        AppState.masterclassesCatalog.forEach(function (mcr) {
+          if (cleanStr(mcr.wineryName).toLowerCase() !== prodObj.name.toLowerCase()) return;
+          var sl = cleanStr(mcr.slug).toLowerCase();
+          var mTitle = cleanStr(mcr.wineName) || cleanStr(mcr.slug) || 'Vino Masterclass';
+          var mFav = 0, mTasted = 0, mToTaste = 0, mNotes = 0, mPdfs = 0, mScore = 0;
+          rows.forEach(function (lr) {
+            var lt = cleanStr(lr.targetId).toLowerCase();
+            var la = cleanStr(lr.action).toLowerCase();
+            var ld = (typeof lr.delta === 'number' && Number.isFinite(lr.delta)) ? lr.delta : 1;
+            var matchSlug = sl && lt === sl;
+            var matchName = !sl && cleanStr(lr['Vino']).toLowerCase() === mTitle.toLowerCase();
+            if (matchSlug || matchName) {
+              if (la === 'wine_favourite') mFav += ld;
+              else if (la === 'wine_tasted') mTasted += ld;
+              else if (la === 'wine_totaste') mToTaste += ld;
+              else if (la === 'wine_note') mNotes += ld;
+              else if (la === 'pdf_open') mPdfs += ld;
+              if (la.indexOf('wine_') === 0 || la === 'pdf_open') mScore += ld;
+            }
+          });
+          prodMcWines.push({
+            name: mTitle,
+            mcTitle: mcr.title || 'Masterclass',
+            time: mcr.time || '',
+            room: mcr.room || '',
+            speaker: mcr.speaker || '',
+            servingOrder: parseInt(mcr.servingOrder, 10) || 999,
+            denom: cleanStr(mcr.denomination) || '-',
+            vintage: formatVintage(mcr.vintage),
+            color: cleanStr(mcr.color) || '-',
+            isBio: cleanStr(mcr.organic).toLowerCase() === 'true',
+            fav: mFav, tasted: mTasted, totaste: mToTaste, notes: mNotes, pdfs: mPdfs, score: mScore
+          });
+        });
+
+        Object.keys(wineMap).forEach(function (wk) {
+          var wItem = wineMap[wk];
+          if (wItem.mc > 0 && wItem.desk === 0 && !wItem.fromWinesSheet) {
+            delete wineMap[wk];
+          }
+        });
+
+        if (AppState.workbook) {
+          var sW = findSheetName(AppState.sheetNames, 'Wines');
+          if (sW && AppState.workbook.Sheets[sW]) {
+            XLSX.utils.sheet_to_json(AppState.workbook.Sheets[sW], { defval: '', raw: true }).forEach(function (wr) {
+              var wProdName = stripOuterQuotes(wr.producerName || wr.producer_name);
+              if (wProdName.toLowerCase() !== prodObj.name.toLowerCase()) return;
+              var wTitle = stripOuterQuotes(wr.name) || cleanStr(wr.slug) || 'Vino';
+              if (!wineMap[wTitle]) {
+                wineMap[wTitle] = {
+                  name: wTitle,
+                  denom: cleanStr(wr.denomination) || '-',
+                  vintage: formatVintage(wr.vintage),
+                  color: cleanStr(wr.color) || '-',
+                  isBio: cleanStr(wr.organic).toLowerCase() === 'true',
+                  fromWinesSheet: true,
+                  servingOrder: parseInt(cleanStr(wr.servingOrder || wr.serving_order).replace(/\.0$/, ''), 10) || 999,
+                  score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0, mc: 0, desk: 0
+                };
+              } else {
+                wineMap[wTitle].fromWinesSheet = true;
+                if (wineMap[wTitle].denom === '-' && cleanStr(wr.denomination)) wineMap[wTitle].denom = cleanStr(wr.denomination);
+                if (wineMap[wTitle].vintage === '-' && formatVintage(wr.vintage) !== '-') wineMap[wTitle].vintage = formatVintage(wr.vintage);
+                if (wineMap[wTitle].color === '-' && cleanStr(wr.color)) wineMap[wTitle].color = cleanStr(wr.color);
+                if (!wineMap[wTitle].isBio && cleanStr(wr.organic).toLowerCase() === 'true') wineMap[wTitle].isBio = true;
+              }
+            });
+          }
+        }
+
         var wineNetTotal = tasted + fav + totaste + notes + pdfs;
         var mcDeskSum = mcWine + deskWine;
         var mcShare = mcDeskSum > 0 ? Math.round((mcWine / mcDeskSum) * 100) : 0;
         var deskShare = mcDeskSum > 0 ? (100 - mcShare) : 0;
 
         var winesList = Object.keys(wineMap).map(function (k) { return wineMap[k]; })
-          .sort(function (a, b) { return b.score - a.score; });
+          .sort(function (a, b) {
+            if (b.fav !== a.fav) return b.fav - a.fav;
+            if (b.tasted !== a.tasted) return b.tasted - a.tasted;
+            if ((a.servingOrder || 999) !== (b.servingOrder || 999)) return (a.servingOrder || 999) - (b.servingOrder || 999);
+            return a.name.localeCompare(b.name);
+          });
 
         // Motore di Insight & Casistiche Specifiche per Singola Cantina
         var insights = [];
@@ -3073,33 +3261,69 @@
 
         var winesListHtml = '';
         if (!winesList.length) {
-          winesListHtml = '<div style="color:var(--text-muted);padding:12px;">Nessuna interazione su singoli vini registrata nel filtro corrente.</div>';
+          winesListHtml = '<div style="color:var(--text-muted);padding:12px;">Nessun vino registrato per questa cantina.</div>';
         } else {
-          var maxW = Math.max(1, winesList[0].score);
+          var maxW = Math.max(1, winesList[0].fav + winesList[0].tasted);
           winesList.forEach(function (w) {
-            var pct = Math.max(4, Math.min(100, Math.round((w.score / maxW) * 100)));
+            var hasZero = (w.tasted === 0 && w.fav === 0 && w.totaste === 0 && w.notes === 0 && w.pdfs === 0);
+            var pct = hasZero ? 0 : Math.max(4, Math.min(100, Math.round((Math.max(0, w.fav + w.tasted) / maxW) * 100)));
             var chSplit = [];
             if (w.desk > 0) chSplit.push('Tavoli: ' + formatInt(w.desk));
-            if (w.mc > 0) chSplit.push('Masterclass: ' + formatInt(w.mc));
             var sub = [w.denom, w.vintage, w.color].filter(function (x) { return x && x !== '-'; });
             if (chSplit.length) sub.push(chSplit.join(' | '));
+            var pillsPart = hasZero
+              ? '<span class="stat-pill">0 interazioni</span>'
+              : buildWinePillsHtml(w);
             winesListHtml +=
               '<div class="rank-row">' +
                 '<div class="rank-row-top">' +
-                  '<div class="rank-info">' +
-                    '<div class="rank-name">' + escapeHtml(w.name) +
-                      (w.isBio ? ' <span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">Bio</span>' : '') +
+                  '<div class="rank-left">' +
+                    renderColorDot(w.color) +
+                    '<div class="rank-info">' +
+                      '<div class="rank-name">' + escapeHtml(w.name) +
+                        (w.isBio ? ' <span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                      '</div>' +
+                      '<div class="rank-sub">' + escapeHtml(sub.join(' \u2022 ') || 'Vino cantina') + '</div>' +
                     '</div>' +
-                    '<div class="rank-sub">' + escapeHtml(sub.join(' \u2022 ') || 'Vino cantina') + '</div>' +
                   '</div>' +
-                  '<div class="rank-pills">' + buildWinePillsHtml(w) + '</div>' +
+                  '<div class="rank-pills">' + pillsPart + '</div>' +
                 '</div>' +
                 '<div class="progress-track"><div class="progress-fill-bordeaux" style="width:0%;" data-target-width="' + pct + '%"></div></div>' +
               '</div>';
           });
         }
 
-        container.innerHTML =
+var mcDedicatedCardHtml = '';
+        if (prodMcWines.length > 0) {
+          var mcCardsInner = prodMcWines.map(function (mw) {
+            var mHasZero = (mw.fav === 0 && mw.tasted === 0 && mw.totaste === 0 && mw.notes === 0 && mw.pdfs === 0);
+            var mMeta = [mw.mcTitle, mw.time, mw.room, mw.denom !== '-' ? mw.denom : '', mw.vintage !== '-' ? mw.vintage : ''].filter(Boolean).join(' \u2022 ');
+            return (
+              '<div class="mc-dedicated-card">' +
+                '<div class="item-top">' +
+                  '<div class="item-left">' +
+                    '<span class="stat-pill stat-pill-gold">#' + escapeHtml(String(mw.servingOrder)) + '</span>' +
+                    renderColorDot(mw.color) +
+                    '<div>' +
+                      '<div class="item-name"><span>' + escapeHtml(mw.name) + '</span>' +
+                        (mw.isBio ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                      '</div>' +
+                      '<div class="item-sub">' + escapeHtml(mMeta || 'Vino Masterclass') + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill">0 interazioni MC</span>' : buildWinePillsHtml(mw)) + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+          mcDedicatedCardHtml =
+            '<div class="bento-card">' +
+              '<div class="bento-card-header"><h3 class="bento-card-title">' + py_bf_icon_svg('tasted', 'bf-ico-md') + ' Vino Masterclass (Dedicato)</h3><span class="bento-card-tag tag-gold">Separato dai Tavoli</span></div>' +
+              '<div class="rank-list">' + mcCardsInner + '</div>' +
+            '</div>';
+        }
+
+container.innerHTML =
           '<div class="producer-selector-bar">' +
             '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:260px;">' +
               '<label for="producerDetailSelect" style="font-weight:700;font-size:12px;color:var(--primary-dark);white-space:nowrap;">Seleziona Cantina:</label>' +
@@ -3142,8 +3366,8 @@
                   insights.map(function (txt) { return '<div class="producer-insight-item">' + txt + '</div>'; }).join('') +
                 '</div>' +
               '</div>' +
-              '<div class="bento-card">' +
-                '<div class="bento-card-header"><h3 class="bento-card-title">Dettaglio per Singolo Vino</h3><span class="bento-card-tag">' + winesList.length + ' vini rilevati</span></div>' +
+              mcDedicatedCardHtml + '<div class="bento-card">' +
+                '<div class="bento-card-header"><h3 class="bento-card-title"><svg class="bf-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg> Tutti i Vini della Cantina (Tavoli)</h3><span class="bento-card-tag">' + winesList.length + ' vini in catalogo</span></div>' +
                 '<div class="rank-list">' + winesListHtml + '</div>' +
               '</div>' +
             '</div>' +
@@ -3373,6 +3597,16 @@
             }
           });
 
+          if (AppState.masterclassesCatalog.length > 0) {
+            views.splice(2, 0, {
+              id: 'ev_masterclass_card',
+              isMasterclassCard: true,
+              label: 'Scheda Masterclass',
+              title: 'Scheda Masterclass',
+              desc: 'Dettaglio sessioni, ordine di servizio e metriche dei vini in Masterclass.'
+            });
+          }
+
           return views;
         }
 
@@ -3430,6 +3664,195 @@
         ];
       }
 
+
+      function renderMasterclassCardView() {
+        var container = document.getElementById('producerDetailView');
+        document.getElementById('smartInsightsDashboard').classList.remove('visible');
+        document.getElementById('pivotWorkspaceCard').style.display = 'none';
+        container.classList.add('visible');
+        updateNarrativeBanner();
+
+        var items = AppState.masterclassesCatalog || [];
+        if (!items.length) {
+          container.innerHTML = '<div class="hero-briefing-card"><h2 class="hero-briefing-title">Scheda Masterclass</h2><p class="view-narrative-desc">Nessuna Masterclass trovata nel workbook.</p></div>';
+          return;
+        }
+
+        var titles = [];
+        var seenT = {};
+        items.forEach(function (it) {
+          var t = it.title || 'Masterclass';
+          if (!seenT[t]) { seenT[t] = true; titles.push(t); }
+        });
+
+        var selTitle = AppState.selectedMasterclassTitle || '__ALL__';
+        if (selTitle !== '__ALL__' && !seenT[selTitle]) selTitle = '__ALL__';
+
+        var optsHtml = '<option value="__ALL__"' + (selTitle === '__ALL__' ? ' selected' : '') + '>Tutte le Masterclass (' + titles.length + ')</option>' +
+          titles.map(function (t) {
+            return '<option value="' + escapeHtml(t) + '"' + (selTitle === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
+          }).join('');
+
+        var filteredMc = items.filter(function (it) {
+          return selTitle === '__ALL__' || (it.title || 'Masterclass') === selTitle;
+        }).slice().sort(function (a, b) {
+          var oa = parseInt(a.servingOrder, 10) || 999;
+          var ob = parseInt(b.servingOrder, 10) || 999;
+          return oa - ob;
+        });
+
+        var mStats = {};
+        var mcTotEvents = 0, mcTotFav = 0, mcTotTasted = 0, mcTotToTaste = 0, mcTotNotes = 0, mcTotPdf = 0;
+
+        AppState.filteredRows.forEach(function (r) {
+          var ext = cleanStr(r.extra).toLowerCase();
+          var act = cleanStr(r.action).toLowerCase();
+          var tid = cleanStr(r.targetId).toLowerCase();
+          var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
+          var matchedItem = items.find(function (it) { return cleanStr(it.slug).toLowerCase() === tid; });
+          var isMcRow = (ext === 'masterclass') || Boolean(matchedItem);
+          if (!isMcRow) return;
+          if (selTitle !== '__ALL__' && matchedItem && (matchedItem.title || 'Masterclass') !== selTitle) return;
+
+          var key = matchedItem ? (cleanStr(matchedItem.slug).toLowerCase() || (matchedItem.wineryName + '||' + matchedItem.wineName).toLowerCase()) : tid;
+          if (!mStats[key]) mStats[key] = { fav: 0, tasted: 0, totaste: 0, notes: 0, pdfs: 0, total: 0 };
+          if (act === 'wine_favourite') { mStats[key].fav += dNum; mcTotFav += dNum; }
+          else if (act === 'wine_tasted') { mStats[key].tasted += dNum; mcTotTasted += dNum; }
+          else if (act === 'wine_totaste') { mStats[key].totaste += dNum; mcTotToTaste += dNum; }
+          else if (act === 'wine_note') { mStats[key].notes += dNum; mcTotNotes += dNum; }
+          else if (act === 'pdf_open') { mStats[key].pdfs += dNum; mcTotPdf += dNum; }
+          mStats[key].total += dNum;
+          mcTotEvents += dNum;
+        });
+
+        var enrichedMc = filteredMc.map(function (it, idx) {
+          var key = cleanStr(it.slug).toLowerCase() || (it.wineryName + '||' + it.wineName).toLowerCase();
+          var st = mStats[key] || { fav: 0, tasted: 0, totaste: 0, notes: 0, pdfs: 0, total: 0 };
+          var rankPts = st.fav * 2 + st.tasted + st.totaste * 0.5 + st.notes + st.pdfs;
+          return {
+            raw: it,
+            idx: idx,
+            orderNum: parseInt(it.servingOrder, 10) || (idx + 1),
+            fav: st.fav,
+            tasted: st.tasted,
+            totaste: st.totaste,
+            notes: st.notes,
+            pdfs: st.pdfs,
+            total: st.total,
+            rankPts: rankPts
+          };
+        });
+
+        var sortedByPerf = enrichedMc.slice().sort(function (a, b) {
+          if (b.fav !== a.fav) return b.fav - a.fav;
+          if (b.tasted !== a.tasted) return b.tasted - a.tasted;
+          return b.rankPts - a.rankPts;
+        });
+        var bestWine = sortedByPerf[0];
+        var zeroWines = enrichedMc.filter(function (x) { return x.fav === 0 && x.tasted === 0 && x.totaste === 0 && x.notes === 0 && x.pdfs === 0; });
+
+        var sample = filteredMc[0] || {};
+        var metaLine = [
+          sample.time ? 'Orario: ' + sample.time : '',
+          sample.room ? 'Sala: ' + sample.room : '',
+          sample.speaker ? 'Relatore: ' + sample.speaker : '',
+          sample.target ? 'Target: ' + sample.target : ''
+        ].filter(Boolean).join(' \u2022 ');
+
+        var bestHtml = (bestWine && (bestWine.fav > 0 || bestWine.tasted > 0 || bestWine.total > 0))
+          ? ('<strong>Più apprezzato in Masterclass:</strong> ' + escapeHtml(bestWine.raw.wineName) +
+            ' (' + clickableProducerLink(bestWine.raw.wineryName) + ') con <strong>' + formatInt(bestWine.fav) + ' Like</strong> e <strong>' + formatInt(bestWine.tasted) + ' Tasted</strong>.')
+          : '<strong>Nessun vino con interazioni registrate</strong> nella selezione corrente.';
+
+        var lowHtml = zeroWines.length > 0
+          ? ('<strong>Zero riscontri registrati (' + zeroWines.length + ' su ' + enrichedMc.length + '):</strong> ' +
+            zeroWines.map(function (z) { return escapeHtml(z.raw.wineName) + ' (' + clickableProducerLink(z.raw.wineryName) + ')'; }).join(', ') + '.')
+          : '<strong>Tutti i vini della Masterclass</strong> hanno ricevuto almeno un riscontro registrato.';
+
+        var maxRankPts = sortedByPerf.length ? Math.max(1, sortedByPerf[0].rankPts) : 1;
+        var listHtml = enrichedMc.map(function (entry) {
+          var it = entry.raw;
+          var isTop = bestWine && entry.raw === bestWine.raw && entry.rankPts > 0;
+          var hasZero = (entry.fav === 0 && entry.tasted === 0 && entry.totaste === 0 && entry.notes === 0 && entry.pdfs === 0);
+          var barPct = hasZero ? 0 : Math.max(5, Math.min(100, Math.round((entry.rankPts / maxRankPts) * 100)));
+
+          var pills = [];
+          if (entry.fav > 0) pills.push('<span class="stat-pill stat-pill-primary">' + bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(entry.fav) + '</span>');
+          if (entry.tasted > 0) pills.push('<span class="stat-pill">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(entry.tasted) + '</span>');
+          if (entry.totaste > 0) pills.push('<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(entry.totaste) + '</span>');
+          if (entry.notes > 0) pills.push('<span class="stat-pill">' + formatInt(entry.notes) + ' Note</span>');
+          if (entry.pdfs > 0) pills.push('<span class="stat-pill stat-pill-gold">' + formatInt(entry.pdfs) + ' PDF</span>');
+          if (hasZero) pills.push('<span class="stat-pill">0 interazioni</span>');
+
+          var subParts = [it.denomination, formatVintage(it.vintage), it.color].filter(function (x) { return x && x !== '-'; });
+          if (selTitle === '__ALL__' && it.title) subParts.push(it.title);
+
+          return (
+            '<div class="mc-wine-card' + (isTop ? ' is-top' : '') + '">' +
+              '<div class="item-top">' +
+                '<div class="item-left">' +
+                  '<span class="medal-circle ' + (isTop ? 'medal-1' : 'medal-other') + '">#' + escapeHtml(String(entry.orderNum)) + '</span>' +
+                  renderColorDot(it.color) +
+                  '<div class="rank-info">' +
+                    '<div class="rank-name"><span>' + escapeHtml(it.wineName || it.slug) + '</span>' +
+                      (isTop ? '<span class="stat-pill stat-pill-gold" style="font-size:10px;padding:1px 6px;">Top MC</span>' : '') +
+                      (cleanStr(it.organic).toLowerCase() === 'true' ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                    '</div>' +
+                    '<div class="item-sub">' +
+                      clickableProducerLink(it.wineryName) +
+                      (subParts.length ? (' \u2022 ' + escapeHtml(subParts.join(' \u2022 '))) : '') +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="rank-pills">' + pills.join('') + '</div>' +
+              '</div>' +
+              '<div class="progress-track"><div class="progress-fill-bordeaux" style="width:0%;" data-target-width="' + barPct + '%"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        container.innerHTML =
+          '<div class="producer-selector-bar">' +
+            '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:260px;">' +
+              '<label for="mcFilterSelect" style="font-weight:700;font-size:12px;color:var(--primary-dark);white-space:nowrap;">Sessione Masterclass:</label>' +
+              '<select id="mcFilterSelect" class="select-control" style="flex:1;max-width:420px;font-weight:600;">' + optsHtml + '</select>' +
+            '</div>' +
+            '<span style="font-size:12px;color:var(--text-muted);">' + escapeHtml(metaLine || 'Programma Masterclass') + '</span>' +
+          '</div>' +
+
+          '<div class="mc-summary-banner">' +
+            '<div class="mc-winner-box">' + bestHtml + '</div>' +
+            '<div class="mc-laggard-box">' + lowHtml + '</div>' +
+          '</div>' +
+
+          '<div class="producer-mini-kpis" style="grid-template-columns:repeat(6,minmax(115px,1fr));">' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Vini in Lista</div><div class="mini-kpi-val">' + formatInt(filteredMc.length) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like MC</div><div class="mini-kpi-val">' + formatInt(mcTotFav) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted MC</div><div class="mini-kpi-val">' + formatInt(mcTotTasted) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste MC</div><div class="mini-kpi-val">' + formatInt(mcTotToTaste) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Note / PDF</div><div class="mini-kpi-val">' + formatInt(mcTotNotes) + ' / ' + formatInt(mcTotPdf) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Totale Netto MC</div><div class="mini-kpi-val">' + formatInt(mcTotEvents) + '</div></div>' +
+          '</div>' +
+
+          '<div class="bento-card">' +
+            '<div class="bento-card-header"><h3 class="bento-card-title">Vini in Degustazione (Ordine di Servizio)</h3><span class="bento-card-tag">' + filteredMc.length + ' vini</span></div>' +
+            '<div class="rank-list">' + listHtml + '</div>' +
+          '</div>';
+
+        document.getElementById('mcFilterSelect').addEventListener('change', function (e) {
+          AppState.selectedMasterclassTitle = e.target.value;
+          renderMasterclassCardView();
+        });
+
+        container.querySelectorAll('[data-open-producer]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            openProducerCardByName(el.getAttribute('data-open-producer'));
+          });
+        });
+
+        animateSmartBars(container);
+      }
+
       function activateSmartView(viewObj) {
         AppState.activeSmartViewId = viewObj.id;
         renderSmartViewsBar();
@@ -3438,6 +3861,8 @@
           renderSmartInsightsDashboard();
         } else if (viewObj.isProducerDetail) {
           renderProducerDetailView();
+        } else if (viewObj.isMasterclassCard) {
+          renderMasterclassCardView();
         } else {
           document.getElementById('smartInsightsDashboard').classList.remove('visible');
           document.getElementById('producerDetailView').classList.remove('visible');
@@ -3452,27 +3877,55 @@
         var views = getSmartViewsList();
         pillsWrap.innerHTML = '';
 
-        var lbl = document.createElement('span');
-        lbl.className = 'smart-views-label';
-        lbl.textContent = 'Viste Rapide:';
-        pillsWrap.appendChild(lbl);
+        var splitWrap = document.createElement('div');
+        splitWrap.className = 'views-split-wrap';
+
+        var leftStack = document.createElement('div');
+        leftStack.className = 'views-left-stack';
+
+        var grpSheets = document.createElement('div');
+        grpSheets.className = 'views-group-row sheets-row';
+        var lblSheets = document.createElement('span');
+        lblSheets.className = 'smart-views-label';
+        lblSheets.textContent = 'Sintesi & Schede:';
+        grpSheets.appendChild(lblSheets);
+
+        var grpAna = document.createElement('div');
+        grpAna.className = 'views-group-row tableau-row';
+        var lblAna = document.createElement('span');
+        lblAna.className = 'smart-views-label';
+        lblAna.style.color = 'var(--primary-dark)';
+        lblAna.textContent = 'Sezione Tableau (Analisi & Grafici):';
+        grpAna.appendChild(lblAna);
 
         var sparkleMini = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9L12 3z"></path></svg>';
-        var mailMini = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>';
+        var mailMini = bfIconSvg('mail', 'bf-ico');
+        var mcMini = bfIconSvg('tasted', 'bf-ico');
 
         views.forEach(function (v) {
+          var isSheetOrSmart = Boolean(v.isSmartDashboard || v.isProducerDetail || v.isMasterclassCard);
           var btn = document.createElement('button');
           btn.type = 'button';
-          var extraCls = (v.isSmartDashboard || v.isProducerDetail) ? ' smart-sparkle-btn' : '';
+          var extraCls = isSheetOrSmart ? ' smart-sparkle-btn' : '';
           btn.className = 'smart-view-btn' + extraCls + (AppState.activeSmartViewId === v.id ? ' active' : '');
-          var iconPrefix = v.isSmartDashboard ? (sparkleMini + ' ') : (v.isProducerDetail ? (mailMini + ' ') : '');
+          var iconPrefix = v.isSmartDashboard
+            ? (sparkleMini + ' ')
+            : (v.isProducerDetail ? (mailMini + ' ') : (v.isMasterclassCard ? (mcMini + ' ') : ''));
           btn.innerHTML = iconPrefix + escapeHtml(v.label);
           btn.addEventListener('click', function () {
             activateSmartView(v);
             showToast('Vista "' + v.label + '" attivata.', 'info', 1800);
           });
-          pillsWrap.appendChild(btn);
+          if (isSheetOrSmart) grpSheets.appendChild(btn);
+          else grpAna.appendChild(btn);
         });
+
+        leftStack.appendChild(grpSheets);
+        if (grpAna.childNodes.length > 1) {
+          leftStack.appendChild(grpAna);
+        }
+        splitWrap.appendChild(leftStack);
+        pillsWrap.appendChild(splitWrap);
       }
 
       /* ======================================================================
