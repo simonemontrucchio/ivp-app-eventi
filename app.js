@@ -20,7 +20,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.6';
+const APP_VERSION = 'v6.4.7';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -1499,6 +1499,9 @@ function hideTopStatusBanner() {
         banner.classList.remove('is-updated');
     }
     document.body.classList.remove('has-offline-banner');
+    if (window.scrollY > 0 && window.scrollY < 90) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
 }
 
 function showTopStatusBanner({ mode, savedAt = null }) {
@@ -1537,6 +1540,10 @@ function showTopStatusBanner({ mode, savedAt = null }) {
 
     banner.classList.remove('is-hidden');
     document.body.classList.add('has-offline-banner');
+
+    if ((mode === 'up_to_date' || mode === 'updated') && window.scrollY > 0 && window.scrollY < 90) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
 
     if (closeBtn && !closeBtn.dataset.bound) {
         closeBtn.dataset.bound = '1';
