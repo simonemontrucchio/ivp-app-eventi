@@ -2812,3 +2812,15 @@ body.has-offline-banner {
     color: #5C4B4E;
     text-align: center;
 }
+
+/* === v6.4.5 Banner Updated State & Update Modal CTA Disabled === */
+.offline-top-banner.is-updated {
+    background: #234D36;
+    color: #FDF8F5;
+    border-bottom: 1px solid rgba(184, 142, 74, 0.55);
+}
+
+.install-modal-cta:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}

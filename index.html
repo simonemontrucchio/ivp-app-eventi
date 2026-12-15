@@ -265,7 +265,7 @@
         <div class="dialog-sheet">
             <div class="sheet-header">
                 <div class="sheet-title-wrap">
-                    <img id="mp-logo" class="modal-logo" src="assets/icon-192.png" alt="Producer logo" loading="lazy">
+                    <img id="mp-logo" class="modal-logo" src="assets/icon-256.png" alt="Producer logo" loading="lazy">
                     <span id="mp-logo-fallback" class="modal-logo logo-monogram is-hidden" aria-hidden="true"></span>
                     <h2 id="mp-name" class="sheet-title">Producer Name</h2>
                 </div>
@@ -455,6 +455,17 @@
             <div id="install-ios-steps" class="install-ios-steps is-hidden">
                 Tap <strong>Share</strong> in the Safari toolbar, then choose <strong>Add to Home Screen</strong>.
             </div>
+        </div>
+    </div>
+
+    <div id="app-update-modal" class="install-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="app-update-title">
+        <div class="install-modal-backdrop" id="app-update-backdrop"></div>
+        <div class="install-modal-card">
+            <button type="button" id="app-update-close" class="install-modal-close" aria-label="Close update notice">✕</button>
+            <img src="assets/icon-256.png" alt="Barolo &amp; Friends" class="install-modal-icon" width="68" height="68">
+            <h3 id="app-update-title" class="install-modal-title">New App Version Available</h3>
+            <p id="app-update-subtitle" class="install-modal-subtitle">A new version of Barolo &amp; Friends is ready with the latest improvements.</p>
+            <button type="button" id="app-update-cta" class="install-modal-cta">Update Now</button>
         </div>
     </div>
 

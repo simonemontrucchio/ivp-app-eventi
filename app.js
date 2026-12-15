@@ -20,7 +20,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.4';
+const APP_VERSION = 'v6.4.5';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -1266,12 +1266,60 @@ function hydrateEventHeader(eventInfo) {
     }
 }
 
+function showAppUpdateModal(waitingWorker) {
+    const modal = document.getElementById('app-update-modal');
+    const backdrop = document.getElementById('app-update-backdrop');
+    const closeBtn = document.getElementById('app-update-close');
+    const ctaBtn = document.getElementById('app-update-cta');
+    if (!modal || !ctaBtn || !waitingWorker) return;
+
+    const hideModal = () => {
+        modal.classList.add('is-hidden');
+    };
+
+    ctaBtn.disabled = false;
+    ctaBtn.textContent = 'Update Now';
+    modal.classList.remove('is-hidden');
+
+    ctaBtn.onclick = () => {
+        ctaBtn.disabled = true;
+        ctaBtn.textContent = 'Updating...';
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    };
+
+    if (closeBtn) closeBtn.onclick = hideModal;
+    if (backdrop) backdrop.onclick = hideModal;
+}
+
 function setupPwa() {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+        });
+
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch((err) => {
-                console.warn('SW registration failed:', err);
-            });
+            navigator.serviceWorker.register('./sw.js')
+                .then((registration) => {
+                    if (registration.waiting) {
+                        showAppUpdateModal(registration.waiting);
+                    }
+
+                    registration.addEventListener('updatefound', () => {
+                        const newWorker = registration.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                showAppUpdateModal(newWorker);
+                            }
+                        });
+                    });
+                })
+                .catch((err) => {
+                    console.warn('SW registration failed:', err);
+                });
         });
     }
 
@@ -1441,7 +1489,50 @@ function showOfflineBanner(savedAt = null) {
     }
 }
 
-function applyCatalogData(data, { isOffline = false, savedAt = null } = {}) {
+let appOpenTracked = false;
+
+function hideTopStatusBanner() {
+    const banner = document.getElementById('offline-top-banner');
+    if (banner) {
+        banner.classList.add('is-hidden');
+        banner.classList.remove('is-updated');
+    }
+    document.body.classList.remove('has-offline-banner');
+}
+
+function showTopStatusBanner({ mode, savedAt = null }) {
+    const banner = document.getElementById('offline-top-banner');
+    const textEl = document.getElementById('offline-banner-text');
+    const closeBtn = document.getElementById('offline-banner-close');
+    if (!banner || !textEl) return;
+
+    const savedLabel = savedAt ? formatNotebookTimestamp(savedAt) : '';
+
+    if (mode === 'updated') {
+        textEl.textContent = 'Catalogue updated with the latest data from the sheet.';
+        banner.classList.add('is-updated');
+    } else if (mode === 'syncing') {
+        textEl.textContent = savedLabel
+            ? `Showing saved data (${savedLabel}) • Checking for updates...`
+            : 'Showing saved data • Checking for updates...';
+        banner.classList.remove('is-updated');
+    } else {
+        textEl.textContent = savedLabel
+            ? `Offline mode: showing saved event data (${savedLabel}).`
+            : 'Offline mode: showing saved event data.';
+        banner.classList.remove('is-updated');
+    }
+
+    banner.classList.remove('is-hidden');
+    document.body.classList.add('has-offline-banner');
+
+    if (closeBtn && !closeBtn.dataset.bound) {
+        closeBtn.dataset.bound = '1';
+        closeBtn.addEventListener('click', hideTopStatusBanner);
+    }
+}
+
+function applyCatalogData(data, { bannerMode = 'none', savedAt = null } = {}) {
     state.data = data;
     hydrateEventHeader(data.event);
     state.indexedWineries = buildIndex(data);
@@ -1456,16 +1547,17 @@ function applyCatalogData(data, { isOffline = false, savedAt = null } = {}) {
         eventId: data?.event?.id || '',
         eventInfo: data?.event || {}
     });
-    trackEvent('app_open', data?.event?.id || 'event', 1, isStandalone ? 'pwa' : 'browser');
+    if (!appOpenTracked) {
+        trackEvent('app_open', data?.event?.id || 'event', 1, isStandalone ? 'pwa' : 'browser');
+        appOpenTracked = true;
+    }
 
-    if (isOffline) {
-        showOfflineBanner(savedAt);
+    if (bannerMode === 'none') {
+        hideTopStatusBanner();
     } else {
-        document.getElementById('offline-top-banner')?.classList.add('is-hidden');
-        document.body.classList.remove('has-offline-banner');
+        showTopStatusBanner({ mode: bannerMode, savedAt });
     }
 }
-
 
 async function init() {
     if (!listenersInitialized) {
@@ -1479,6 +1571,14 @@ async function init() {
         updateNotebookBadges();
         renderNotebookFilters();
         listenersInitialized = true;
+    }
+
+    const initialCached = loadEventDataCache('');
+    if (initialCached) {
+        applyCatalogData(initialCached.data, {
+            bannerMode: 'syncing',
+            savedAt: initialCached.savedAt
+        });
     }
 
     let sheetId = '';
@@ -1516,13 +1616,27 @@ async function init() {
             throw new Error('Invalid event payload');
         }
 
+        const hasChanged = !initialCached || JSON.stringify(data) !== JSON.stringify(initialCached.data);
         saveEventDataCache(sheetId, data);
-        applyCatalogData(data, { isOffline: false });
+
+        if (hasChanged) {
+            applyCatalogData(data, { bannerMode: initialCached ? 'updated' : 'none' });
+        } else {
+            hideTopStatusBanner();
+        }
     } catch (err) {
         console.warn('Online fetch failed, checking offline cache:', err);
-        const cached = loadEventDataCache(sheetId);
-        if (cached) {
-            applyCatalogData(cached.data, { isOffline: true, savedAt: cached.savedAt });
+        if (initialCached) {
+            showTopStatusBanner({ mode: 'offline', savedAt: initialCached.savedAt });
+            return;
+        }
+
+        const fallbackCached = loadEventDataCache(sheetId);
+        if (fallbackCached) {
+            applyCatalogData(fallbackCached.data, {
+                bannerMode: 'offline',
+                savedAt: fallbackCached.savedAt
+            });
             return;
         }
 
@@ -1554,5 +1668,4 @@ async function init() {
         showToast('Unable to load event data. Check your connection.');
     }
 }
-
 init();
