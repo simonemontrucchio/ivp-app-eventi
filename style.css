@@ -2863,3 +2863,41 @@ body {
 body.has-offline-banner {
     padding-top: calc(65px + env(safe-area-inset-top, 0px));
 }
+
+/* === v6.4.8 Fixed z-9999 Top Status Banner (Zero Layout Shift) === */
+.offline-top-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+    background: #6B1D2F;
+    color: #FDF8F5;
+    border-bottom: 1px solid rgba(184, 142, 74, 0.55);
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
+    box-shadow: 0 4px 16px rgba(28, 14, 18, 0.26);
+    transition: background-color 0.28s ease, border-color 0.28s ease;
+}
+
+.offline-top-banner.is-updated {
+    background: #234D36;
+    color: #FDF8F5;
+    border-bottom-color: rgba(184, 142, 74, 0.65);
+}
+
+body.has-offline-banner {
+    padding-top: 0 !important;
+}
+
+.offline-top-banner-inner {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#offline-banner-text {
+    color: #FDF8F5;
+}
