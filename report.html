@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio v6.3 — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.4 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -703,12 +703,83 @@
       font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;
     }
 
+
+    /* ================= STILE v6.4: DATA VIZ, SEGMENTED BARS, ZERO DE-EMPHASIS ================= */
+    .mini-kpi-val.is-zero {
+      color: var(--text-muted);
+      font-weight: 500;
+      opacity: 0.6;
+    }
+    .stat-pill-zero {
+      opacity: 0.45;
+      background: transparent;
+      border-style: dashed;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .stat-pill-dual {
+      background: #fdf6ec;
+      border-color: #e6cfa8;
+      color: #7c5821;
+      font-size: 10px;
+      padding: 1px 7px;
+    }
+    .stat-pill-benchmark {
+      background: linear-gradient(135deg, #fdf2f4 0%, #f7f2e8 100%);
+      border-color: var(--gold-border);
+      color: var(--primary-dark);
+    }
+    .segmented-track {
+      width: 100%;
+      height: 7px;
+      background: #ECE5D9;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .seg-bar-like {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-dark), var(--primary));
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .seg-bar-tasted {
+      height: 100%;
+      background: linear-gradient(90deg, #8b6c3a, #c09e65);
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .seg-bar-other {
+      height: 100%;
+      background: linear-gradient(90deg, #2d6a4f, #52b788);
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-legend-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      flex-wrap: wrap;
+    }
+    .bar-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .bar-legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
     /* ================= STAMPA / PDF A4 PERFETTA (@media print) ================= */
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+        color-adjust: exact !important;
       }
       html, body { background: #FFFFFF !important; font-size: 11.5px !important; }
       body::before,
@@ -778,7 +849,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.3</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.4</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -1093,7 +1164,7 @@
     (function () {
       'use strict';
 
-      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v63';
+      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v64';
       var JOINED_SHEET_KEY = '__JOINED_MASTER__';
       var SMART_INSIGHTS_ID = 'smart_insights';
       var PRODUCER_DETAIL_ID = 'producer_detail';
@@ -1101,7 +1172,7 @@
       var TECH_HIDDEN_COLS = [
         'timestamp', 'deviceId', 'sessionId', 'eventId', 'targetId',
         'action', 'extra', 'delta', 'Logo Cantina', 'Email Cantina',
-        'Referente', 'Ruolo Referente'
+        'Referente', 'Ruolo Referente', '_wineChannel'
       ];
 
       var ACTION_LABELS = {
@@ -1148,6 +1219,8 @@
         producersMapByName: {},
         selectedProducerName: '',
         masterclassesCatalog: [],
+        winesSlugsMap: {},
+        mcSlugsMap: {},
         selectedMasterclassTitle: '__ALL__',
         floorPlanUrl: '',
         territoryMapPdfUrl: '',
@@ -1611,23 +1684,29 @@
         AppState.producersMapByName = producersByName;
 
         var winesBySlug = {};
+        var winesBySlugLower = {};
         if (sWine && wb.Sheets[sWine]) {
           XLSX.utils.sheet_to_json(wb.Sheets[sWine], { defval: '', raw: true }).forEach(function (r) {
             var slug = cleanStr(r.slug);
             if (!slug) return;
-            winesBySlug[slug] = {
+            var wObj = {
               producerName: stripOuterQuotes(r.producerName || r.producer_name),
               name: stripOuterQuotes(r.name),
               vintage: r.vintage,
               color: cleanStr(r.color),
               style: cleanStr(r.style),
               denomination: cleanStr(r.denomination),
-              organic: r.organic
+              organic: r.organic,
+              slug: slug
             };
+            winesBySlug[slug] = wObj;
+            winesBySlugLower[slug.toLowerCase()] = wObj;
           });
         }
+        AppState.winesSlugsMap = winesBySlugLower;
 
         var mcBySlug = {};
+        var mcBySlugLower = {};
         var mcCatalog = [];
         if (sMc && wb.Sheets[sMc]) {
           XLSX.utils.sheet_to_json(wb.Sheets[sMc], { defval: '', raw: true }).forEach(function (r, idx) {
@@ -1648,29 +1727,71 @@
               organic: r.organic,
               slug: slug
             };
-            if (slug) mcBySlug[slug] = mcObj;
+            if (slug) {
+              mcBySlug[slug] = mcObj;
+              mcBySlugLower[slug.toLowerCase()] = mcObj;
+            }
             if (mcObj.wineName || mcObj.slug) mcCatalog.push(mcObj);
           });
         }
+        AppState.mcSlugsMap = mcBySlugLower;
         AppState.masterclassesCatalog = mcCatalog;
 
         var logRows = sLog && wb.Sheets[sLog]
           ? XLSX.utils.sheet_to_json(wb.Sheets[sLog], { defval: '', raw: true })
           : [];
 
+        // Mappa contesto sessione/device per attribuire azioni neutre (es. pdf_open / notebook) sui rari vini presenti sia al tavolo sia in masterclass
+        var sessionSlugHint = {};
+        var deviceSlugHint = {};
+        logRows.forEach(function (lr) {
+          var tLow = cleanStr(lr.targetId).toLowerCase();
+          var eLow = cleanStr(lr.extra).toLowerCase();
+          if (!tLow) return;
+          var ch = (eLow === 'masterclass') ? 'masterclass' : ((eLow === 'desk' || eLow === 'producers' || eLow === 'home_list') ? 'table' : '');
+          if (!ch) return;
+          var sId = cleanStr(lr.sessionId);
+          var dId = cleanStr(lr.deviceId);
+          if (sId) sessionSlugHint[sId + '||' + tLow] = ch;
+          if (dId && !deviceSlugHint[dId + '||' + tLow]) deviceSlugHint[dId + '||' + tLow] = ch;
+        });
+
         return logRows.map(function (row) {
           var targetId = cleanStr(row.targetId);
+          var tLow = targetId.toLowerCase();
           var action = cleanStr(row.action);
           var extra = cleanStr(row.extra);
+          var eLow = extra.toLowerCase();
 
           var pMatch = targetId ? producersBySlug[targetId] : null;
-          var wMatch = targetId ? winesBySlug[targetId] : null;
-          var mcMatch = targetId ? mcBySlug[targetId] : null;
+          var wMatch = targetId ? (winesBySlug[targetId] || winesBySlugLower[tLow]) : null;
+          var mcMatch = targetId ? (mcBySlug[targetId] || mcBySlugLower[tLow]) : null;
+
+          var domainVal = computeDomainFromAction(action, targetId, winesBySlug, mcBySlug);
+          var wineChannel = '';
+          if (domainVal === 'Vini') {
+            if (eLow === 'masterclass') {
+              wineChannel = 'masterclass';
+            } else if (eLow === 'desk' || eLow === 'producers' || eLow === 'home_list') {
+              wineChannel = 'table';
+            } else if (mcMatch && !wMatch) {
+              wineChannel = 'masterclass';
+            } else if (wMatch && !mcMatch) {
+              wineChannel = 'table';
+            } else if (wMatch && mcMatch) {
+              var sKey = cleanStr(row.sessionId) + '||' + tLow;
+              var dKey = cleanStr(row.deviceId) + '||' + tLow;
+              wineChannel = sessionSlugHint[sKey] || deviceSlugHint[dKey] || 'table';
+            } else {
+              wineChannel = 'table';
+            }
+          }
 
           var out = {};
-          out['Dominio'] = computeDomainFromAction(action, targetId, winesBySlug, mcBySlug);
+          out['Dominio'] = domainVal;
           out['Attivit\u00E0'] = humanizeAction(action);
           out['Origine / Punto Evento'] = humanizeExtra(extra);
+          out['_wineChannel'] = wineChannel;
 
           if (pMatch) {
             out['Produttore'] = pMatch.name || '-';
@@ -1706,7 +1827,7 @@
             out['Colore Vino'] = color;
             out['Stile Vino'] = style;
             out['Bio Vino'] = cleanStr(orgRaw).toLowerCase() === 'true' ? 'Bio' : 'No';
-            out['Masterclass'] = (mcMatch && mcMatch.title) ? mcMatch.title : '-';
+            out['Masterclass'] = (wineChannel === 'masterclass' && mcMatch && mcMatch.title) ? mcMatch.title : '-';
 
             var p2 = prodName !== '-' ? producersByName[prodName.toLowerCase()] : null;
             out['Tavolo'] = p2 ? p2.table : '-';
@@ -2408,7 +2529,89 @@
         if (kind === 'map') {
           return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>';
         }
+        if (kind === 'pin') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+        }
+        if (kind === 'handshake') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17a2 2 0 0 1-2 2H7l-4-4 3-3"/><path d="M14 7l3-3 4 4-3 3"/><path d="M8 12l4-4 5 5-4 4z"/></svg>';
+        }
+        if (kind === 'globe') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+        }
+        if (kind === 'user') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        }
+        if (kind === 'eye') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+        }
+        if (kind === 'note') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+        }
+        if (kind === 'pdf') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+        }
+        if (kind === 'split') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
+        }
+        if (kind === 'trophy') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+        }
         return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
+      }
+
+      function getRowWineChannel(r) {
+        if (r && (r._wineChannel === 'masterclass' || r._wineChannel === 'table')) {
+          return r._wineChannel;
+        }
+        var ext = cleanStr(r && r.extra).toLowerCase();
+        if (ext === 'masterclass') return 'masterclass';
+        if (ext === 'desk' || ext === 'producers' || ext === 'home_list') return 'table';
+        var tid = cleanStr(r && r.targetId).toLowerCase();
+        var inMc = Boolean(tid && AppState.mcSlugsMap && AppState.mcSlugsMap[tid]);
+        var inW = Boolean(tid && AppState.winesSlugsMap && AppState.winesSlugsMap[tid]);
+        if (inMc && !inW) return 'masterclass';
+        return 'table';
+      }
+
+      function getWinePositiveTotal(w) {
+        return Math.max(0, w.fav || 0) + Math.max(0, w.tasted || 0) + Math.max(0, w.totaste || 0) + Math.max(0, w.notes || 0) + Math.max(0, w.pdfs || 0);
+      }
+
+      function buildSegmentedBarHtml(w, maxTotal) {
+        var pFav = Math.max(0, w.fav || 0);
+        var pTasted = Math.max(0, w.tasted || 0);
+        var pOther = Math.max(0, w.totaste || 0) + Math.max(0, w.notes || 0) + Math.max(0, w.pdfs || 0);
+        var tot = pFav + pTasted + pOther;
+        var denom = Math.max(1, maxTotal || 1);
+        if (tot <= 0) {
+          return '<div class="segmented-track"></div>';
+        }
+        var wFav = Math.round((pFav / denom) * 1000) / 10;
+        var wTas = Math.round((pTasted / denom) * 1000) / 10;
+        var wOth = Math.round((pOther / denom) * 1000) / 10;
+        return '<div class="segmented-track">' +
+          (pFav > 0 ? '<div class="seg-bar-like" style="width:0%;" data-target-width="' + Math.max(2, wFav) + '%" title="Like: ' + formatInt(pFav) + '"></div>' : '') +
+          (pTasted > 0 ? '<div class="seg-bar-tasted" style="width:0%;" data-target-width="' + Math.max(2, wTas) + '%" title="Tasted: ' + formatInt(pTasted) + '"></div>' : '') +
+          (pOther > 0 ? '<div class="seg-bar-other" style="width:0%;" data-target-width="' + Math.max(2, wOth) + '%" title="To taste / Note / PDF: ' + formatInt(pOther) + '"></div>' : '') +
+        '</div>';
+      }
+
+      function renderBarLegendHtml() {
+        return '<span class="bar-legend-inline">' +
+          '<span class="bar-legend-item"><span class="bar-legend-swatch" style="background:var(--primary);"></span>Like</span>' +
+          '<span class="bar-legend-item"><span class="bar-legend-swatch" style="background:var(--gold);"></span>Tasted</span>' +
+          '<span class="bar-legend-item"><span class="bar-legend-swatch" style="background:var(--success);"></span>To taste / Note / PDF</span>' +
+        '</span>';
+      }
+
+      function cleanWineSubtitleParts(denom, vintage, wineName) {
+        var parts = [];
+        var d = cleanStr(denom);
+        var v = cleanStr(vintage);
+        var wn = cleanStr(wineName);
+        if (d && d !== '-') parts.push(d);
+        if (v && v !== '-' && wn.indexOf(v) === -1) parts.push(v);
+        return parts;
       }
 
       function renderColorDot(colorVal) {
@@ -2438,10 +2641,10 @@
           pills.push('<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(w.totaste) + '</span>');
         }
         if (w.notes > 0) {
-          pills.push('<span class="stat-pill" title="Note scritte dagli utenti">' + (w.notes === 1 ? '1 Nota utente' : formatInt(w.notes) + ' Note utenti') + '</span>');
+          pills.push('<span class="stat-pill" title="Note scritte dagli utenti">' + bfIconSvg('note', 'bf-ico-sm') + ' ' + (w.notes === 1 ? '1 Nota' : formatInt(w.notes) + ' Note') + '</span>');
         }
         if (w.pdfs > 0) {
-          pills.push('<span class="stat-pill stat-pill-gold" title="Schede tecniche PDF scaricate/aperte">' + (w.pdfs === 1 ? '1 Scheda PDF' : formatInt(w.pdfs) + ' Schede PDF') + '</span>');
+          pills.push('<span class="stat-pill stat-pill-gold" title="Schede tecniche PDF scaricate/aperte">' + bfIconSvg('pdf', 'bf-ico-sm') + ' ' + (w.pdfs === 1 ? '1 PDF' : formatInt(w.pdfs) + ' PDF') + '</span>');
         }
         if (!pills.length) {
           pills.push('<span class="stat-pill stat-pill-primary">' + formatInt(w.score) + ' Netti</span>');
@@ -2530,8 +2733,9 @@
           }
 
           if (dom === 'Vini') {
-            if (ext === 'masterclass') wineMasterclass += Math.max(0, dNum);
-            else if (ext === 'desk') wineDesk += Math.max(0, dNum);
+            var evCh = getRowWineChannel(r);
+            if (evCh === 'masterclass') wineMasterclass += Math.max(0, dNum);
+            else wineDesk += Math.max(0, dNum);
 
             if (act === 'wine_tasted') wineTastedTotal += Math.max(0, dNum);
             else if (act === 'wine_favourite') wineFavTotal += Math.max(0, dNum);
@@ -2552,10 +2756,12 @@
                 name: wName, producer: wProd, denom: wDenom, vintage: wVint,
                 color: wColor, isBio: wBio === 'Bio',
                 isSeeking: cleanStr(r['Stato Mercato']).toLowerCase() === 'seeking',
-                score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0
+                score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0, mcPos: 0, deskPos: 0
               };
             }
             wineMap[wKey].score += dNum;
+            if (evCh === 'masterclass') wineMap[wKey].mcPos += Math.max(0, dNum);
+            else wineMap[wKey].deskPos += Math.max(0, dNum);
             if (act === 'wine_tasted') wineMap[wKey].tasted += dNum;
             else if (act === 'wine_favourite') wineMap[wKey].fav += dNum;
             else if (act === 'wine_totaste') wineMap[wKey].totaste += dNum;
@@ -2757,20 +2963,28 @@
           '</div>';
 
         // Card A: Podio Vini Top 5
-        var maxWineScore = topWines.length ? Math.max(1, topWines[0].score) : 1;
+        var maxPodioPos = 1;
+        topWines.forEach(function (w) { var tp = getWinePositiveTotal(w); if (tp > maxPodioPos) maxPodioPos = tp; });
         var cardAHtml = '<div class="bento-card">' +
-          '<div class="bento-card-header"><h3 class="bento-card-title">Podio Vini pi&ugrave; Amati (Top 5)</h3><span class="bento-card-tag">Saldo Netto</span></div>' +
+          '<div class="bento-card-header"><h3 class="bento-card-title">Podio Vini pi&ugrave; Amati (Top 5)</h3>' + renderBarLegendHtml() + '</div>' +
           '<div class="rank-list">';
         if (!topWines.length) {
           cardAHtml += '<div style="color:var(--text-muted);padding:12px;">Nessuna interazione vino disponibile.</div>';
         } else {
           topWines.forEach(function (w, idx) {
             var medalCls = idx === 0 ? 'medal-1' : (idx === 1 ? 'medal-2' : (idx === 2 ? 'medal-3' : 'medal-other'));
-            var pct = Math.max(4, Math.min(100, Math.round((w.score / maxWineScore) * 100)));
             var prodClickable = w.producer !== '-'
               ? '<span class="clickable-producer" data-open-producer="' + escapeHtml(w.producer) + '">' + escapeHtml(w.producer) + '</span>'
               : '';
-            var extraSub = [w.denom, w.vintage].filter(function (x) { return x && x !== '-'; }).join(' \u2022 ');
+            var cleanSubArr = cleanWineSubtitleParts(w.denom, w.vintage, w.name);
+            if (w.deskPos > 0 && w.mcPos > 0) {
+              cleanSubArr.push('Tavolo: ' + formatInt(w.deskPos) + ' | MC: ' + formatInt(w.mcPos));
+            } else if (w.mcPos > 0 && w.deskPos === 0) {
+              cleanSubArr.push('Masterclass');
+            } else if (w.deskPos > 0) {
+              cleanSubArr.push('Tavoli');
+            }
+            var extraSub = cleanSubArr.join(' \u2022 ');
             var subHtml = (prodClickable ? prodClickable + (extraSub ? ' \u2022 ' : '') : '') + escapeHtml(extraSub || (prodClickable ? '' : 'Vino evento'));
 
             cardAHtml +=
@@ -2778,18 +2992,18 @@
                 '<div class="rank-row-top">' +
                   '<div class="rank-left">' +
                     '<span class="medal-circle ' + medalCls + '">' + (idx + 1) + '</span>' +
+                    renderColorDot(w.color) +
                     '<div class="rank-info">' +
                       '<div class="rank-name" title="' + escapeHtml(w.name) + '"><span>' + escapeHtml(w.name) + '</span>' +
-                        (w.color !== '-' ? '<span class="stat-pill" style="font-size:10px;padding:1px 6px;">' + escapeHtml(w.color) + '</span>' : '') +
-                        (w.isBio ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">Bio</span>' : '') +
-                        (w.isSeeking ? '<span class="stat-pill stat-pill-gold" style="font-size:10px;padding:1px 6px;">Seeking</span>' : '') +
+                        (w.isBio ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                        (w.isSeeking ? '<span class="stat-pill stat-pill-gold" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('handshake', 'bf-ico-sm') + ' Seeking</span>' : '') +
                       '</div>' +
                       '<div class="rank-sub">' + subHtml + '</div>' +
                     '</div>' +
                   '</div>' +
                   '<div class="rank-pills">' + buildWinePillsHtml(w) + '</div>' +
                 '</div>' +
-                '<div class="progress-track"><div class="progress-fill-bordeaux" style="width:0%;" data-target-width="' + pct + '%"></div></div>' +
+                buildSegmentedBarHtml(w, maxPodioPos) +
               '</div>';
           });
         }
@@ -3143,85 +3357,85 @@
           AppState.selectedProducerName = prodObj.name;
         }
 
-        // Calcola metriche filtrate per la cantina selezionata
         var rows = AppState.filteredRows;
-        var profileOpens = 0, tasted = 0, fav = 0, totaste = 0, notes = 0, pdfs = 0;
-        var mcWine = 0, deskWine = 0;
-        var wineMap = {};
 
-        for (var i = 0; i < rows.length; i++) {
-          var r = rows[i];
-          var rProd = cleanStr(r['Produttore']);
-          var tid = cleanStr(r.targetId).toLowerCase();
-          var matchesBySlug = prodObj.slug && (tid === prodObj.slug.toLowerCase() || tid.indexOf(prodObj.slug.toLowerCase() + '_') === 0);
-          var matchesByMc = AppState.masterclassesCatalog.some(function (m) {
-            return cleanStr(m.wineryName).toLowerCase() === prodObj.name.toLowerCase() &&
-                   cleanStr(m.slug).toLowerCase() === tid;
+        // Benchmark evento tra tutte le cantine nel filtro corrente
+        var benchByProd = {};
+        for (var b = 0; b < rows.length; b++) {
+          var br = rows[b];
+          var bp = cleanStr(br['Produttore']);
+          var bAct = cleanStr(br.action).toLowerCase();
+          var bDom = cleanStr(br['Dominio']);
+          var bDelta = (typeof br.delta === 'number' && Number.isFinite(br.delta)) ? br.delta : 1;
+          if (!bp || bp === '-') {
+            if (bAct === 'producer_open') bp = cleanStr(br['Elemento']);
+          }
+          if (!bp || bp === '-') continue;
+          var bpKey = bp.toLowerCase();
+          if (!benchByProd[bpKey]) benchByProd[bpKey] = { total: 0, fav: 0 };
+          if (bAct === 'producer_open' || bDom === 'Vini') {
+            benchByProd[bpKey].total += bDelta;
+            if (bAct === 'wine_favourite') benchByProd[bpKey].fav += bDelta;
+          }
+        }
+        var activeProdKeys = Object.keys(benchByProd).filter(function (k) { return benchByProd[k].total > 0; })
+          .sort(function (a, b) {
+            if (benchByProd[b].fav !== benchByProd[a].fav) return benchByProd[b].fav - benchByProd[a].fav;
+            return benchByProd[b].total - benchByProd[a].total;
           });
-          if (rProd.toLowerCase() !== prodObj.name.toLowerCase() && !matchesBySlug && !matchesByMc) continue;
+        var myRankIdx = activeProdKeys.indexOf(prodObj.name.toLowerCase());
+        var totalCatalogCount = Math.max(catalog.length, activeProdKeys.length);
+        var sumAllLikes = 0;
+        Object.keys(benchByProd).forEach(function (k) { sumAllLikes += Math.max(0, benchByProd[k].fav); });
+        var avgLikesPerProd = totalCatalogCount > 0 ? (sumAllLikes / totalCatalogCount) : 0;
 
-          var act = cleanStr(r.action).toLowerCase();
-          var ext = cleanStr(r.extra).toLowerCase();
-          var dom = cleanStr(r['Dominio']);
-          var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
-
-          if (act === 'producer_open') {
-            profileOpens += dNum;
-          } else if (dom === 'Vini') {
-            if (ext === 'masterclass') mcWine += Math.max(0, dNum);
-            else if (ext === 'desk') deskWine += Math.max(0, dNum);
-
-            if (act === 'wine_tasted') tasted += dNum;
-            else if (act === 'wine_favourite') fav += dNum;
-            else if (act === 'wine_totaste') totaste += dNum;
-            else if (act === 'wine_note') notes += dNum;
-            else if (act === 'pdf_open') pdfs += dNum;
-
-            var wName = (r['Vino'] && r['Vino'] !== '-') ? r['Vino'] : (r['Elemento'] || '-');
-            if (!wineMap[wName]) {
-              wineMap[wName] = {
-                name: wName,
-                denom: cleanStr(r['Denominazione']) || '-',
-                vintage: cleanStr(r['Annata']) || '-',
-                color: cleanStr(r['Colore Vino']) || '-',
-                isBio: cleanStr(r['Bio Vino']) === 'Bio',
-                score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0, mc: 0, desk: 0
-              };
-            }
-            wineMap[wName].score += dNum;
-            if (act === 'wine_tasted') wineMap[wName].tasted += dNum;
-            else if (act === 'wine_favourite') wineMap[wName].fav += dNum;
-            else if (act === 'wine_totaste') wineMap[wName].totaste += dNum;
-            else if (act === 'wine_note') wineMap[wName].notes += dNum;
-            else if (act === 'pdf_open') wineMap[wName].pdfs += dNum;
-            if (ext === 'masterclass') wineMap[wName].mc += Math.max(0, dNum);
-            else if (ext === 'desk') wineMap[wName].desk += Math.max(0, dNum);
+        // 1) Pre-carica catalogo vini al Tavolo dal foglio Wines per questa cantina
+        var tableWineMap = {};
+        var tableWineSlugsSet = {};
+        if (AppState.workbook) {
+          var sW = findSheetName(AppState.sheetNames, 'Wines');
+          if (sW && AppState.workbook.Sheets[sW]) {
+            XLSX.utils.sheet_to_json(AppState.workbook.Sheets[sW], { defval: '', raw: true }).forEach(function (wr) {
+              var wProdName = stripOuterQuotes(wr.producerName || wr.producer_name);
+              if (wProdName.toLowerCase() !== prodObj.name.toLowerCase()) return;
+              var wTitle = stripOuterQuotes(wr.name) || cleanStr(wr.slug) || 'Vino';
+              var wSlugLow = cleanStr(wr.slug).toLowerCase();
+              if (wSlugLow) tableWineSlugsSet[wSlugLow] = wTitle;
+              if (!tableWineMap[wTitle]) {
+                tableWineMap[wTitle] = {
+                  name: wTitle,
+                  slug: wSlugLow,
+                  denom: cleanStr(wr.denomination) || '-',
+                  vintage: formatVintage(wr.vintage),
+                  color: cleanStr(wr.color) || '-',
+                  isBio: cleanStr(wr.organic).toLowerCase() === 'true',
+                  fromWinesSheet: true,
+                  alsoInMc: false,
+                  servingOrder: parseInt(cleanStr(wr.servingOrder || wr.serving_order).replace(/\.0$/, ''), 10) || 999,
+                  score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0
+                };
+              }
+            });
           }
         }
 
+        // 2) Pre-carica catalogo vini in Masterclass per questa cantina
         var prodMcWines = [];
+        var mcWineBySlug = {};
+        var mcWineByName = {};
         AppState.masterclassesCatalog.forEach(function (mcr) {
           if (cleanStr(mcr.wineryName).toLowerCase() !== prodObj.name.toLowerCase()) return;
           var sl = cleanStr(mcr.slug).toLowerCase();
           var mTitle = cleanStr(mcr.wineName) || cleanStr(mcr.slug) || 'Vino Masterclass';
-          var mFav = 0, mTasted = 0, mToTaste = 0, mNotes = 0, mPdfs = 0, mScore = 0;
-          rows.forEach(function (lr) {
-            var lt = cleanStr(lr.targetId).toLowerCase();
-            var la = cleanStr(lr.action).toLowerCase();
-            var ld = (typeof lr.delta === 'number' && Number.isFinite(lr.delta)) ? lr.delta : 1;
-            var matchSlug = sl && lt === sl;
-            var matchName = !sl && cleanStr(lr['Vino']).toLowerCase() === mTitle.toLowerCase();
-            if (matchSlug || matchName) {
-              if (la === 'wine_favourite') mFav += ld;
-              else if (la === 'wine_tasted') mTasted += ld;
-              else if (la === 'wine_totaste') mToTaste += ld;
-              else if (la === 'wine_note') mNotes += ld;
-              else if (la === 'pdf_open') mPdfs += ld;
-              if (la.indexOf('wine_') === 0 || la === 'pdf_open') mScore += ld;
-            }
-          });
-          prodMcWines.push({
+          var isAlsoOnTable = Boolean((sl && tableWineSlugsSet[sl]) || tableWineMap[mTitle]);
+          if (sl && tableWineSlugsSet[sl] && tableWineMap[tableWineSlugsSet[sl]]) {
+            tableWineMap[tableWineSlugsSet[sl]].alsoInMc = true;
+          } else if (tableWineMap[mTitle]) {
+            tableWineMap[mTitle].alsoInMc = true;
+          }
+          var mcEntry = {
             name: mTitle,
+            slug: sl,
             mcTitle: mcr.title || 'Masterclass',
             time: mcr.time || '',
             room: mcr.room || '',
@@ -3231,55 +3445,126 @@
             vintage: formatVintage(mcr.vintage),
             color: cleanStr(mcr.color) || '-',
             isBio: cleanStr(mcr.organic).toLowerCase() === 'true',
-            fav: mFav, tasted: mTasted, totaste: mToTaste, notes: mNotes, pdfs: mPdfs, score: mScore
-          });
+            alsoOnTable: isAlsoOnTable,
+            fav: 0, tasted: 0, totaste: 0, notes: 0, pdfs: 0, score: 0
+          };
+          prodMcWines.push(mcEntry);
+          if (sl) mcWineBySlug[sl] = mcEntry;
+          mcWineByName[mTitle.toLowerCase()] = mcEntry;
         });
 
-        Object.keys(wineMap).forEach(function (wk) {
-          var wItem = wineMap[wk];
-          if (wItem.mc > 0 && wItem.desk === 0 && !wItem.fromWinesSheet) {
-            delete wineMap[wk];
+        // 3) Smista ogni interazione del log ESCLUSIVAMENTE sul canale in cui è avvenuta (Tavolo vs Masterclass)
+        var profileOpens = 0;
+        var deskFav = 0, deskTasted = 0, deskToTaste = 0, deskNotes = 0, deskPdfs = 0, deskPosEvents = 0;
+        var mcFav = 0, mcTasted = 0, mcToTaste = 0, mcNotes = 0, mcPdfs = 0, mcPosEvents = 0;
+
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i];
+          var rProd = cleanStr(r['Produttore']);
+          var tid = cleanStr(r.targetId).toLowerCase();
+          var matchesBySlug = prodObj.slug && (tid === prodObj.slug.toLowerCase() || tid.indexOf(prodObj.slug.toLowerCase() + '_') === 0);
+          var matchesByMc = Boolean(tid && mcWineBySlug[tid]);
+          if (rProd.toLowerCase() !== prodObj.name.toLowerCase() && !matchesBySlug && !matchesByMc) continue;
+
+          var act = cleanStr(r.action).toLowerCase();
+          var dom = cleanStr(r['Dominio']);
+          var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
+
+          if (act === 'producer_open') {
+            profileOpens += dNum;
+            continue;
           }
-        });
+          if (dom !== 'Vini') continue;
 
-        if (AppState.workbook) {
-          var sW = findSheetName(AppState.sheetNames, 'Wines');
-          if (sW && AppState.workbook.Sheets[sW]) {
-            XLSX.utils.sheet_to_json(AppState.workbook.Sheets[sW], { defval: '', raw: true }).forEach(function (wr) {
-              var wProdName = stripOuterQuotes(wr.producerName || wr.producer_name);
-              if (wProdName.toLowerCase() !== prodObj.name.toLowerCase()) return;
-              var wTitle = stripOuterQuotes(wr.name) || cleanStr(wr.slug) || 'Vino';
-              if (!wineMap[wTitle]) {
-                wineMap[wTitle] = {
-                  name: wTitle,
-                  denom: cleanStr(wr.denomination) || '-',
-                  vintage: formatVintage(wr.vintage),
-                  color: cleanStr(wr.color) || '-',
-                  isBio: cleanStr(wr.organic).toLowerCase() === 'true',
-                  fromWinesSheet: true,
-                  servingOrder: parseInt(cleanStr(wr.servingOrder || wr.serving_order).replace(/\.0$/, ''), 10) || 999,
-                  score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0, mc: 0, desk: 0
-                };
-              } else {
-                wineMap[wTitle].fromWinesSheet = true;
-                if (wineMap[wTitle].denom === '-' && cleanStr(wr.denomination)) wineMap[wTitle].denom = cleanStr(wr.denomination);
-                if (wineMap[wTitle].vintage === '-' && formatVintage(wr.vintage) !== '-') wineMap[wTitle].vintage = formatVintage(wr.vintage);
-                if (wineMap[wTitle].color === '-' && cleanStr(wr.color)) wineMap[wTitle].color = cleanStr(wr.color);
-                if (!wineMap[wTitle].isBio && cleanStr(wr.organic).toLowerCase() === 'true') wineMap[wTitle].isBio = true;
-              }
-            });
+          var ch = getRowWineChannel(r);
+          var wName = (r['Vino'] && r['Vino'] !== '-') ? r['Vino'] : (r['Elemento'] || '-');
+
+          if (ch === 'masterclass') {
+            mcPosEvents += Math.max(0, dNum);
+            if (act === 'wine_favourite') mcFav += dNum;
+            else if (act === 'wine_tasted') mcTasted += dNum;
+            else if (act === 'wine_totaste') mcToTaste += dNum;
+            else if (act === 'wine_note') mcNotes += dNum;
+            else if (act === 'pdf_open') mcPdfs += dNum;
+
+            var targetMc = (tid && mcWineBySlug[tid]) || mcWineByName[wName.toLowerCase()];
+            if (!targetMc) {
+              // Caso di log senza foglio Masterclasses ma extra === 'masterclass'
+              targetMc = {
+                name: wName,
+                slug: tid,
+                mcTitle: (r['Masterclass'] && r['Masterclass'] !== '-') ? r['Masterclass'] : 'Masterclass',
+                time: '', room: '', speaker: '', servingOrder: prodMcWines.length + 1,
+                denom: cleanStr(r['Denominazione']) || '-',
+                vintage: cleanStr(r['Annata']) || '-',
+                color: cleanStr(r['Colore Vino']) || '-',
+                isBio: cleanStr(r['Bio Vino']) === 'Bio',
+                alsoOnTable: Boolean(tableWineMap[wName]),
+                fav: 0, tasted: 0, totaste: 0, notes: 0, pdfs: 0, score: 0
+              };
+              if (tableWineMap[wName]) tableWineMap[wName].alsoInMc = true;
+              prodMcWines.push(targetMc);
+              if (tid) mcWineBySlug[tid] = targetMc;
+              mcWineByName[wName.toLowerCase()] = targetMc;
+            }
+            targetMc.score += dNum;
+            if (act === 'wine_favourite') targetMc.fav += dNum;
+            else if (act === 'wine_tasted') targetMc.tasted += dNum;
+            else if (act === 'wine_totaste') targetMc.totaste += dNum;
+            else if (act === 'wine_note') targetMc.notes += dNum;
+            else if (act === 'pdf_open') targetMc.pdfs += dNum;
+          } else {
+            // Canale Tavolo (Walk-Around)
+            deskPosEvents += Math.max(0, dNum);
+            if (act === 'wine_favourite') deskFav += dNum;
+            else if (act === 'wine_tasted') deskTasted += dNum;
+            else if (act === 'wine_totaste') deskToTaste += dNum;
+            else if (act === 'wine_note') deskNotes += dNum;
+            else if (act === 'pdf_open') deskPdfs += dNum;
+
+            var tableKey = (tid && tableWineSlugsSet[tid]) ? tableWineSlugsSet[tid] : wName;
+            if (!tableWineMap[tableKey]) {
+              tableWineMap[tableKey] = {
+                name: wName,
+                slug: tid,
+                denom: cleanStr(r['Denominazione']) || '-',
+                vintage: cleanStr(r['Annata']) || '-',
+                color: cleanStr(r['Colore Vino']) || '-',
+                isBio: cleanStr(r['Bio Vino']) === 'Bio',
+                fromWinesSheet: false,
+                alsoInMc: Boolean((tid && mcWineBySlug[tid]) || mcWineByName[wName.toLowerCase()]),
+                servingOrder: 999,
+                score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0
+              };
+              if (tid && mcWineBySlug[tid]) mcWineBySlug[tid].alsoOnTable = true;
+              else if (mcWineByName[wName.toLowerCase()]) mcWineByName[wName.toLowerCase()].alsoOnTable = true;
+            }
+            tableWineMap[tableKey].score += dNum;
+            if (act === 'wine_favourite') tableWineMap[tableKey].fav += dNum;
+            else if (act === 'wine_tasted') tableWineMap[tableKey].tasted += dNum;
+            else if (act === 'wine_totaste') tableWineMap[tableKey].totaste += dNum;
+            else if (act === 'wine_note') tableWineMap[tableKey].notes += dNum;
+            else if (act === 'pdf_open') tableWineMap[tableKey].pdfs += dNum;
           }
         }
 
+        var fav = deskFav + mcFav;
+        var tasted = deskTasted + mcTasted;
+        var totaste = deskToTaste + mcToTaste;
+        var notes = deskNotes + mcNotes;
+        var pdfs = deskPdfs + mcPdfs;
         var wineNetTotal = tasted + fav + totaste + notes + pdfs;
-        var mcDeskSum = mcWine + deskWine;
-        var mcShare = mcDeskSum > 0 ? Math.round((mcWine / mcDeskSum) * 100) : 0;
+
+        var mcDeskSum = mcPosEvents + deskPosEvents;
+        var mcShare = mcDeskSum > 0 ? Math.round((mcPosEvents / mcDeskSum) * 100) : 0;
         var deskShare = mcDeskSum > 0 ? (100 - mcShare) : 0;
 
-        var winesList = Object.keys(wineMap).map(function (k) { return wineMap[k]; })
+        var winesList = Object.keys(tableWineMap).map(function (k) { return tableWineMap[k]; })
           .sort(function (a, b) {
             if (b.fav !== a.fav) return b.fav - a.fav;
             if (b.tasted !== a.tasted) return b.tasted - a.tasted;
+            var pa = getWinePositiveTotal(a), pb = getWinePositiveTotal(b);
+            if (pb !== pa) return pb - pa;
             if ((a.servingOrder || 999) !== (b.servingOrder || 999)) return (a.servingOrder || 999) - (b.servingOrder || 999);
             return a.name.localeCompare(b.name);
           });
@@ -3288,6 +3573,7 @@
         var insights = [];
         var isSeeking = cleanStr(prodObj.marketStatus).toLowerCase() === 'seeking';
         var isImported = cleanStr(prodObj.marketStatus).toLowerCase() === 'imported';
+        var hasDualWines = winesList.some(function (w) { return w.alsoInMc; });
 
         if (profileOpens === 0 && wineNetTotal === 0) {
           insights.push('<strong>Nessuna attivit\u00E0 nel periodo filtrato:</strong> verifica i filtri globali (date/orari) oppure usa questa scheda per contattare la cantina e raccogliere un feedback qualitativo sulla partecipazione.');
@@ -3299,37 +3585,75 @@
             insights.push('<strong>Posizionamento con Importatore (' + escapeHtml(prodObj.importerName !== '-' ? prodObj.importerName : 'Attivo') + '):</strong> invia il riepilogo delle degustazioni alla cantina e al suo importatore per valorizzare la presenza in portfolio.');
           }
 
-          if (profileOpens >= 3 && tasted <= 1) {
-            insights.push('<strong>Molte visite scheda ma pochi assaggi al tavolo:</strong> <strong>' + formatInt(profileOpens) + ' visite</strong> al profilo digitale a fronte di ' +
-              formatInt(Math.max(0, tasted)) + ' assaggi registrati. Verifica la visibilit\u00E0 della segnaletica/QR al tavolo o il posizionamento in sala.');
-          } else if (tasted > 0 || fav > 0) {
-            insights.push('<strong>Forte trazione in degustazione:</strong> registrati <strong>' + formatInt(tasted) + ' assaggi</strong> e <strong>' +
-              formatInt(fav) + ' preferiti (cuori)</strong>' + (mcDeskSum > 0 ? (' (' + deskShare + '% Tavoli / ' + mcShare + '% Masterclass)') : '') + '.');
+          if (profileOpens >= 3 && tasted <= 1 && fav <= 0) {
+            insights.push('<strong>Molte visite scheda ma pochi riscontri sui vini:</strong> <strong>' + formatInt(profileOpens) + ' visite</strong> al profilo digitale a fronte di ' +
+              formatInt(Math.max(0, tasted)) + ' Tasted. Verifica la visibilit\u00E0 della segnaletica/QR al tavolo o il posizionamento in sala.');
+          } else if (fav > 0 || tasted > 0) {
+            insights.push('<strong>Riscontro preferenze e degustazioni:</strong> registrati <strong>' + formatInt(fav) + ' Like</strong> e <strong>' +
+              formatInt(tasted) + ' Tasted</strong>' + (mcDeskSum > 0 ? (' (' + deskShare + '% Tavoli / ' + mcShare + '% Masterclass)') : '') +
+              (fav > avgLikesPerProd && avgLikesPerProd > 0 ? ' \u2014 <strong>sopra la media evento</strong> (' + avgLikesPerProd.toFixed(1) + ' Like/cantina).' : '.'));
           }
 
-          var unTastedInterest = winesList.filter(function (w) { return (w.totaste > 0 || w.pdfs > 0) && w.tasted <= 0; });
+          if (hasDualWines) {
+            insights.push('<strong>Separazione Canale Tavolo vs Masterclass attiva:</strong> uno o pi\u00F9 vini di questa cantina erano presenti sia al Tavolo sia in Masterclass; le statistiche sono riportate separatamente nelle due sezioni sottostanti in base a dove sono avvenute.');
+          }
+
+          var allChannelEntries = prodMcWines.concat(winesList);
+          var unTastedInterest = allChannelEntries.filter(function (w) { return (w.totaste > 0 || w.pdfs > 0) && w.tasted <= 0; });
           if (unTastedInterest.length > 0) {
             insights.push('<strong>Vini con interesse latente da convertire:</strong> <em>' + escapeHtml(unTastedInterest[0].name) +
-              '</em> ha ricevuto salvataggi "Da provare" o aperture "Scheda PDF" ma nessun assaggio registrato: suggerisci l\'invio di campionature o scheda tecnica.');
+              '</em> ha ricevuto salvataggi "To taste" o aperture "Scheda PDF" senza Tasted registrati: suggerisci l\'invio di campionature o scheda tecnica.');
           } else if (notes > 0) {
-            insights.push('<strong>Approfondimento attivo dei buyer:</strong> rilevati <strong>' + formatInt(notes) + ' eventi Nota Degustazione</strong> (testi privati sui taccuini dei visitatori).');
+            insights.push('<strong>Approfondimento attivo dei buyer:</strong> rilevati <strong>' + formatInt(notes) + ' eventi Nota Utente</strong> (testi privati scritti sui taccuini dei visitatori).');
           }
         }
 
-        // Generazione Email Pronta
+        // Generazione Email Pronta (con separazione chiara tra Tavolo e Masterclass e filtro vini a 0)
         var evLabel = AppState.eventTitle || 'Barolo & Friends';
         var greeting = prodObj.contactName
           ? ('Gentile ' + prodObj.contactName + ',')
           : ('Gentile Team ' + prodObj.name + ',');
 
-        var topWineLines = winesList.slice(0, 3).map(function (w, idx) {
+        function formatEmailWineParts(w) {
           var parts = [];
-          if (w.tasted > 0) parts.push(w.tasted + ' assaggi');
-          if (w.fav > 0) parts.push(w.fav + ' cuori');
-          if (w.totaste > 0) parts.push(w.totaste + ' da provare');
-          if (w.pdfs > 0) parts.push(w.pdfs + ' schede PDF');
-          return (idx + 1) + ') ' + w.name + (w.vintage !== '-' ? ' (' + w.vintage + ')' : '') +
-            (parts.length ? ': ' + parts.join(', ') : ': ' + w.score + ' interazioni nette');
+          if (w.fav > 0) parts.push(w.fav + ' Like');
+          if (w.tasted > 0) parts.push(w.tasted + ' Tasted');
+          if (w.totaste > 0) parts.push(w.totaste + ' To taste');
+          if (w.notes > 0) parts.push(w.notes + (w.notes === 1 ? ' Nota utente' : ' Note utenti'));
+          if (w.pdfs > 0) parts.push(w.pdfs + (w.pdfs === 1 ? ' Scheda PDF' : ' Schede PDF'));
+          return parts;
+        }
+
+        var emailWineHighlights = [];
+        prodMcWines.forEach(function (mw) {
+          if (getWinePositiveTotal(mw) > 0) {
+            emailWineHighlights.push({
+              label: mw.name + ' [Masterclass: ' + mw.mcTitle + ']',
+              parts: formatEmailWineParts(mw),
+              pos: getWinePositiveTotal(mw),
+              fav: mw.fav
+            });
+          }
+        });
+        winesList.forEach(function (tw) {
+          if (getWinePositiveTotal(tw) > 0) {
+            var chTag = prodMcWines.length > 0 ? ' [Tavolo]' : '';
+            var vSuffix = (tw.vintage !== '-' && tw.name.indexOf(tw.vintage) === -1) ? (' (' + tw.vintage + ')') : '';
+            emailWineHighlights.push({
+              label: tw.name + vSuffix + chTag,
+              parts: formatEmailWineParts(tw),
+              pos: getWinePositiveTotal(tw),
+              fav: tw.fav
+            });
+          }
+        });
+        emailWineHighlights.sort(function (a, b) {
+          if (b.fav !== a.fav) return b.fav - a.fav;
+          return b.pos - a.pos;
+        });
+
+        var topWineLines = emailWineHighlights.slice(0, 5).map(function (item, idx) {
+          return (idx + 1) + ') ' + item.label + ': ' + item.parts.join(', ');
         });
 
         var emailAdvice = isSeeking
@@ -3343,15 +3667,14 @@
           greeting + '\n\n' +
           'Grazie per aver partecipato a ' + evLabel + '. Di seguito trovi una sintesi delle interazioni raccolte dalla Vostra cantina tramite l\'app ufficiale dell\'evento:\n\n' +
           '- Visite alla scheda cantina: ' + formatInt(profileOpens) + '\n' +
-          '- Assaggi registrati (netti): ' + formatInt(tasted) + '\n' +
-          '- Vini salvati nei Preferiti (Cuori): ' + formatInt(fav) + '\n' +
-          '- Vini inseriti in "Da Assaggiare": ' + formatInt(totaste) + '\n' +
-          '- Note degustazione: ' + formatInt(notes) + ' | Schede tecniche PDF: ' + formatInt(pdfs) + '\n' +
-          (mcDeskSum > 0 ? ('- Ripartizione degustazioni: ' + deskShare + '% Tavoli Walk-Around / ' + mcShare + '% Masterclass\n') : '') +
-          (topWineLines.length ? ('\nVini con maggiore interesse:\n' + topWineLines.join('\n') + '\n') : '') +
+          '- Like (Preferiti): ' + formatInt(fav) + (prodMcWines.length > 0 && fav > 0 ? ' (Tavolo: ' + formatInt(deskFav) + ' | Masterclass: ' + formatInt(mcFav) + ')' : '') + '\n' +
+          '- Tasted (Assaggiati): ' + formatInt(tasted) + (prodMcWines.length > 0 && tasted > 0 ? ' (Tavolo: ' + formatInt(deskTasted) + ' | Masterclass: ' + formatInt(mcTasted) + ')' : '') + '\n' +
+          '- To taste (Da assaggiare): ' + formatInt(totaste) + '\n' +
+          '- Note utenti: ' + formatInt(notes) + ' | Schede tecniche PDF: ' + formatInt(pdfs) + '\n' +
+          (mcDeskSum > 0 ? ('- Ripartizione canali: ' + deskShare + '% Tavoli Walk-Around / ' + mcShare + '% Masterclass\n') : '') +
+          (topWineLines.length ? ('\nVini con interazioni registrate:\n' + topWineLines.join('\n') + '\n') : '') +
           '\n' + emailAdvice + '\n\nUn cordiale saluto,\nIl Team Organizzativo';
 
-        // Options Dropdown
         var selectOptsHtml = catalog.map(function (c) {
           var sel = c.name === prodObj.name ? ' selected' : '';
           return '<option value="' + escapeHtml(c.name) + '"' + sel + '>' + escapeHtml(c.name) +
@@ -3361,29 +3684,41 @@
 
         var tableDisplay = prodObj.table && prodObj.table !== '-' ? prodObj.table : 'Tavolo non assegnato';
         var marketBadgeCls = isSeeking ? 'stat-pill-gold' : (isImported ? 'stat-pill-green' : '');
+        var marketIcon = isSeeking ? bfIconSvg('handshake', 'bf-ico-sm') : bfIconSvg('globe', 'bf-ico-sm');
         var marketLabel = prodObj.marketStatus !== '-'
           ? (prodObj.marketStatus + (isImported && prodObj.importerName !== '-' ? ' (' + prodObj.importerName + ')' : ''))
           : 'Stato mercato n.d.';
 
+        var benchmarkPillHtml = '';
+        if (myRankIdx !== -1) {
+          benchmarkPillHtml = '<span class="stat-pill stat-pill-benchmark" title="Posizionamento tra le cantine con interazioni nell\'evento">' +
+            bfIconSvg('trophy', 'bf-ico-sm') + ' Ranking #' + (myRankIdx + 1) + ' su ' + activeProdKeys.length + ' cantine attive (Media: ' + avgLikesPerProd.toFixed(1) + ' Like)</span>';
+        }
+
+        var hasValidEmail = Boolean(prodObj.contactEmail && prodObj.contactEmail !== '-');
         var contactHtml =
-          '<div><strong>Referente:</strong> ' + escapeHtml(prodObj.contactName || 'Non indicato') +
-          (prodObj.contactRole ? ' <span style="color:var(--text-muted);">(' + escapeHtml(prodObj.contactRole) + ')</span>' : '') + '</div>' +
-          '<div><strong>Email:</strong> ' + (prodObj.contactEmail ? escapeHtml(prodObj.contactEmail) : '<span style="color:var(--text-muted);">Non presente nel foglio Producers</span>') + '</div>';
+          '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' + bfIconSvg('user', 'bf-ico') +
+          '<span><strong>Referente:</strong> ' + escapeHtml(prodObj.contactName || 'Non indicato') +
+          (prodObj.contactRole ? ' <span style="color:var(--text-muted);">(' + escapeHtml(prodObj.contactRole) + ')</span>' : '') + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' + bfIconSvg('mail', 'bf-ico') +
+          '<span><strong>Email:</strong> ' + (hasValidEmail
+            ? '<a href="mailto:' + escapeHtml(prodObj.contactEmail) + '" style="color:var(--primary-dark);text-decoration:underline;">' + escapeHtml(prodObj.contactEmail) + '</a>'
+            : '<span style="color:var(--text-muted);">Non presente nel foglio Producers</span>') + '</span></div>';
+
+        // Scala comune per barre segmentate tra Masterclass e Tavoli della stessa cantina per confronto visivo immediato
+        var maxProdWinePos = 1;
+        prodMcWines.forEach(function (mw) { var tp = getWinePositiveTotal(mw); if (tp > maxProdWinePos) maxProdWinePos = tp; });
+        winesList.forEach(function (tw) { var tp = getWinePositiveTotal(tw); if (tp > maxProdWinePos) maxProdWinePos = tp; });
 
         var winesListHtml = '';
         if (!winesList.length) {
-          winesListHtml = '<div style="color:var(--text-muted);padding:12px;">Nessun vino registrato per questa cantina.</div>';
+          winesListHtml = '<div style="color:var(--text-muted);padding:12px;">Nessun vino al tavolo registrato per questa cantina.</div>';
         } else {
-          var maxW = Math.max(1, winesList[0].fav + winesList[0].tasted);
           winesList.forEach(function (w) {
             var hasZero = (w.tasted === 0 && w.fav === 0 && w.totaste === 0 && w.notes === 0 && w.pdfs === 0);
-            var pct = hasZero ? 0 : Math.max(4, Math.min(100, Math.round((Math.max(0, w.fav + w.tasted) / maxW) * 100)));
-            var chSplit = [];
-            if (w.desk > 0) chSplit.push('Tavoli: ' + formatInt(w.desk));
-            var sub = [w.denom, w.vintage, w.color].filter(function (x) { return x && x !== '-'; });
-            if (chSplit.length) sub.push(chSplit.join(' | '));
+            var sub = cleanWineSubtitleParts(w.denom, w.vintage, w.name);
             var pillsPart = hasZero
-              ? '<span class="stat-pill">0 interazioni</span>'
+              ? '<span class="stat-pill stat-pill-zero">0 interazioni tavolo</span>'
               : buildWinePillsHtml(w);
             winesListHtml +=
               '<div class="rank-row">' +
@@ -3391,15 +3726,16 @@
                   '<div class="rank-left">' +
                     renderColorDot(w.color) +
                     '<div class="rank-info">' +
-                      '<div class="rank-name">' + escapeHtml(w.name) +
-                        (w.isBio ? ' <span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                      '<div class="rank-name"><span>' + escapeHtml(w.name) + '</span>' +
+                        (w.isBio ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                        (w.alsoInMc ? '<span class="stat-pill stat-pill-dual" title="Questo vino era presente anche in Masterclass: qui vedi solo le statistiche avvenute al Tavolo">Anche in Masterclass (solo stats Tavolo)</span>' : '') +
                       '</div>' +
-                      '<div class="rank-sub">' + escapeHtml(sub.join(' \u2022 ') || 'Vino cantina') + '</div>' +
+                      '<div class="rank-sub">' + escapeHtml(sub.join(' \u2022 ') || 'Vino in degustazione al tavolo') + '</div>' +
                     '</div>' +
                   '</div>' +
                   '<div class="rank-pills">' + pillsPart + '</div>' +
                 '</div>' +
-                '<div class="progress-track"><div class="progress-fill-bordeaux" style="width:0%;" data-target-width="' + pct + '%"></div></div>' +
+                buildSegmentedBarHtml(w, maxProdWinePos) +
               '</div>';
           });
         }
@@ -3408,7 +3744,8 @@
         if (prodMcWines.length > 0) {
           var mcCardsInner = prodMcWines.map(function (mw) {
             var mHasZero = (mw.fav === 0 && mw.tasted === 0 && mw.totaste === 0 && mw.notes === 0 && mw.pdfs === 0);
-            var mMeta = [mw.mcTitle, mw.time, mw.room, mw.denom !== '-' ? mw.denom : '', mw.vintage !== '-' ? mw.vintage : ''].filter(Boolean).join(' \u2022 ');
+            var cleanMcSub = cleanWineSubtitleParts(mw.denom, mw.vintage, mw.name);
+            var mMeta = [mw.mcTitle, mw.time, mw.room].concat(cleanMcSub).filter(Boolean).join(' \u2022 ');
             return (
               '<div class="mc-dedicated-card">' +
                 '<div class="rank-row-top">' +
@@ -3418,29 +3755,42 @@
                     '<div class="rank-info">' +
                       '<div class="rank-name"><span>' + escapeHtml(mw.name) + '</span>' +
                         (mw.isBio ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                        (mw.alsoOnTable ? '<span class="stat-pill stat-pill-dual" title="Questo vino era presente anche al Tavolo: qui vedi solo le statistiche avvenute in Masterclass">Anche al Tavolo (solo stats MC)</span>' : '') +
                       '</div>' +
                       '<div class="rank-sub">' + escapeHtml(mMeta || 'Vino Masterclass') + '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill">0 interazioni MC</span>' : buildWinePillsHtml(mw)) + '</div>' +
+                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill stat-pill-zero">0 interazioni MC</span>' : buildWinePillsHtml(mw)) + '</div>' +
                 '</div>' +
+                buildSegmentedBarHtml(mw, maxProdWinePos) +
               '</div>'
             );
           }).join('');
           mcDedicatedCardHtml =
             '<div class="bento-card">' +
-              '<div class="bento-card-header"><h3 class="bento-card-title">' + bfIconSvg('tasted', 'bf-ico-md') + ' Vino Masterclass (Dedicato)</h3><span class="bento-card-tag">Separato dai Tavoli</span></div>' +
+              '<div class="bento-card-header"><h3 class="bento-card-title">' + bfIconSvg('tasted', 'bf-ico-md') + ' Vino Masterclass (Solo Interazioni MC)</h3><span class="bento-card-tag">Statistiche Masterclass</span></div>' +
               '<div class="rank-list">' + mcCardsInner + '</div>' +
             '</div>';
         }
 
-container.innerHTML =
+        var hasMcPresence = prodMcWines.length > 0;
+        var favSubHtml = (hasMcPresence && (mcFav !== 0 || deskFav !== 0))
+          ? ('<div class="mini-kpi-sub">Tav ' + formatInt(deskFav) + ' | MC ' + formatInt(mcFav) + '</div>')
+          : '<div class="mini-kpi-sub">Preferiti netti</div>';
+        var tastedSubHtml = (hasMcPresence && (mcTasted !== 0 || deskTasted !== 0))
+          ? ('<div class="mini-kpi-sub">Tav ' + formatInt(deskTasted) + ' | MC ' + formatInt(mcTasted) + '</div>')
+          : '<div class="mini-kpi-sub">Assaggiati netti</div>';
+        var totasteSubHtml = (hasMcPresence && (mcToTaste !== 0 || deskToTaste !== 0))
+          ? ('<div class="mini-kpi-sub">Tav ' + formatInt(deskToTaste) + ' | MC ' + formatInt(mcToTaste) + '</div>')
+          : '<div class="mini-kpi-sub">Lista da provare</div>';
+
+        container.innerHTML =
           '<div class="producer-selector-bar">' +
             '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:260px;">' +
               '<label for="producerDetailSelect" style="font-weight:700;font-size:12px;color:var(--primary-dark);white-space:nowrap;">Seleziona Cantina:</label>' +
               '<select id="producerDetailSelect" class="select-control" style="flex:1;max-width:460px;font-weight:600;">' + selectOptsHtml + '</select>' +
             '</div>' +
-            '<span style="font-size:12px;color:var(--text-muted);">I numeri rispettano i filtri globali (Testo, Date, Orari)</span>' +
+            '<span style="font-size:12px;color:var(--text-muted);">Statistiche Tavolo e Masterclass contabilizzate separatamente</span>' +
           '</div>' +
 
           '<div class="producer-hero-card">' +
@@ -3449,10 +3799,13 @@ container.innerHTML =
               '<div>' +
                 '<h2 class="producer-hero-name">' + escapeHtml(prodObj.name) + '</h2>' +
                 '<div class="producer-badges-row">' +
-                  '<span class="stat-pill stat-pill-primary">' + escapeHtml(tableDisplay) + '</span>' +
-                  '<span class="stat-pill ' + marketBadgeCls + '">' + escapeHtml(marketLabel) + '</span>' +
-                  (prodObj.city !== '-' ? '<span class="stat-pill">' + escapeHtml(prodObj.city) + '</span>' : '') +
-                  (prodObj.organic !== '-' ? '<span class="stat-pill stat-pill-green">' + escapeHtml(prodObj.organic) + '</span>' : '') +
+                  '<span class="stat-pill stat-pill-primary">' + bfIconSvg('table', 'bf-ico-sm') + ' ' + escapeHtml(tableDisplay) + '</span>' +
+                  '<span class="stat-pill ' + marketBadgeCls + '">' + marketIcon + ' ' + escapeHtml(marketLabel) + '</span>' +
+                  (prodObj.city !== '-' ? '<span class="stat-pill">' + bfIconSvg('pin', 'bf-ico-sm') + ' ' + escapeHtml(prodObj.city) + '</span>' : '') +
+                  (prodObj.organic !== '-'
+                    ? '<span class="stat-pill ' + (prodObj.organic === 'Bio' ? 'stat-pill-green' : '') + '">' + (prodObj.organic === 'Bio' ? (bfIconSvg('bio', 'bf-ico-sm') + ' ') : '') + escapeHtml(prodObj.organic) + '</span>'
+                    : '') +
+                  benchmarkPillHtml +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -3460,13 +3813,13 @@ container.innerHTML =
           '</div>' +
 
           '<div class="producer-mini-kpis">' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Aperture Scheda</div><div class="mini-kpi-val">' + formatInt(profileOpens) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Assaggi Netti</div><div class="mini-kpi-val">' + formatInt(tasted) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Cuori Netti</div><div class="mini-kpi-val">' + formatInt(fav) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Da Provare</div><div class="mini-kpi-val">' + formatInt(totaste) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Note Utenti</div><div class="mini-kpi-val">' + formatInt(notes) + '</div><div class="mini-kpi-sub">Testo su taccuino</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Schede PDF</div><div class="mini-kpi-val">' + formatInt(pdfs) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Masterclass vs Tavoli</div><div class="mini-kpi-val" style="font-size:15px;">' + mcShare + '% / ' + deskShare + '%</div><div class="mini-kpi-sub">MC ' + formatInt(mcWine) + ' | Tav ' + formatInt(deskWine) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('eye', 'bf-ico-sm') + ' Aperture Scheda</div><div class="mini-kpi-val' + (profileOpens === 0 ? ' is-zero' : '') + '">' + formatInt(profileOpens) + '</div><div class="mini-kpi-sub">Visite profilo</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like Netti</div><div class="mini-kpi-val' + (fav === 0 ? ' is-zero' : '') + '">' + formatInt(fav) + '</div>' + favSubHtml + '</div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted Netti</div><div class="mini-kpi-val' + (tasted === 0 ? ' is-zero' : '') + '">' + formatInt(tasted) + '</div>' + tastedSubHtml + '</div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste</div><div class="mini-kpi-val' + (totaste === 0 ? ' is-zero' : '') + '">' + formatInt(totaste) + '</div>' + totasteSubHtml + '</div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('note', 'bf-ico-sm') + ' Note Utenti</div><div class="mini-kpi-val' + (notes === 0 ? ' is-zero' : '') + '">' + formatInt(notes) + '</div><div class="mini-kpi-sub">Testo su taccuino</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('pdf', 'bf-ico-sm') + ' Schede PDF</div><div class="mini-kpi-val' + (pdfs === 0 ? ' is-zero' : '') + '">' + formatInt(pdfs) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('split', 'bf-ico-sm') + ' MC vs Tavoli</div><div class="mini-kpi-val' + (mcDeskSum === 0 ? ' is-zero' : '') + '" style="font-size:15px;">' + mcShare + '% / ' + deskShare + '%</div><div class="mini-kpi-sub">MC ' + formatInt(mcPosEvents) + ' | Tav ' + formatInt(deskPosEvents) + '</div></div>' +
           '</div>' +
 
           '<div class="bento-grid">' +
@@ -3477,14 +3830,15 @@ container.innerHTML =
                   insights.map(function (txt) { return '<div class="producer-insight-item">' + txt + '</div>'; }).join('') +
                 '</div>' +
               '</div>' +
-              mcDedicatedCardHtml + '<div class="bento-card">' +
-                '<div class="bento-card-header"><h3 class="bento-card-title"><svg class="bf-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg> Tutti i Vini della Cantina (Tavoli)</h3><span class="bento-card-tag">' + winesList.length + ' vini in catalogo</span></div>' +
+              mcDedicatedCardHtml +
+              '<div class="bento-card">' +
+                '<div class="bento-card-header"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h3 class="bento-card-title">' + bfIconSvg('table', 'bf-ico-md') + ' Vini al Tavolo (' + winesList.length + ')</h3></div>' + renderBarLegendHtml() + '</div>' +
                 '<div class="rank-list">' + winesListHtml + '</div>' +
               '</div>' +
             '</div>' +
 
             '<div class="bento-card">' +
-              '<div class="bento-card-header"><h3 class="bento-card-title">Generatore Email per il Produttore</h3><span class="bento-card-tag">Pronta all\'invio</span></div>' +
+              '<div class="bento-card-header"><h3 class="bento-card-title">' + bfIconSvg('mail', 'bf-ico-md') + ' Generatore Email per il Produttore</h3><span class="bento-card-tag">Pronta all\'invio</span></div>' +
               '<div class="email-composer-box">' +
                 '<div class="form-field">' +
                   '<label for="producerEmailSubject">Oggetto Email</label>' +
@@ -3492,10 +3846,10 @@ container.innerHTML =
                 '</div>' +
                 '<div class="form-field">' +
                   '<label for="producerEmailBody">Testo Email (modificabile)</label>' +
-                  '<textarea id="producerEmailBody" class="textarea-control" rows="12" style="resize:vertical;line-height:1.55;">' + escapeHtml(defaultBody) + '</textarea>' +
+                  '<textarea id="producerEmailBody" class="textarea-control" rows="13" style="resize:vertical;line-height:1.55;">' + escapeHtml(defaultBody) + '</textarea>' +
                 '</div>' +
                 '<div class="email-composer-actions">' +
-                  '<button id="btnOpenMailto" type="button" class="btn btn-primary">Apri in Client Email (mailto:)</button>' +
+                  '<button id="btnOpenMailto" type="button" class="btn btn-primary">' + bfIconSvg('mail', 'bf-ico') + ' Apri in Client Email (mailto:)</button>' +
                   '<button id="btnCopyProducerEmail" type="button" class="btn btn-gold">Copia Testo Email</button>' +
                 '</div>' +
               '</div>' +
@@ -3812,17 +4166,31 @@ container.innerHTML =
           return oa - ob;
         });
 
+        // Indice dei vini presenti al Tavolo (Wines) per segnalare eventuali vini presenti sia in MC sia al Tavolo
+        var tableWineNamesByProd = {};
+        if (AppState.workbook) {
+          var sW = findSheetName(AppState.sheetNames, 'Wines');
+          if (sW && AppState.workbook.Sheets[sW]) {
+            XLSX.utils.sheet_to_json(AppState.workbook.Sheets[sW], { defval: '', raw: true }).forEach(function (wr) {
+              var pLow = stripOuterQuotes(wr.producerName || wr.producer_name).toLowerCase();
+              var nLow = stripOuterQuotes(wr.name).toLowerCase();
+              if (pLow && nLow) tableWineNamesByProd[pLow + '||' + nLow] = true;
+            });
+          }
+        }
+
         var mStats = {};
         var mcTotEvents = 0, mcTotFav = 0, mcTotTasted = 0, mcTotToTaste = 0, mcTotNotes = 0, mcTotPdf = 0;
 
         AppState.filteredRows.forEach(function (r) {
-          var ext = cleanStr(r.extra).toLowerCase();
+          if (cleanStr(r['Dominio']) !== 'Vini') return;
+          // Filtra rigorosamente solo gli eventi avvenuti nel canale Masterclass!
+          if (getRowWineChannel(r) !== 'masterclass') return;
+
           var act = cleanStr(r.action).toLowerCase();
           var tid = cleanStr(r.targetId).toLowerCase();
           var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
           var matchedItem = items.find(function (it) { return cleanStr(it.slug).toLowerCase() === tid; });
-          var isMcRow = (ext === 'masterclass') || Boolean(matchedItem);
-          if (!isMcRow) return;
           if (selTitle !== '__ALL__' && matchedItem && (matchedItem.title || 'Masterclass') !== selTitle) return;
 
           var key = matchedItem ? (cleanStr(matchedItem.slug).toLowerCase() || (matchedItem.wineryName + '||' + matchedItem.wineName).toLowerCase()) : tid;
@@ -3836,10 +4204,15 @@ container.innerHTML =
           mcTotEvents += dNum;
         });
 
+        var maxMcPos = 1;
         var enrichedMc = filteredMc.map(function (it, idx) {
-          var key = cleanStr(it.slug).toLowerCase() || (it.wineryName + '||' + it.wineName).toLowerCase();
+          var sl = cleanStr(it.slug).toLowerCase();
+          var key = sl || (it.wineryName + '||' + it.wineName).toLowerCase();
           var st = mStats[key] || { fav: 0, tasted: 0, totaste: 0, notes: 0, pdfs: 0, total: 0 };
-          var rankPts = st.fav * 2 + st.tasted + st.totaste * 0.5 + st.notes + st.pdfs;
+          var posTot = getWinePositiveTotal(st);
+          if (posTot > maxMcPos) maxMcPos = posTot;
+          var alsoTable = Boolean((sl && AppState.winesSlugsMap && AppState.winesSlugsMap[sl]) ||
+            tableWineNamesByProd[cleanStr(it.wineryName).toLowerCase() + '||' + cleanStr(it.wineName).toLowerCase()]);
           return {
             raw: it,
             idx: idx,
@@ -3850,17 +4223,26 @@ container.innerHTML =
             notes: st.notes,
             pdfs: st.pdfs,
             total: st.total,
-            rankPts: rankPts
+            posTot: posTot,
+            alsoOnTable: alsoTable
           };
         });
 
         var sortedByPerf = enrichedMc.slice().sort(function (a, b) {
           if (b.fav !== a.fav) return b.fav - a.fav;
           if (b.tasted !== a.tasted) return b.tasted - a.tasted;
-          return b.rankPts - a.rankPts;
+          return b.posTot - a.posTot;
         });
-        var bestWine = sortedByPerf[0];
-        var zeroWines = enrichedMc.filter(function (x) { return x.fav === 0 && x.tasted === 0 && x.totaste === 0 && x.notes === 0 && x.pdfs === 0; });
+
+        var leader = sortedByPerf[0];
+        var hasPositiveLeader = Boolean(leader && leader.posTot > 0);
+        var tiedWinners = hasPositiveLeader
+          ? sortedByPerf.filter(function (x) {
+              return x.fav === leader.fav && x.tasted === leader.tasted && x.posTot === leader.posTot;
+            })
+          : [];
+
+        var zeroWines = enrichedMc.filter(function (x) { return x.posTot === 0; });
 
         var sample = filteredMc[0] || {};
         var metaLine = [
@@ -3870,33 +4252,37 @@ container.innerHTML =
           sample.target ? 'Target: ' + sample.target : ''
         ].filter(Boolean).join(' \u2022 ');
 
-        var bestHtml = (bestWine && (bestWine.fav > 0 || bestWine.tasted > 0 || bestWine.total > 0))
-          ? ('<strong>Più apprezzato in Masterclass:</strong> ' + escapeHtml(bestWine.raw.wineName) +
-            ' (' + clickableProducerLink(bestWine.raw.wineryName) + ') con <strong>' + formatInt(bestWine.fav) + ' Like</strong> e <strong>' + formatInt(bestWine.tasted) + ' Tasted</strong>.')
-          : '<strong>Nessun vino con interazioni registrate</strong> nella selezione corrente.';
+        var bestHtml;
+        if (!hasPositiveLeader) {
+          bestHtml = '<strong>Nessun vino con interazioni Masterclass registrate</strong> nella selezione corrente.';
+        } else if (tiedWinners.length > 1) {
+          bestHtml = '<strong>Pi\u00F9 apprezzati in Masterclass (pari merito \u2014 ' + formatInt(leader.fav) + ' Like, ' + formatInt(leader.tasted) + ' Tasted):</strong> ' +
+            tiedWinners.map(function (w) {
+              return '<strong>' + escapeHtml(w.raw.wineName) + '</strong> (' + clickableProducerLink(w.raw.wineryName) + ')';
+            }).join(' e ') + '.';
+        } else {
+          bestHtml = '<strong>Pi\u00F9 apprezzato in Masterclass:</strong> <strong>' + escapeHtml(leader.raw.wineName) + '</strong>' +
+            ' (' + clickableProducerLink(leader.raw.wineryName) + ') con <strong>' + formatInt(leader.fav) + ' Like</strong> e <strong>' + formatInt(leader.tasted) + ' Tasted</strong>.';
+        }
 
         var lowHtml = zeroWines.length > 0
-          ? ('<strong>Zero riscontri registrati (' + zeroWines.length + ' su ' + enrichedMc.length + '):</strong> ' +
+          ? ('<strong>Zero riscontri in Masterclass (' + zeroWines.length + ' su ' + enrichedMc.length + '):</strong> ' +
             zeroWines.map(function (z) { return escapeHtml(z.raw.wineName) + ' (' + clickableProducerLink(z.raw.wineryName) + ')'; }).join(', ') + '.')
-          : '<strong>Tutti i vini della Masterclass</strong> hanno ricevuto almeno un riscontro registrato.';
+          : '<strong>Copertura completa:</strong> tutti i vini della Masterclass hanno ricevuto almeno un riscontro registrato.';
 
-        var maxRankPts = sortedByPerf.length ? Math.max(1, sortedByPerf[0].rankPts) : 1;
         var listHtml = enrichedMc.map(function (entry) {
           var it = entry.raw;
-          var isTop = bestWine && entry.raw === bestWine.raw && entry.rankPts > 0;
-          var hasZero = (entry.fav === 0 && entry.tasted === 0 && entry.totaste === 0 && entry.notes === 0 && entry.pdfs === 0);
-          var barPct = hasZero ? 0 : Math.max(5, Math.min(100, Math.round((entry.rankPts / maxRankPts) * 100)));
+          var isTop = tiedWinners.some(function (tw) { return tw.raw === it; });
 
-          // Pillole comparabili su ogni vino per confrontare subito Like, Tasted, To taste, Note e PDF
           var pills = [
-            '<span class="stat-pill ' + (entry.fav > 0 ? 'stat-pill-primary' : '') + '">' + bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(entry.fav) + '</span>',
-            '<span class="stat-pill">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(entry.tasted) + '</span>',
-            '<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(entry.totaste) + '</span>'
+            '<span class="stat-pill ' + (entry.fav > 0 ? 'stat-pill-primary' : 'stat-pill-zero') + '">' + bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(entry.fav) + '</span>',
+            '<span class="stat-pill ' + (entry.tasted > 0 ? '' : 'stat-pill-zero') + '">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(entry.tasted) + '</span>',
+            '<span class="stat-pill ' + (entry.totaste > 0 ? '' : 'stat-pill-zero') + '">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(entry.totaste) + '</span>'
           ];
-          if (entry.notes > 0) pills.push('<span class="stat-pill">' + formatInt(entry.notes) + ' Note</span>');
-          if (entry.pdfs > 0) pills.push('<span class="stat-pill stat-pill-gold">' + formatInt(entry.pdfs) + ' PDF</span>');
+          if (entry.notes > 0) pills.push('<span class="stat-pill">' + bfIconSvg('note', 'bf-ico-sm') + ' ' + formatInt(entry.notes) + ' Note</span>');
+          if (entry.pdfs > 0) pills.push('<span class="stat-pill stat-pill-gold">' + bfIconSvg('pdf', 'bf-ico-sm') + ' ' + formatInt(entry.pdfs) + ' PDF</span>');
 
-          var subParts = [it.denomination, formatVintage(it.vintage), it.color].filter(function (x) { return x && x !== '-'; });
+          var subParts = cleanWineSubtitleParts(it.denomination, formatVintage(it.vintage), it.wineName || '');
           if (selTitle === '__ALL__' && it.title) subParts.push(it.title);
 
           return (
@@ -3907,8 +4293,9 @@ container.innerHTML =
                   renderColorDot(it.color) +
                   '<div class="rank-info">' +
                     '<div class="rank-name"><span>' + escapeHtml(it.wineName || it.slug) + '</span>' +
-                      (isTop ? '<span class="stat-pill stat-pill-gold" style="font-size:10px;padding:1px 6px;">Top MC</span>' : '') +
+                      (isTop ? '<span class="stat-pill stat-pill-gold" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('trophy', 'bf-ico-sm') + ' Top MC</span>' : '') +
                       (cleanStr(it.organic).toLowerCase() === 'true' ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
+                      (entry.alsoOnTable ? '<span class="stat-pill stat-pill-dual" title="Vino presente anche al Tavolo della cantina: qui sono conteggiate solo le interazioni avvenute in Masterclass">Anche al Tavolo (solo stats MC)</span>' : '') +
                     '</div>' +
                     '<div class="mc-meta-inline">' +
                       clickableProducerLink(it.wineryName) +
@@ -3918,7 +4305,7 @@ container.innerHTML =
                 '</div>' +
                 '<div class="rank-pills">' + pills.join('') + '</div>' +
               '</div>' +
-              '<div class="progress-track"><div class="progress-fill-bordeaux" style="width:0%;" data-target-width="' + barPct + '%"></div></div>' +
+              buildSegmentedBarHtml(entry, maxMcPos) +
             '</div>'
           );
         }).join('');
@@ -3938,17 +4325,17 @@ container.innerHTML =
           '</div>' +
 
           '<div class="producer-mini-kpis">' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Vini in Lista</div><div class="mini-kpi-val">' + formatInt(filteredMc.length) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like MC</div><div class="mini-kpi-val">' + formatInt(mcTotFav) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted MC</div><div class="mini-kpi-val">' + formatInt(mcTotTasted) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste MC</div><div class="mini-kpi-val">' + formatInt(mcTotToTaste) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Note Utenti</div><div class="mini-kpi-val">' + formatInt(mcTotNotes) + '</div><div class="mini-kpi-sub">Taccuino utenti</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Schede PDF</div><div class="mini-kpi-val">' + formatInt(mcTotPdf) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Totale Netto MC</div><div class="mini-kpi-val">' + formatInt(mcTotEvents) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Vini in Lista</div><div class="mini-kpi-val">' + formatInt(filteredMc.length) + '</div><div class="mini-kpi-sub">Ordine servizio</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like MC</div><div class="mini-kpi-val' + (mcTotFav === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotFav) + '</div><div class="mini-kpi-sub">Solo Masterclass</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted MC</div><div class="mini-kpi-val' + (mcTotTasted === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotTasted) + '</div><div class="mini-kpi-sub">Solo Masterclass</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste MC</div><div class="mini-kpi-val' + (mcTotToTaste === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotToTaste) + '</div><div class="mini-kpi-sub">Solo Masterclass</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('note', 'bf-ico-sm') + ' Note Utenti</div><div class="mini-kpi-val' + (mcTotNotes === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotNotes) + '</div><div class="mini-kpi-sub">Taccuino utenti</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('pdf', 'bf-ico-sm') + ' Schede PDF</div><div class="mini-kpi-val' + (mcTotPdf === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotPdf) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Totale Netto MC</div><div class="mini-kpi-val' + (mcTotEvents === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotEvents) + '</div><div class="mini-kpi-sub">Saldo sessione</div></div>' +
           '</div>' +
 
           '<div class="bento-card">' +
-            '<div class="bento-card-header"><h3 class="bento-card-title">Vini in Degustazione (Ordine di Servizio)</h3><span class="bento-card-tag">' + filteredMc.length + ' vini</span></div>' +
+            '<div class="bento-card-header"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h3 class="bento-card-title">Vini in Degustazione (Ordine di Servizio)</h3><span class="bento-card-tag">' + filteredMc.length + ' vini</span></div>' + renderBarLegendHtml() + '</div>' +
             '<div class="rank-list">' + listHtml + '</div>' +
           '</div>';
 
@@ -4335,7 +4722,7 @@ container.innerHTML =
               AppState.workbook = null; AppState.sheetNames = []; AppState.activeSheet = '';
               AppState.isMasterWorkbook = false; AppState.isJoinedView = false;
               AppState.eventTitle = ''; AppState.logoBaseUrl = '';
-              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = '';
+              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = [];
               updateEventBadgeUI();
               setupSheetSelector([], false);
 
@@ -4475,7 +4862,7 @@ container.innerHTML =
         AppState.fileName = 'demo_event_analytics.csv';
         AppState.workbook = null; AppState.sheetNames = []; AppState.isMasterWorkbook = false;
         AppState.isJoinedView = false; AppState.eventTitle = 'Barolo & Friends Stockholm (Demo)';
-        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = '';
+        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = [];
         AppState.calculatedFields = []; AppState.pivotConfig = null;
         updateEventBadgeUI();
         setupSheetSelector([], false); resetGlobalFilterInputs();
