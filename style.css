@@ -2824,3 +2824,14 @@ body.has-offline-banner {
     opacity: 0.72;
     cursor: wait;
 }
+
+/* === v6.4.6 Online Sync Confirmation Banner Transition === */
+.offline-top-banner {
+    transition: background-color 0.28s ease, border-color 0.28s ease;
+}
+
+.offline-top-banner.is-updated {
+    background: #234D36;
+    color: #FDF8F5;
+    border-bottom: 1px solid rgba(184, 142, 74, 0.65);
+}

@@ -20,7 +20,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.5';
+const APP_VERSION = 'v6.4.6';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -1492,6 +1492,7 @@ function showOfflineBanner(savedAt = null) {
 let appOpenTracked = false;
 
 function hideTopStatusBanner() {
+    clearTimeout(showTopStatusBanner._autoHideTimer);
     const banner = document.getElementById('offline-top-banner');
     if (banner) {
         banner.classList.add('is-hidden');
@@ -1501,16 +1502,27 @@ function hideTopStatusBanner() {
 }
 
 function showTopStatusBanner({ mode, savedAt = null }) {
+    clearTimeout(showTopStatusBanner._autoHideTimer);
     const banner = document.getElementById('offline-top-banner');
     const textEl = document.getElementById('offline-banner-text');
     const closeBtn = document.getElementById('offline-banner-close');
     if (!banner || !textEl) return;
 
     const savedLabel = savedAt ? formatNotebookTimestamp(savedAt) : '';
+    const nowLabel = formatNotebookTimestamp(Date.now());
 
-    if (mode === 'updated') {
-        textEl.textContent = 'Catalogue updated with the latest data from the sheet.';
+    if (mode === 'up_to_date') {
+        textEl.textContent = nowLabel
+            ? `Online • Catalogue up to date (${nowLabel})`
+            : 'Online • Catalogue up to date';
         banner.classList.add('is-updated');
+        showTopStatusBanner._autoHideTimer = setTimeout(hideTopStatusBanner, 3200);
+    } else if (mode === 'updated') {
+        textEl.textContent = nowLabel
+            ? `Online • Catalogue updated with new data (${nowLabel})`
+            : 'Online • Catalogue updated with new data';
+        banner.classList.add('is-updated');
+        showTopStatusBanner._autoHideTimer = setTimeout(hideTopStatusBanner, 4000);
     } else if (mode === 'syncing') {
         textEl.textContent = savedLabel
             ? `Showing saved data (${savedLabel}) • Checking for updates...`
@@ -1518,8 +1530,8 @@ function showTopStatusBanner({ mode, savedAt = null }) {
         banner.classList.remove('is-updated');
     } else {
         textEl.textContent = savedLabel
-            ? `Offline mode: showing saved event data (${savedLabel}).`
-            : 'Offline mode: showing saved event data.';
+            ? `Offline mode • Showing saved data (${savedLabel})`
+            : 'Offline mode • Showing saved data';
         banner.classList.remove('is-updated');
     }
 
@@ -1616,13 +1628,13 @@ async function init() {
             throw new Error('Invalid event payload');
         }
 
-        const hasChanged = !initialCached || JSON.stringify(data) !== JSON.stringify(initialCached.data);
+        const isDataChanged = !initialCached || JSON.stringify(data) !== JSON.stringify(initialCached.data);
         saveEventDataCache(sheetId, data);
 
-        if (hasChanged) {
+        if (isDataChanged) {
             applyCatalogData(data, { bannerMode: initialCached ? 'updated' : 'none' });
         } else {
-            hideTopStatusBanner();
+            showTopStatusBanner({ mode: 'up_to_date' });
         }
     } catch (err) {
         console.warn('Online fetch failed, checking offline cache:', err);
