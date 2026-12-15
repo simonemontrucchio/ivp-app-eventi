@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio v6.1 — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.3 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -656,7 +656,7 @@
       border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
     }
     .mc-winner-box {
-      background: var(--ok-soft); border: 1px solid #a7f3d0; border-radius: 10px;
+      background: var(--success-soft); border: 1px solid #a7f3d0; border-radius: 10px;
       padding: 10px 12px; font-size: 12.5px; color: var(--text-primary);
     }
     .mc-laggard-box {
@@ -674,13 +674,41 @@
       border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 8px;
     }
 
+
+    /* ================= STILE v6.2: MAPPA EVENTO + COMPATTA MASTERCLASS + NOTE/PDF ================= */
+    .map-card-box {
+      background: linear-gradient(135deg, #FFFFFF 0%, #FCF8F2 100%);
+      border: 1px solid var(--gold-border); border-radius: 14px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .map-preview-frame {
+      border: 1px solid var(--border-color); border-radius: 10px; background: #FFFFFF;
+      padding: 8px; text-align: center;
+    }
+    .map-preview-img {
+      max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; display: inline-block;
+    }
+
+    .mc-compact-row {
+      border: 1px solid var(--border-color); background: #FCFBF8; border-radius: 10px;
+      padding: 10px 13px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .mc-compact-row.is-top {
+      border-color: var(--gold-border); background: #FFFCF6;
+    }
+    .mc-row-grid {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .mc-meta-inline {
+      font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;
+    }
+
     /* ================= STAMPA / PDF A4 PERFETTA (@media print) ================= */
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        color-adjust: exact !important;
       }
       html, body { background: #FFFFFF !important; font-size: 11.5px !important; }
       body::before,
@@ -750,7 +778,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.1</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.3</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -1065,10 +1093,11 @@
     (function () {
       'use strict';
 
-      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v61';
+      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v63';
       var JOINED_SHEET_KEY = '__JOINED_MASTER__';
       var SMART_INSIGHTS_ID = 'smart_insights';
       var PRODUCER_DETAIL_ID = 'producer_detail';
+      var MASTERCLASS_CARD_ID = 'ev_masterclass_card';
       var TECH_HIDDEN_COLS = [
         'timestamp', 'deviceId', 'sessionId', 'eventId', 'targetId',
         'action', 'extra', 'delta', 'Logo Cantina', 'Email Cantina',
@@ -1120,6 +1149,8 @@
         selectedProducerName: '',
         masterclassesCatalog: [],
         selectedMasterclassTitle: '__ALL__',
+        floorPlanUrl: '',
+        territoryMapPdfUrl: '',
         rawRows: [],
         calculatedFields: [],
         enrichedRows: [],
@@ -1284,7 +1315,8 @@
 
         if (!AppState.hasLoadedData || AppState.studioMode ||
             AppState.activeSmartViewId === SMART_INSIGHTS_ID ||
-            AppState.activeSmartViewId === PRODUCER_DETAIL_ID) {
+            AppState.activeSmartViewId === PRODUCER_DETAIL_ID ||
+            AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
           banner.classList.remove('visible');
           return;
         }
@@ -1538,6 +1570,8 @@
           var city = infoMap.city || '';
           var country = infoMap.country || '';
           AppState.logoBaseUrl = infoMap.logobaseurl || infoMap.logo_base_url || '';
+          AppState.floorPlanUrl = infoMap.floorplanimage || infoMap.floor_plan_image || infoMap.floorplanurl || '';
+          AppState.territoryMapPdfUrl = infoMap.territorymappdfurl || infoMap.territory_map_pdf_url || '';
           if (title || city) {
             if (title && city && title.toLowerCase().indexOf(city.toLowerCase()) === -1) {
               AppState.eventTitle = title + ' ' + city;
@@ -2096,6 +2130,8 @@
           renderSmartInsightsDashboard();
         } else if (AppState.activeSmartViewId === PRODUCER_DETAIL_ID) {
           renderProducerDetailView();
+        } else if (AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
+          renderMasterclassCardView();
         } else {
           renderPivotTable(true);
         }
@@ -2316,11 +2352,36 @@
       }
 
       function openProducerCardByName(producerName) {
-        if (!producerName || producerName === '-') return;
-        AppState.selectedProducerName = producerName;
+        var cleanP = cleanStr(producerName);
+        if (!cleanP || cleanP === '-') return;
+        var matched = AppState.producersMapByName[cleanP.toLowerCase()];
+        if (!matched) {
+          matched = AppState.producersCatalog.find(function (c) {
+            return c.name.toLowerCase() === cleanP.toLowerCase() || c.slug.toLowerCase() === cleanP.toLowerCase();
+          });
+        }
+        if (!matched) {
+          matched = {
+            slug: cleanP.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+            name: cleanP,
+            table: '-',
+            city: '-',
+            organic: '-',
+            marketStatus: '-',
+            importerName: '-',
+            contactName: '',
+            contactRole: '',
+            contactEmail: '',
+            logoUrl: ''
+          };
+          AppState.producersMapByName[cleanP.toLowerCase()] = matched;
+          AppState.producersCatalog.push(matched);
+        }
+        AppState.selectedProducerName = matched.name;
         AppState.activeSmartViewId = PRODUCER_DETAIL_ID;
         renderSmartViewsBar();
         renderProducerDetailView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
 
@@ -2343,6 +2404,9 @@
         }
         if (kind === 'table') {
           return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>';
+        }
+        if (kind === 'map') {
+          return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>';
         }
         return '<svg class="' + sizeCls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
       }
@@ -2374,10 +2438,10 @@
           pills.push('<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(w.totaste) + '</span>');
         }
         if (w.notes > 0) {
-          pills.push('<span class="stat-pill">' + formatInt(w.notes) + ' Note</span>');
+          pills.push('<span class="stat-pill" title="Note scritte dagli utenti">' + (w.notes === 1 ? '1 Nota utente' : formatInt(w.notes) + ' Note utenti') + '</span>');
         }
         if (w.pdfs > 0) {
-          pills.push('<span class="stat-pill stat-pill-gold">' + formatInt(w.pdfs) + ' PDF</span>');
+          pills.push('<span class="stat-pill stat-pill-gold" title="Schede tecniche PDF scaricate/aperte">' + (w.pdfs === 1 ? '1 Scheda PDF' : formatInt(w.pdfs) + ' Schede PDF') + '</span>');
         }
         if (!pills.length) {
           pills.push('<span class="stat-pill stat-pill-primary">' + formatInt(w.score) + ' Netti</span>');
@@ -2438,7 +2502,7 @@
         var slotMap = {};
 
         var wineMasterclass = 0, wineDesk = 0;
-        var wineTastedTotal = 0, wineFavTotal = 0, wineToTasteTotal = 0, wineNoteTotal = 0;
+        var wineTastedTotal = 0, wineFavTotal = 0, wineToTasteTotal = 0, wineNoteTotal = 0, winePdfTotal = 0;
 
         for (var i = 0; i < rows.length; i++) {
           var r = rows[i];
@@ -2473,6 +2537,7 @@
             else if (act === 'wine_favourite') wineFavTotal += Math.max(0, dNum);
             else if (act === 'wine_totaste') wineToTasteTotal += Math.max(0, dNum);
             else if (act === 'wine_note') wineNoteTotal += Math.max(0, dNum);
+            else if (act === 'pdf_open') winePdfTotal += Math.max(0, dNum);
 
             var wName = (r['Vino'] && r['Vino'] !== '-') ? r['Vino'] : (r['Elemento'] || '-');
             var wProd = (r['Produttore'] && r['Produttore'] !== '-') ? r['Produttore'] : '-';
@@ -2772,8 +2837,8 @@
           renderCompareBlock('Canale Apertura App', appPwaShare, 'App Installata PWA (' + formatInt(appOpenPwa) + ')', (appOpenBase > 0 ? 100 - appPwaShare : 0), 'Browser Web (' + formatInt(appOpenBrowser) + ')', 'gold') +
           renderCompareBlock('Comportamento Sui Vini', tastedPct, 'Assaggiati (' + formatInt(wineTastedTotal) + ')', savedPct, 'Cuori + Da Assaggiare (' + formatInt(wineSavedTotal) + ')', 'green') +
           '<div class="notes-callout">' +
-            '<strong>Valore delle Note di Degustazione (' + formatInt(wineNoteTotal) + ' rilevate):</strong> ' +
-            'il testo libero inserito dal visitatore resta privato sul suo taccuino/dispositivo e non compare nel log aggregato, ma ogni evento Nota segnala un approfondimento qualificato ad alto interesse (recuperabile dal taccuino se necessario).' +
+            '<strong>Note utenti (' + formatInt(wineNoteTotal) + '):</strong> testi scritti dagli utenti sul proprio taccuino (non leggibili nel log aggregato, ma indice di approfondimento attivo).' +
+            ' &bull; <strong>Schede PDF (' + formatInt(winePdfTotal) + '):</strong> schede tecniche dei vini caricate dai produttori e aperte/scaricate dagli utenti.' +
           '</div>' +
         '</div>';
 
@@ -2836,7 +2901,41 @@
             '</div>' +
           '</div>';
 
-        dash.innerHTML = html + '<div class="bento-grid">' + cardAHtml + cardBHtml + cardCHtml + cardDHtml + '</div>' + actionPlanHtml;
+        var mapCardHtml = '';
+        if (AppState.floorPlanUrl || AppState.territoryMapPdfUrl) {
+          var hasImg = isSafeLogoUrl(AppState.floorPlanUrl);
+          mapCardHtml =
+            '<div class="map-card-box">' +
+              '<div class="bento-card-header" style="margin-bottom:4px;padding-bottom:8px;">' +
+                '<h3 class="bento-card-title">' + bfIconSvg('map', 'bf-ico-md') + ' Mappa / Piantina dell\'Evento</h3>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  (hasImg ? '<button type="button" class="btn btn-gold btn-sm" id="btnToggleMapPreview">Mostra / Nascondi Piantina</button>' : '') +
+                  (AppState.territoryMapPdfUrl ? '<a href="' + escapeHtml(AppState.territoryMapPdfUrl) + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Apri PDF Mappa</a>' : '') +
+                  (hasImg ? '<a href="' + escapeHtml(AppState.floorPlanUrl) + '" target="_blank" rel="noopener" class="btn btn-sm">Apri Immagine in Nuova Scheda</a>' : '') +
+                '</div>' +
+              '</div>' +
+              (hasImg
+                ? '<div id="mapPreviewBox" class="map-preview-frame" style="display:none;"><img id="mapPreviewImgEl" class="map-preview-img" src="' + escapeHtml(AppState.floorPlanUrl) + '" alt="Piantina evento" /></div>'
+                : '<div class="rank-sub">Piantina configurata in Event_Info: ' + escapeHtml(AppState.floorPlanUrl || AppState.territoryMapPdfUrl) + '</div>') +
+            '</div>';
+        }
+        dash.innerHTML = html + '<div class="bento-grid">' + cardAHtml + cardBHtml + cardCHtml + cardDHtml + '</div>' + mapCardHtml + actionPlanHtml;
+        var mapImgEl = document.getElementById('mapPreviewImgEl');
+        if (mapImgEl) {
+          mapImgEl.addEventListener('error', function () {
+            if (mapImgEl.parentNode) {
+              mapImgEl.parentNode.innerHTML = '<div class="rank-sub">Immagine piantina non raggiungibile in locale: verifica il percorso o apri il link.</div>';
+            }
+          });
+        }
+        var mapBtn = document.getElementById('btnToggleMapPreview');
+        if (mapBtn) {
+          mapBtn.addEventListener('click', function () {
+            var box = document.getElementById('mapPreviewBox');
+            if (!box) return;
+            box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+          });
+        }
       }
 
       function renderCompareBlock(title, leftPct, leftLabel, rightPct, rightLabel, rightTheme) {
@@ -3033,6 +3132,12 @@
 
         var selectedName = AppState.selectedProducerName;
         var prodObj = selectedName ? AppState.producersMapByName[selectedName.toLowerCase()] : null;
+        if (!prodObj && selectedName) {
+          prodObj = catalog.find(function (c) {
+            return c.name.toLowerCase().indexOf(selectedName.toLowerCase()) !== -1 ||
+                   selectedName.toLowerCase().indexOf(c.name.toLowerCase()) !== -1;
+          });
+        }
         if (!prodObj) {
           prodObj = catalog[0];
           AppState.selectedProducerName = prodObj.name;
@@ -3047,7 +3152,13 @@
         for (var i = 0; i < rows.length; i++) {
           var r = rows[i];
           var rProd = cleanStr(r['Produttore']);
-          if (rProd.toLowerCase() !== prodObj.name.toLowerCase()) continue;
+          var tid = cleanStr(r.targetId).toLowerCase();
+          var matchesBySlug = prodObj.slug && (tid === prodObj.slug.toLowerCase() || tid.indexOf(prodObj.slug.toLowerCase() + '_') === 0);
+          var matchesByMc = AppState.masterclassesCatalog.some(function (m) {
+            return cleanStr(m.wineryName).toLowerCase() === prodObj.name.toLowerCase() &&
+                   cleanStr(m.slug).toLowerCase() === tid;
+          });
+          if (rProd.toLowerCase() !== prodObj.name.toLowerCase() && !matchesBySlug && !matchesByMc) continue;
 
           var act = cleanStr(r.action).toLowerCase();
           var ext = cleanStr(r.extra).toLowerCase();
@@ -3293,22 +3404,22 @@
           });
         }
 
-var mcDedicatedCardHtml = '';
+        var mcDedicatedCardHtml = '';
         if (prodMcWines.length > 0) {
           var mcCardsInner = prodMcWines.map(function (mw) {
             var mHasZero = (mw.fav === 0 && mw.tasted === 0 && mw.totaste === 0 && mw.notes === 0 && mw.pdfs === 0);
             var mMeta = [mw.mcTitle, mw.time, mw.room, mw.denom !== '-' ? mw.denom : '', mw.vintage !== '-' ? mw.vintage : ''].filter(Boolean).join(' \u2022 ');
             return (
               '<div class="mc-dedicated-card">' +
-                '<div class="item-top">' +
-                  '<div class="item-left">' +
+                '<div class="rank-row-top">' +
+                  '<div class="rank-left">' +
                     '<span class="stat-pill stat-pill-gold">#' + escapeHtml(String(mw.servingOrder)) + '</span>' +
                     renderColorDot(mw.color) +
-                    '<div>' +
-                      '<div class="item-name"><span>' + escapeHtml(mw.name) + '</span>' +
+                    '<div class="rank-info">' +
+                      '<div class="rank-name"><span>' + escapeHtml(mw.name) + '</span>' +
                         (mw.isBio ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
                       '</div>' +
-                      '<div class="item-sub">' + escapeHtml(mMeta || 'Vino Masterclass') + '</div>' +
+                      '<div class="rank-sub">' + escapeHtml(mMeta || 'Vino Masterclass') + '</div>' +
                     '</div>' +
                   '</div>' +
                   '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill">0 interazioni MC</span>' : buildWinePillsHtml(mw)) + '</div>' +
@@ -3318,7 +3429,7 @@ var mcDedicatedCardHtml = '';
           }).join('');
           mcDedicatedCardHtml =
             '<div class="bento-card">' +
-              '<div class="bento-card-header"><h3 class="bento-card-title">' + py_bf_icon_svg('tasted', 'bf-ico-md') + ' Vino Masterclass (Dedicato)</h3><span class="bento-card-tag tag-gold">Separato dai Tavoli</span></div>' +
+              '<div class="bento-card-header"><h3 class="bento-card-title">' + bfIconSvg('tasted', 'bf-ico-md') + ' Vino Masterclass (Dedicato)</h3><span class="bento-card-tag">Separato dai Tavoli</span></div>' +
               '<div class="rank-list">' + mcCardsInner + '</div>' +
             '</div>';
         }
@@ -3353,8 +3464,8 @@ container.innerHTML =
             '<div class="mini-kpi"><div class="mini-kpi-label">Assaggi Netti</div><div class="mini-kpi-val">' + formatInt(tasted) + '</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">Cuori Netti</div><div class="mini-kpi-val">' + formatInt(fav) + '</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">Da Provare</div><div class="mini-kpi-val">' + formatInt(totaste) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Note Degust.</div><div class="mini-kpi-val">' + formatInt(notes) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Schede PDF</div><div class="mini-kpi-val">' + formatInt(pdfs) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Note Utenti</div><div class="mini-kpi-val">' + formatInt(notes) + '</div><div class="mini-kpi-sub">Testo su taccuino</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Schede PDF</div><div class="mini-kpi-val">' + formatInt(pdfs) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">Masterclass vs Tavoli</div><div class="mini-kpi-val" style="font-size:15px;">' + mcShare + '% / ' + deskShare + '%</div><div class="mini-kpi-sub">MC ' + formatInt(mcWine) + ' | Tav ' + formatInt(deskWine) + '</div></div>' +
           '</div>' +
 
@@ -3599,7 +3710,7 @@ container.innerHTML =
 
           if (AppState.masterclassesCatalog.length > 0) {
             views.splice(2, 0, {
-              id: 'ev_masterclass_card',
+              id: MASTERCLASS_CARD_ID,
               isMasterclassCard: true,
               label: 'Scheda Masterclass',
               title: 'Scheda Masterclass',
@@ -3776,21 +3887,22 @@ container.innerHTML =
           var hasZero = (entry.fav === 0 && entry.tasted === 0 && entry.totaste === 0 && entry.notes === 0 && entry.pdfs === 0);
           var barPct = hasZero ? 0 : Math.max(5, Math.min(100, Math.round((entry.rankPts / maxRankPts) * 100)));
 
-          var pills = [];
-          if (entry.fav > 0) pills.push('<span class="stat-pill stat-pill-primary">' + bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(entry.fav) + '</span>');
-          if (entry.tasted > 0) pills.push('<span class="stat-pill">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(entry.tasted) + '</span>');
-          if (entry.totaste > 0) pills.push('<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(entry.totaste) + '</span>');
+          // Pillole comparabili su ogni vino per confrontare subito Like, Tasted, To taste, Note e PDF
+          var pills = [
+            '<span class="stat-pill ' + (entry.fav > 0 ? 'stat-pill-primary' : '') + '">' + bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(entry.fav) + '</span>',
+            '<span class="stat-pill">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(entry.tasted) + '</span>',
+            '<span class="stat-pill">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(entry.totaste) + '</span>'
+          ];
           if (entry.notes > 0) pills.push('<span class="stat-pill">' + formatInt(entry.notes) + ' Note</span>');
           if (entry.pdfs > 0) pills.push('<span class="stat-pill stat-pill-gold">' + formatInt(entry.pdfs) + ' PDF</span>');
-          if (hasZero) pills.push('<span class="stat-pill">0 interazioni</span>');
 
           var subParts = [it.denomination, formatVintage(it.vintage), it.color].filter(function (x) { return x && x !== '-'; });
           if (selTitle === '__ALL__' && it.title) subParts.push(it.title);
 
           return (
-            '<div class="mc-wine-card' + (isTop ? ' is-top' : '') + '">' +
-              '<div class="item-top">' +
-                '<div class="item-left">' +
+            '<div class="mc-compact-row' + (isTop ? ' is-top' : '') + '">' +
+              '<div class="mc-row-grid">' +
+                '<div class="rank-left">' +
                   '<span class="medal-circle ' + (isTop ? 'medal-1' : 'medal-other') + '">#' + escapeHtml(String(entry.orderNum)) + '</span>' +
                   renderColorDot(it.color) +
                   '<div class="rank-info">' +
@@ -3798,7 +3910,7 @@ container.innerHTML =
                       (isTop ? '<span class="stat-pill stat-pill-gold" style="font-size:10px;padding:1px 6px;">Top MC</span>' : '') +
                       (cleanStr(it.organic).toLowerCase() === 'true' ? '<span class="stat-pill stat-pill-green" style="font-size:10px;padding:1px 6px;">' + bfIconSvg('bio', 'bf-ico-sm') + ' Bio</span>' : '') +
                     '</div>' +
-                    '<div class="item-sub">' +
+                    '<div class="mc-meta-inline">' +
                       clickableProducerLink(it.wineryName) +
                       (subParts.length ? (' \u2022 ' + escapeHtml(subParts.join(' \u2022 '))) : '') +
                     '</div>' +
@@ -3825,12 +3937,13 @@ container.innerHTML =
             '<div class="mc-laggard-box">' + lowHtml + '</div>' +
           '</div>' +
 
-          '<div class="producer-mini-kpis" style="grid-template-columns:repeat(6,minmax(115px,1fr));">' +
+          '<div class="producer-mini-kpis">' +
             '<div class="mini-kpi"><div class="mini-kpi-label">Vini in Lista</div><div class="mini-kpi-val">' + formatInt(filteredMc.length) + '</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like MC</div><div class="mini-kpi-val">' + formatInt(mcTotFav) + '</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted MC</div><div class="mini-kpi-val">' + formatInt(mcTotTasted) + '</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste MC</div><div class="mini-kpi-val">' + formatInt(mcTotToTaste) + '</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Note / PDF</div><div class="mini-kpi-val">' + formatInt(mcTotNotes) + ' / ' + formatInt(mcTotPdf) + '</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Note Utenti</div><div class="mini-kpi-val">' + formatInt(mcTotNotes) + '</div><div class="mini-kpi-sub">Taccuino utenti</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Schede PDF</div><div class="mini-kpi-val">' + formatInt(mcTotPdf) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">Totale Netto MC</div><div class="mini-kpi-val">' + formatInt(mcTotEvents) + '</div></div>' +
           '</div>' +
 
@@ -3842,12 +3955,6 @@ container.innerHTML =
         document.getElementById('mcFilterSelect').addEventListener('change', function (e) {
           AppState.selectedMasterclassTitle = e.target.value;
           renderMasterclassCardView();
-        });
-
-        container.querySelectorAll('[data-open-producer]').forEach(function (el) {
-          el.addEventListener('click', function () {
-            openProducerCardByName(el.getAttribute('data-open-producer'));
-          });
         });
 
         animateSmartBars(container);
@@ -3990,7 +4097,7 @@ container.innerHTML =
 
       function resizeActivePlotlyChart() {
         var area = document.querySelector('#pivotOutput .pvtRendererArea');
-        if (!area || AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID) return;
+        if (!area || AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID || AppState.activeSmartViewId === MASTERCLASS_CARD_ID) return;
         var plotEl = area.querySelector('.js-plotly-plot');
         if (plotEl && window.Plotly) {
           var w = Math.max(area.clientWidth - 20, 340);
@@ -4071,7 +4178,7 @@ container.innerHTML =
       }
 
       function getDefaultAnalyticalPivotConfig() {
-        var views = getSmartViewsList().filter(function (v) { return !v.isSmartDashboard && !v.isProducerDetail; });
+        var views = getSmartViewsList().filter(function (v) { return !v.isSmartDashboard && !v.isProducerDetail && !v.isMasterclassCard; });
         if (views.length > 0) {
           return sanitizePivotConfig(views[0].config);
         }
@@ -4485,7 +4592,7 @@ container.innerHTML =
       }
 
       function exportToExcel() {
-        var pivotVisible = AppState.activeSmartViewId !== SMART_INSIGHTS_ID && AppState.activeSmartViewId !== PRODUCER_DETAIL_ID;
+        var pivotVisible = AppState.activeSmartViewId !== SMART_INSIGHTS_ID && AppState.activeSmartViewId !== PRODUCER_DETAIL_ID && AppState.activeSmartViewId !== MASTERCLASS_CARD_ID;
         var tableEl = pivotVisible ? document.querySelector('#pivotOutput .pvtRendererArea table.pvtTable') : null;
         var base = AppState.fileName.replace(/\.[^/.]+$/, '');
         if (tableEl) {
@@ -4501,7 +4608,7 @@ container.innerHTML =
       }
 
       function downloadPlotlyPng() {
-        if (AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID) {
+        if (AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID || AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
           showToast('Usa "Stampa / PDF" oppure passa a un grafico Plotly per scaricare il PNG.', 'info');
           return;
         }
@@ -4573,9 +4680,9 @@ container.innerHTML =
         });
 
         document.getElementById('btnStudioToggle').addEventListener('click', function () {
-          if (AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID) {
+          if (AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID || AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
             AppState.studioMode = true;
-            var views = getSmartViewsList().filter(function (v) { return !v.isSmartDashboard && !v.isProducerDetail; });
+            var views = getSmartViewsList().filter(function (v) { return !v.isSmartDashboard && !v.isProducerDetail && !v.isMasterclassCard; });
             if (views.length > 0) {
               activateSmartView(views[0]);
             }
@@ -4637,7 +4744,16 @@ container.innerHTML =
 
         var presetDropdown = document.getElementById('presetDropdown');
         document.getElementById('btnPresets').addEventListener('click', function (e) { e.stopPropagation(); renderPresetList(); presetDropdown.classList.toggle('open'); });
-        document.addEventListener('click', function (e) { if (!e.target.closest('#presetDropdownWrap')) presetDropdown.classList.remove('open'); });
+        document.addEventListener('click', function (e) {
+          if (!e.target.closest('#presetDropdownWrap')) presetDropdown.classList.remove('open');
+          var prodTarget = e.target.closest('[data-open-producer]');
+          if (prodTarget) {
+            e.preventDefault();
+            e.stopPropagation();
+            var pName = prodTarget.getAttribute('data-open-producer');
+            openProducerCardByName(pName);
+          }
+        });
         document.getElementById('btnSavePresetModal').addEventListener('click', function () {
           presetDropdown.classList.remove('open'); document.getElementById('presetNameInput').value = ''; openModal('savePresetModal');
         });
