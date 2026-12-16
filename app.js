@@ -20,7 +20,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.8';
+const APP_VERSION = 'v6.4.9';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
