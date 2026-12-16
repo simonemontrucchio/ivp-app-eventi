@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio v6.5 — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.6 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -787,12 +787,82 @@
       color: var(--success);
     }
 
+
+    /* ================= STILE v6.6: ISCRITTI FORM WALK-AROUND & MASTERCLASS ================= */
+    .reg-topbar-box {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, #FCF9F4 0%, #F7F0E4 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 4px 10px;
+      flex-wrap: wrap;
+    }
+    .reg-topbar-box.visible {
+      display: inline-flex;
+    }
+    .reg-topbar-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .reg-field-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .reg-input-sm {
+      width: 66px;
+      padding: 3px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .reg-input-sm:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(179, 37, 67, 0.14);
+    }
+    .reg-total-pill {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-dark);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stat-pill-adoption {
+      background: #fdf2f4;
+      border-color: var(--primary-border);
+      color: var(--primary-dark);
+    }
+
     /* ================= STAMPA / PDF A4 PERFETTA (@media print) ================= */
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+        color-adjust: exact !important;
       }
       html, body { background: #FFFFFF !important; font-size: 11.5px !important; }
       body::before,
@@ -862,7 +932,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.5</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.6</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -889,6 +959,25 @@
         <strong id="fileNameLabel">-</strong>
         <span class="meta-pill" id="rowCountBadge">0 righe</span>
         <span class="meta-pill" id="colCountBadge">0 col</span>
+      </div>
+
+      <div id="registrationsTopWrap" class="reg-topbar-box" title="Inserisci il numero di iscritti dai form online (pubblici distinti: Walk-Around + Masterclass) per calcolare il tasso di adozione dell'app e la penetrazione reale">
+        <span class="reg-topbar-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Iscritti Form:
+        </span>
+        <label class="reg-field-inline" for="regWalkAroundInput">
+          <span>Walk-Around</span>
+          <input type="number" id="regWalkAroundInput" class="reg-input-sm" min="0" step="1" placeholder="es. 180" />
+        </label>
+        <label class="reg-field-inline" for="regMcTotalInput">
+          <span>Masterclass</span>
+          <input type="number" id="regMcTotalInput" class="reg-input-sm" min="0" step="1" placeholder="es. 30" />
+        </label>
+        <span id="regTotalBadge" class="reg-total-pill" style="display:none;">Tot: 0</span>
       </div>
     </div>
 
@@ -1177,7 +1266,8 @@
     (function () {
       'use strict';
 
-      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v65';
+      var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v66';
+      var STORAGE_REG_KEY = 'mini_tableau_bi_registrations_v66';
       var JOINED_SHEET_KEY = '__JOINED_MASTER__';
       var SMART_INSIGHTS_ID = 'smart_insights';
       var PRODUCER_DETAIL_ID = 'producer_detail';
@@ -1237,6 +1327,11 @@
         selectedMasterclassTitle: '__ALL__',
         floorPlanUrl: '',
         territoryMapPdfUrl: '',
+        regWalkAround: 0,
+        regMcTotal: 0,
+        regMcBySession: {},
+        excelRegWalkAround: 0,
+        excelRegMcTotal: 0,
         rawRows: [],
         calculatedFields: [],
         enrichedRows: [],
@@ -1355,6 +1450,122 @@
         document.getElementById('fileBadge').classList.add('visible');
       }
 
+      function parsePositiveInt(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        var n = parseInt(String(val).replace(/[^\d]/g, ''), 10);
+        return (Number.isFinite(n) && n > 0) ? n : 0;
+      }
+
+      function getRegistrationStorageKeyName() {
+        return cleanStr(AppState.eventTitle || AppState.fileName || 'default_event').toLowerCase();
+      }
+
+      function loadRegistrationsForCurrentEvent() {
+        var evKey = getRegistrationStorageKeyName();
+        var allSaved = {};
+        try {
+          allSaved = JSON.parse(localStorage.getItem(STORAGE_REG_KEY) || '{}') || {};
+        } catch (e) {
+          allSaved = {};
+        }
+        var entry = allSaved[evKey] || null;
+        if (entry) {
+          AppState.regWalkAround = parsePositiveInt(entry.walkAround);
+          AppState.regMcTotal = parsePositiveInt(entry.mcTotal);
+          AppState.regMcBySession = (entry.mcBySession && typeof entry.mcBySession === 'object') ? entry.mcBySession : {};
+        } else {
+          AppState.regWalkAround = AppState.excelRegWalkAround || 0;
+          AppState.regMcTotal = AppState.excelRegMcTotal || 0;
+          AppState.regMcBySession = {};
+        }
+        syncRegistrationTopbarUI();
+      }
+
+      function saveRegistrationsForCurrentEvent() {
+        var evKey = getRegistrationStorageKeyName();
+        var allSaved = {};
+        try {
+          allSaved = JSON.parse(localStorage.getItem(STORAGE_REG_KEY) || '{}') || {};
+        } catch (e) {
+          allSaved = {};
+        }
+        allSaved[evKey] = {
+          walkAround: AppState.regWalkAround || 0,
+          mcTotal: AppState.regMcTotal || 0,
+          mcBySession: AppState.regMcBySession || {}
+        };
+        try {
+          localStorage.setItem(STORAGE_REG_KEY, JSON.stringify(allSaved));
+        } catch (e) {}
+      }
+
+      function getEffectiveMcTotalRegistrations() {
+        if (AppState.regMcTotal > 0) return AppState.regMcTotal;
+        var sumSess = 0;
+        var map = AppState.regMcBySession || {};
+        Object.keys(map).forEach(function (k) {
+          sumSess += parsePositiveInt(map[k]);
+        });
+        return sumSess;
+      }
+
+      function getEffectiveMcSessionRegistrations(sessionTitle, totalDistinctSessions) {
+        var map = AppState.regMcBySession || {};
+        if (sessionTitle && sessionTitle !== '__ALL__') {
+          var sVal = parsePositiveInt(map[sessionTitle]);
+          if (sVal > 0) return sVal;
+          if ((totalDistinctSessions || 1) <= 1 && AppState.regMcTotal > 0) return AppState.regMcTotal;
+          return AppState.regMcTotal > 0 ? AppState.regMcTotal : 0;
+        }
+        return getEffectiveMcTotalRegistrations();
+      }
+
+      function getTotalEventRegistrations() {
+        return (AppState.regWalkAround || 0) + getEffectiveMcTotalRegistrations();
+      }
+
+      function syncRegistrationTopbarUI() {
+        var wrap = document.getElementById('registrationsTopWrap');
+        var waInp = document.getElementById('regWalkAroundInput');
+        var mcInp = document.getElementById('regMcTotalInput');
+        var totBadge = document.getElementById('regTotalBadge');
+        if (!wrap || !waInp || !mcInp || !totBadge) return;
+
+        if (AppState.hasLoadedData && AppState.isEventLogMode) {
+          wrap.classList.add('visible');
+        } else {
+          wrap.classList.remove('visible');
+        }
+
+        if (document.activeElement !== waInp) {
+          waInp.value = AppState.regWalkAround > 0 ? String(AppState.regWalkAround) : '';
+        }
+        var effMcTot = getEffectiveMcTotalRegistrations();
+        if (document.activeElement !== mcInp) {
+          mcInp.value = AppState.regMcTotal > 0 ? String(AppState.regMcTotal) : (effMcTot > 0 ? String(effMcTot) : '');
+        }
+
+        var tot = getTotalEventRegistrations();
+        if (tot > 0) {
+          totBadge.style.display = 'inline-flex';
+          totBadge.textContent = 'Tot: ' + formatInt(tot);
+        } else {
+          totBadge.style.display = 'none';
+        }
+      }
+
+      function refreshViewsAfterRegistrationChange() {
+        syncRegistrationTopbarUI();
+        updateKPIs();
+        if (AppState.activeSmartViewId === SMART_INSIGHTS_ID) {
+          renderSmartInsightsDashboard();
+        } else if (AppState.activeSmartViewId === PRODUCER_DETAIL_ID) {
+          renderProducerDetailView();
+        } else if (AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
+          renderMasterclassCardView();
+        }
+      }
+
       function updatePrintHeader() {
         var titleEl = document.getElementById('printReportTitle');
         var metaEl = document.getElementById('printReportMeta');
@@ -1373,10 +1584,26 @@
         if (AppState.timeFrom || AppState.timeTo) filterNotes.push('Orario: ' + (AppState.timeFrom || '00:00') + ' - ' + (AppState.timeTo || '23:59'));
         if (AppState.globalSearch.trim()) filterNotes.push('Ricerca: "' + AppState.globalSearch.trim() + '"');
 
+        var regPrintLine = '';
+        if (AppState.isEventLogMode) {
+          var pTotReg = getTotalEventRegistrations();
+          var pWaReg = AppState.regWalkAround || 0;
+          var pMcReg = getEffectiveMcTotalRegistrations();
+          if (pTotReg > 0) {
+            var pUniqDevs = new Set();
+            AppState.filteredRows.forEach(function (r) { var d = cleanStr(r.deviceId); if (d) pUniqDevs.add(d); });
+            var pAdopt = formatPctOfUsers(pUniqDevs.size, pTotReg);
+            regPrintLine = '<br/><strong>Iscritti Form:</strong> ' + formatInt(pTotReg) +
+              ' (Walk-Around: ' + formatInt(pWaReg) + ' | Masterclass: ' + formatInt(pMcReg) + ')' +
+              (pAdopt ? ' &bull; <strong>Adozione App:</strong> ' + pAdopt + ' (' + formatInt(pUniqDevs.size) + ' dispositivi)' : '');
+          }
+        }
+
         titleEl.textContent = mainTitle + ' \u2014 ' + viewLabel;
         metaEl.innerHTML =
           '<strong>File:</strong> ' + escapeHtml(AppState.fileName) +
           ' &bull; <strong>Record attivi:</strong> ' + formatInt(AppState.filteredRows.length) + ' / ' + formatInt(AppState.enrichedRows.length) +
+          regPrintLine +
           (filterNotes.length ? ('<br/><strong>Filtri:</strong> ' + escapeHtml(filterNotes.join(' | '))) : '') +
           '<br/><strong>Generato il:</strong> ' + dateStr;
       }
@@ -1644,6 +1871,8 @@
 
         AppState.eventTitle = '';
         AppState.logoBaseUrl = '';
+        AppState.excelRegWalkAround = 0;
+        AppState.excelRegMcTotal = 0;
 
         if (sInfo && wb.Sheets[sInfo]) {
           var infoRows = XLSX.utils.sheet_to_json(wb.Sheets[sInfo], { defval: '', raw: true });
@@ -1659,6 +1888,12 @@
           AppState.logoBaseUrl = infoMap.logobaseurl || infoMap.logo_base_url || '';
           AppState.floorPlanUrl = infoMap.floorplanimage || infoMap.floor_plan_image || infoMap.floorplanurl || '';
           AppState.territoryMapPdfUrl = infoMap.territorymappdfurl || infoMap.territory_map_pdf_url || '';
+          AppState.excelRegWalkAround = parsePositiveInt(
+            infoMap.registeredwalkaround || infoMap.walkaroundregistrations || infoMap.iscrittiwalkaround || infoMap.walk_around_registrations || ''
+          );
+          AppState.excelRegMcTotal = parsePositiveInt(
+            infoMap.registeredmasterclass || infoMap.masterclassregistrations || infoMap.iscrittimasterclass || infoMap.masterclass_registrations || ''
+          );
           if (title || city) {
             if (title && city && title.toLowerCase().indexOf(city.toLowerCase()) === -1) {
               AppState.eventTitle = title + ' ' + city;
@@ -2380,9 +2615,18 @@
 
           var effectivePwaInstalls = pwaInstalledDevices.size > 0 ? pwaInstalledDevices.size : pwaAnyDevices.size;
           var pwaPct = visitors.size > 0 ? Math.min(100, Math.round((effectivePwaInstalls / visitors.size) * 100)) : 0;
+          var totRegEv = getTotalEventRegistrations();
+          var evAdoptPct = (totRegEv > 0 && visitors.size > 0) ? formatPctOfUsers(visitors.size, totRegEv) : '';
+          var pwaRegPct = (totRegEv > 0 && effectivePwaInstalls > 0) ? formatPctOfUsers(effectivePwaInstalls, totRegEv) : '';
 
           document.getElementById('kpiEvVisitors').textContent = formatKpiNum(visitors.size);
-          document.getElementById('kpiEvVisitorsSub').textContent = rows.length + ' eventi (volume grezzo)';
+          if (totRegEv > 0) {
+            document.getElementById('kpiEvVisitorsSub').textContent = 'Adozione App: ' + (evAdoptPct || '0%') + ' su ' + formatInt(totRegEv) + ' iscritti';
+            document.getElementById('kpiEvVisitorsSub').title = formatInt(rows.length) + ' eventi nel log | Walk-Around: ' + formatInt(AppState.regWalkAround || 0) + ' iscritti | Masterclass: ' + formatInt(getEffectiveMcTotalRegistrations()) + ' iscritti';
+          } else {
+            document.getElementById('kpiEvVisitorsSub').textContent = rows.length + ' eventi (inserisci iscritti in alto)';
+            document.getElementById('kpiEvVisitorsSub').title = 'Inserisci gli iscritti Walk-Around e Masterclass nella barra in alto per calcolare il tasso di adozione dell\'app';
+          }
           document.getElementById('kpiEvSessions').textContent = formatKpiNum(sessions.size);
           document.getElementById('kpiEvSessionsSub').textContent = visitors.size > 0
             ? (sessions.size / visitors.size).toFixed(1) + ' sessioni / visitatore'
@@ -2390,7 +2634,8 @@
           document.getElementById('kpiEvAppOpen').textContent = formatKpiNum(appOpens);
           document.getElementById('kpiEvAppOpenSub').textContent = 'PWA: ' + formatKpiNum(appPwa) + ' | Browser: ' + formatKpiNum(appBrowser);
           document.getElementById('kpiEvPwaInstall').textContent = formatKpiNum(effectivePwaInstalls);
-          document.getElementById('kpiEvPwaInstallSub').textContent = pwaPct + '% dei visitatori (' + formatKpiNum(pwaBannerClicks) + ' click banner)';
+          document.getElementById('kpiEvPwaInstallSub').textContent = pwaPct + '% ut. app' +
+            (pwaRegPct ? (' \u2022 ' + pwaRegPct + ' iscritti') : (' (' + formatKpiNum(pwaBannerClicks) + ' click banner)'));
           document.getElementById('kpiEvWineNet').textContent = formatKpiNum(wineNet);
           document.getElementById('kpiEvWineNetSub').textContent = 'Saldo netto — Like: ' + formatKpiNum(wineFav) + ' | Tasted: ' + formatKpiNum(wineTasted);
           document.getElementById('kpiEvProducerDocs').textContent = formatKpiNum(prodOpens + floorPdfOpens);
@@ -2695,17 +2940,21 @@
         return '<span class="clickable-producer" data-open-producer="' + escapeHtml(p) + '" title="Apri scheda di ' + escapeHtml(p) + '">' + escapeHtml(extraLabel || p) + '</span>';
       }
 
-      function buildWinePillsHtml(w, denomUsers, denomLabel) {
+      function buildWinePillsHtml(w, denomUsers, denomLabel, denomRegUsers, denomRegLabel) {
         var pills = [];
         var dUsers = (typeof denomUsers === 'number' && denomUsers > 0) ? denomUsers : 0;
-        var dLbl = denomLabel || 'visitatori unici';
+        var dLbl = denomLabel || 'visitatori unici app';
+        var rUsers = (typeof denomRegUsers === 'number' && denomRegUsers > 0) ? denomRegUsers : 0;
+        var rLbl = denomRegLabel || 'iscritti';
 
         if (w.fav > 0) {
           var favBase = (typeof w.uniqFavUsers === 'number' && w.uniqFavUsers > 0) ? w.uniqFavUsers : w.fav;
           var favPct = dUsers > 0 ? formatPctOfUsers(favBase, dUsers) : '';
-          var favTitle = dUsers > 0
-            ? ('Preferito dal ' + favPct + ' (' + formatInt(favBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')')
-            : 'Vino salvato nei Preferiti (Like netti)';
+          var favRegPct = rUsers > 0 ? formatPctOfUsers(favBase, rUsers) : '';
+          var favTitleParts = [];
+          if (dUsers > 0) favTitleParts.push('Preferito dal ' + favPct + ' (' + formatInt(favBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')');
+          if (rUsers > 0) favTitleParts.push(favRegPct + ' degli iscritti (' + formatInt(favBase) + ' su ' + formatInt(rUsers) + ' ' + rLbl + ')');
+          var favTitle = favTitleParts.length ? favTitleParts.join(' \u2022 ') : 'Vino salvato nei Preferiti (Like netti)';
           pills.push(
             '<span class="stat-pill stat-pill-primary" title="' + escapeHtml(favTitle) + '">' +
               bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(w.fav) +
@@ -2716,17 +2965,21 @@
         if (w.tasted > 0) {
           var tasBase = (typeof w.uniqTastedUsers === 'number' && w.uniqTastedUsers > 0) ? w.uniqTastedUsers : w.tasted;
           var tasPct = dUsers > 0 ? formatPctOfUsers(tasBase, dUsers) : '';
-          var tasTitle = dUsers > 0
-            ? ('Assaggiato dal ' + tasPct + ' (' + formatInt(tasBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')')
-            : 'Assaggi registrati (Tasted netti)';
+          var tasRegPct = rUsers > 0 ? formatPctOfUsers(tasBase, rUsers) : '';
+          var tasTitleParts = [];
+          if (dUsers > 0) tasTitleParts.push('Assaggiato dal ' + tasPct + ' (' + formatInt(tasBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')');
+          if (rUsers > 0) tasTitleParts.push(tasRegPct + ' su ' + formatInt(rUsers) + ' ' + rLbl);
+          var tasTitle = tasTitleParts.length ? tasTitleParts.join(' \u2022 ') : 'Assaggi registrati (Tasted netti)';
           pills.push('<span class="stat-pill" title="' + escapeHtml(tasTitle) + '">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(w.tasted) + '</span>');
         }
         if (w.totaste > 0) {
           var ttBase = (typeof w.uniqToTasteUsers === 'number' && w.uniqToTasteUsers > 0) ? w.uniqToTasteUsers : w.totaste;
           var ttPct = dUsers > 0 ? formatPctOfUsers(ttBase, dUsers) : '';
-          var ttTitle = dUsers > 0
-            ? ('Salvato in To taste dal ' + ttPct + ' (' + formatInt(ttBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')')
-            : 'Salvato in lista Da assaggiare (To taste)';
+          var ttRegPct = rUsers > 0 ? formatPctOfUsers(ttBase, rUsers) : '';
+          var ttTitleParts = [];
+          if (dUsers > 0) ttTitleParts.push('Salvato in To taste dal ' + ttPct + ' (' + formatInt(ttBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')');
+          if (rUsers > 0) ttTitleParts.push(ttRegPct + ' su ' + formatInt(rUsers) + ' ' + rLbl);
+          var ttTitle = ttTitleParts.length ? ttTitleParts.join(' \u2022 ') : 'Salvato in lista Da assaggiare (To taste)';
           pills.push('<span class="stat-pill" title="' + escapeHtml(ttTitle) + '">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(w.totaste) + '</span>');
         }
         if (w.notes > 0) {
@@ -2779,6 +3032,8 @@
 
       function renderEventSmartDashboard(dash, rows) {
         var visitors = new Set();
+        var mcChannelDevs = new Set();
+        var walkChannelDevs = new Set();
         var sessions = new Set();
         var pwaInstalledDevices = new Set();
         var pwaAnyDevices = new Set();
@@ -2804,7 +3059,18 @@
           var dom = cleanStr(r['Dominio']);
           var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
 
-          if (dev) visitors.add(dev);
+          if (dev) {
+            visitors.add(dev);
+            if (dom === 'Vini') {
+              if (getRowWineChannel(r) === 'masterclass') {
+                if (dNum > 0) mcChannelDevs.add(dev);
+              } else if (dNum > 0) {
+                walkChannelDevs.add(dev);
+              }
+            } else if (act === 'producer_open' || act === 'floorplan_open' || act === 'filter_use') {
+              walkChannelDevs.add(dev);
+            }
+          }
           if (ses) sessions.add(ses);
 
           if (act === 'app_open') {
@@ -2987,9 +3253,27 @@
           ? (' nella fascia <strong>' + escapeHtml(AppState.timeFrom || '00:00') + ' - ' + escapeHtml(AppState.timeTo || '23:59') + '</strong>')
           : '';
 
-        var s1Html = 'Durante <strong>' + escapeHtml(evName) + '</strong>' + timeNote + ' si sono collegati <strong>' +
-          formatInt(visitors.size) + ' visitatori unici</strong> su <strong>' + formatInt(sessions.size) + ' sessioni</strong>. ' +
-          'Il <strong>' + pwaInstallPct + '% dei partecipanti</strong> ha installato la Web App (PWA), generando il <strong>' +
+        var regWalk = AppState.regWalkAround || 0;
+        var regMc = getEffectiveMcTotalRegistrations();
+        var regTot = regWalk + regMc;
+        var totAdoptPct = (regTot > 0 && visitors.size > 0) ? formatPctOfUsers(visitors.size, regTot) : '';
+        var walkOnlyDevsCount = 0;
+        visitors.forEach(function (d) { if (!mcChannelDevs.has(d)) walkOnlyDevsCount++; });
+        var activeWalkDevsCount = walkChannelDevs.size > 0 ? walkChannelDevs.size : walkOnlyDevsCount;
+
+        var regIntroClause = '';
+        if (regTot > 0) {
+          var splitParts = [];
+          if (regWalk > 0) splitParts.push(formatInt(regWalk) + ' Walk-Around');
+          if (regMc > 0) splitParts.push(formatInt(regMc) + ' Masterclass');
+          regIntroClause = ' su <strong>' + formatInt(regTot) + ' iscritti ai form</strong>' +
+            (splitParts.length > 1 ? ' (' + splitParts.join(' + ') + ')' : '') +
+            ', pari a un <strong>tasso di adozione app del ' + (totAdoptPct || '0%') + '</strong>';
+        }
+
+        var s1Html = 'Durante <strong>' + escapeHtml(evName) + '</strong>' + timeNote + ' hanno utilizzato l\'app <strong>' +
+          formatInt(visitors.size) + ' visitatori unici</strong> (' + formatInt(sessions.size) + ' sessioni)' + regIntroClause + '. ' +
+          'Il <strong>' + pwaInstallPct + '% degli utenti app</strong> ha installato la Web App (PWA), generando il <strong>' +
           appPwaShare + '% degli accessi</strong> da app installata rispetto al browser web.';
 
         var choiceInsight = (wineFavTotal + wineTastedTotal >= wineToTasteTotal)
@@ -2999,12 +3283,16 @@
         var topWFavPct = (topW && visitors.size > 0 && topW.fav > 0)
           ? formatPctOfUsers(topW.uniqFavUsers || topW.fav, visitors.size)
           : '';
+        var topWRegDenom = (topW && topW.mcPos > 0 && topW.deskPos === 0 && regMc > 0) ? regMc : regTot;
+        var topWRegPct = (topW && topWRegDenom > 0 && topW.fav > 0)
+          ? formatPctOfUsers(topW.uniqFavUsers || topW.fav, topWRegDenom)
+          : '';
 
         var s2Html = topW
           ? ('Il vino pi\u00F9 amato \u00E8 <strong>' + escapeHtml(topW.name) + '</strong>' +
             (topW.producer !== '-' ? ' (' + clickableProducerLink(topW.producer) + ')' : '') +
             ' con <strong>' + formatInt(topW.fav) + ' Like</strong>' +
-            (topWFavPct ? ' (<strong>' + topWFavPct + '</strong> dei visitatori)' : '') +
+            (topWFavPct ? ' (<strong>' + topWFavPct + '</strong> ut. app' + (topWRegPct ? ' \u00B7 <strong>' + topWRegPct + '</strong> iscritti' : '') + ')' : '') +
             ' e <strong>' + formatInt(topW.tasted) + ' Tasted</strong>' +
             (topD ? ', trainando <strong>' + escapeHtml(topD.name) + '</strong>' : '') + '. ' +
             'Il saldo netto mostra ' + choiceInsight + ', con il <strong>' + deskPct + '% ai Tavoli</strong> e il <strong>' + mcPct + '% nelle Masterclass</strong>.')
@@ -3013,6 +3301,9 @@
         var topSeekReachPct = (topSeek && visitors.size > 0 && topSeek.uniqVisitors > 0)
           ? formatPctOfUsers(topSeek.uniqVisitors, visitors.size)
           : '';
+        var topSeekRegPct = (topSeek && regTot > 0 && topSeek.uniqVisitors > 0)
+          ? formatPctOfUsers(topSeek.uniqVisitors, regWalk > 0 ? regWalk : regTot)
+          : '';
 
         var s3Html = (topSeek
           ? ((hasSeekingData
@@ -3020,7 +3311,7 @@
               : 'La cantina con maggiore trazione \u00E8 ' + clickableProducerLink(topSeek.name)) +
             (topSeek.table !== '-' ? ' (<strong>' + escapeHtml(topSeek.table) + '</strong>)' : '') +
             ' con <strong>' + formatInt(topSeek.total) + ' interazioni nette</strong>' +
-            (topSeekReachPct ? ' (raggiungendo il <strong>' + topSeekReachPct + '</strong> dei visitatori app)' : '') + '. ')
+            (topSeekReachPct ? ' (<strong>' + topSeekReachPct + '</strong> ut. app' + (topSeekRegPct ? ' \u00B7 <strong>' + topSeekRegPct + '</strong> iscritti' : '') + ')' : '') + '. ')
           : '') +
           (topSlot
             ? ('Il picco di affluenza si \u00E8 registrato nella fascia <strong>' + escapeHtml(topSlot.name) + '</strong> (' + formatInt(topSlot.count) + ' attivit\u00E0).')
@@ -3148,7 +3439,7 @@
                       '<div class="rank-sub">' + subHtml + '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="rank-pills">' + buildWinePillsHtml(w, visitors.size, 'visitatori unici evento') + '</div>' +
+                  '<div class="rank-pills">' + buildWinePillsHtml(w, visitors.size, 'visitatori unici app', (w.mcPos > 0 && w.deskPos === 0 && regMc > 0) ? regMc : (w.deskPos > 0 && w.mcPos === 0 && regWalk > 0 ? regWalk : regTot), (w.mcPos > 0 && w.deskPos === 0 && regMc > 0) ? 'iscritti Masterclass' : (w.deskPos > 0 && w.mcPos === 0 && regWalk > 0 ? 'iscritti Walk-Around' : 'iscritti totali evento')) + '</div>' +
                 '</div>' +
                 buildSegmentedBarHtml(w, maxPodioPos) +
               '</div>';
@@ -3169,8 +3460,11 @@
           topWineries.forEach(function (c, idx) {
             var pct = Math.max(4, Math.min(100, Math.round((c.total / maxWineryScore) * 100)));
             var reachPct = (visitors.size > 0 && c.uniqVisitors > 0) ? formatPctOfUsers(c.uniqVisitors, visitors.size) : '';
+            var cRegDenom = regWalk > 0 ? regWalk : regTot;
+            var cRegPct = (cRegDenom > 0 && c.uniqVisitors > 0) ? formatPctOfUsers(c.uniqVisitors, cRegDenom) : '';
             var reachText = c.uniqVisitors > 0
-              ? (' \u2022 ' + formatInt(c.uniqVisitors) + (c.uniqVisitors === 1 ? ' visitatore' : ' visitatori') + (reachPct ? ' (' + reachPct + ' app)' : ''))
+              ? (' \u2022 ' + formatInt(c.uniqVisitors) + (c.uniqVisitors === 1 ? ' ut.' : ' ut.') +
+                 (reachPct ? ' (' + reachPct + ' app' + (cRegPct ? ' \u00B7 ' + cRegPct + ' iscr.' : '') + ')' : ''))
               : '';
             cardBHtml +=
               '<div class="rank-row">' +
@@ -3195,9 +3489,37 @@
         }
         cardBHtml += '</div></div>';
 
-        // Card C: Confronti Diretti % + Nota chiara sulle Note di Degustazione
+        // Card C: Confronti Diretti % + Adozione App su Iscritti + Nota chiara sulle Note di Degustazione
+        var adoptionCompareHtml = '';
+        if (regTot > 0) {
+          var adoptNumPct = Math.min(100, Math.round((visitors.size / regTot) * 100));
+          var subBreak = [];
+          if (regWalk > 0) {
+            var wAdPct = Math.min(100, Math.round((activeWalkDevsCount / regWalk) * 100));
+            subBreak.push('Walk-Around: ' + formatInt(activeWalkDevsCount) + '/' + formatInt(regWalk) + ' (' + wAdPct + '%)');
+          }
+          if (regMc > 0) {
+            var mAdPct = Math.min(100, Math.round((mcChannelDevs.size / regMc) * 100));
+            subBreak.push('Masterclass: ' + formatInt(mcChannelDevs.size) + '/' + formatInt(regMc) + ' (' + mAdPct + '%)');
+          }
+          adoptionCompareHtml =
+            '<div class="compare-block" style="border-color:var(--gold-border);background:#FFFCF6;">' +
+              '<div class="compare-title">Adozione App su Iscritti Form (' + formatInt(regTot) + ' tot)</div>' +
+              '<div class="compare-numbers">' +
+                '<div class="compare-side"><span class="compare-pct left">' + (totAdoptPct || '0%') + '</span><span class="compare-label">Attivi in App (' + formatInt(visitors.size) + ' dispositivi)</span></div>' +
+                '<div class="compare-side right"><span class="compare-pct right">' + Math.max(0, 100 - adoptNumPct) + '%</span><span class="compare-label">Senza App / No-show (' + formatInt(Math.max(0, regTot - visitors.size)) + ')</span></div>' +
+              '</div>' +
+              '<div class="compare-bar-track">' +
+                '<div class="compare-seg-left" style="width:0%;" data-target-width="' + adoptNumPct + '%"></div>' +
+                '<div class="compare-seg-right-gold" style="width:0%;opacity:0.35;" data-target-width="' + Math.max(0, 100 - adoptNumPct) + '%"></div>' +
+              '</div>' +
+              (subBreak.length ? ('<div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">' + escapeHtml(subBreak.join(' \u2022 ')) + '</div>') : '') +
+            '</div>';
+        }
+
         var cardCHtml = '<div class="bento-card">' +
           '<div class="bento-card-header"><h3 class="bento-card-title">Confronti Diretti %</h3><span class="bento-card-tag">Testa a Testa</span></div>' +
+          adoptionCompareHtml +
           renderCompareBlock('Origine Interazioni Vini', deskPct, 'Tavoli Produttori (' + formatInt(wineDesk) + ')', mcPct, 'Masterclass (' + formatInt(wineMasterclass) + ')', 'gold') +
           renderCompareBlock('Canale Apertura App', appPwaShare, 'App Installata PWA (' + formatInt(appOpenPwa) + ')', (appOpenBase > 0 ? 100 - appPwaShare : 0), 'Browser Web (' + formatInt(appOpenBrowser) + ')', 'gold') +
           renderCompareBlock('Comportamento Sui Vini', tastedPct, 'Tasted (' + formatInt(wineTastedTotal) + ')', savedPct, 'Like + To taste (' + formatInt(wineSavedTotal) + ')', 'green') +
@@ -3735,6 +4057,23 @@
         var prodReachPct = (totalEventVisitors > 0 && prodReachVisitors > 0)
           ? formatPctOfUsers(prodReachVisitors, totalEventVisitors)
           : '';
+        var pRegWalk = AppState.regWalkAround || 0;
+        var pRegMcTot = getEffectiveMcTotalRegistrations();
+        var pRegAll = pRegWalk + pRegMcTot;
+        var prodRelevantRegDenom = (prodMcWines.length > 0 && winesList.length === 0 && pRegMcTot > 0)
+          ? pRegMcTot
+          : (prodMcWines.length === 0 && pRegWalk > 0 ? pRegWalk : pRegAll);
+        var prodRelevantRegLabel = (prodMcWines.length > 0 && winesList.length === 0 && pRegMcTot > 0)
+          ? 'iscritti Masterclass'
+          : (prodMcWines.length === 0 && pRegWalk > 0 ? 'iscritti Walk-Around' : 'iscritti evento');
+        var prodReachRegPct = (prodRelevantRegDenom > 0 && prodReachVisitors > 0)
+          ? formatPctOfUsers(prodReachVisitors, prodRelevantRegDenom)
+          : '';
+        var distinctMcTitlesCount = (function () {
+          var st = {};
+          (AppState.masterclassesCatalog || []).forEach(function (it) { st[it.title || 'Masterclass'] = true; });
+          return Object.keys(st).length || 1;
+        })();
 
         var fav = deskFav + mcFav;
         var tasted = deskTasted + mcTasted;
@@ -3768,7 +4107,8 @@
         } else {
           if (prodReachVisitors > 0 && prodReachPct) {
             insights.push('<strong>Copertura Pubblico (Audience Reach):</strong> la cantina ha intercettato <strong>' + formatInt(prodReachVisitors) +
-              (prodReachVisitors === 1 ? ' visitatore unico' : ' visitatori unici') + '</strong>, pari al <strong>' + prodReachPct + '</strong> degli utenti attivi sull\'app dell\'evento.');
+              (prodReachVisitors === 1 ? ' visitatore unico' : ' visitatori unici') + '</strong>, pari al <strong>' + prodReachPct + '</strong> degli utenti attivi sull\'app' +
+              (prodReachRegPct ? (' e al <strong>' + prodReachRegPct + '</strong> dei ' + formatInt(prodRelevantRegDenom) + ' ' + escapeHtml(prodRelevantRegLabel)) : '') + '.');
           }
 
           if (isSeeking && (wineNetTotal + profileOpens > 0)) {
@@ -3807,11 +4147,13 @@
           ? ('Gentile ' + prodObj.contactName + ',')
           : ('Gentile Team ' + prodObj.name + ',');
 
-        function formatEmailWineParts(w, denomUsers, denomShort) {
+        function formatEmailWineParts(w, denomUsers, denomShort, regUsers, regShort) {
           var parts = [];
           if (w.fav > 0) {
             var fp = (denomUsers > 0) ? formatPctOfUsers(w.fav, denomUsers) : '';
-            parts.push(w.fav + ' Like' + (fp ? ' (' + fp + ' ' + denomShort + ')' : ''));
+            var rp = (regUsers > 0) ? formatPctOfUsers(w.fav, regUsers) : '';
+            var pctNote = fp ? (fp + ' ' + denomShort + (rp ? ', ' + rp + ' ' + regShort : '')) : (rp ? rp + ' ' + regShort : '');
+            parts.push(w.fav + ' Like' + (pctNote ? ' (' + pctNote + ')' : ''));
           }
           if (w.tasted > 0) parts.push(w.tasted + ' Tasted');
           if (w.totaste > 0) parts.push(w.totaste + ' To taste');
@@ -3826,9 +4168,10 @@
             var mcDenom = (mcSessionVisitorsMap[mw.mcTitle] && mcSessionVisitorsMap[mw.mcTitle].size > 0)
               ? mcSessionVisitorsMap[mw.mcTitle].size
               : allMcVisitorsSet.size;
+            var mcRegDenom = getEffectiveMcSessionRegistrations(mw.mcTitle, distinctMcTitlesCount);
             emailWineHighlights.push({
               label: mw.name + ' [Masterclass: ' + mw.mcTitle + ']',
-              parts: formatEmailWineParts(mw, mcDenom, 'partecipanti MC'),
+              parts: formatEmailWineParts(mw, mcDenom, 'attivi app MC', mcRegDenom, 'iscritti MC'),
               pos: getWinePositiveTotal(mw),
               fav: mw.fav
             });
@@ -3838,9 +4181,11 @@
           if (getWinePositiveTotal(tw) > 0) {
             var chTag = prodMcWines.length > 0 ? ' [Tavolo]' : '';
             var vSuffix = (tw.vintage !== '-' && tw.name.indexOf(tw.vintage) === -1) ? (' (' + tw.vintage + ')') : '';
+            var twRegDenom = pRegWalk > 0 ? pRegWalk : pRegAll;
+            var twRegLbl = pRegWalk > 0 ? 'iscritti Walk-Around' : 'iscritti evento';
             emailWineHighlights.push({
               label: tw.name + vSuffix + chTag,
-              parts: formatEmailWineParts(tw, totalEventVisitors, 'visitatori app'),
+              parts: formatEmailWineParts(tw, totalEventVisitors, 'utenti app', twRegDenom, twRegLbl),
               pos: getWinePositiveTotal(tw),
               fav: tw.fav
             });
@@ -3866,7 +4211,8 @@
           greeting + '\n\n' +
           'Grazie per aver partecipato a ' + evLabel + '. Di seguito trovi una sintesi delle interazioni raccolte dalla Vostra cantina tramite l\'app ufficiale dell\'evento:\n\n' +
           (prodReachVisitors > 0
-            ? ('- Visitatori unici raggiunti in app: ' + formatInt(prodReachVisitors) + (prodReachPct ? ' (' + prodReachPct + ' del pubblico attivo sull\'app)' : '') + '\n')
+            ? ('- Visitatori unici raggiunti in app: ' + formatInt(prodReachVisitors) +
+               (prodReachPct ? ' (' + prodReachPct + ' degli utenti app' + (prodReachRegPct ? ' | ' + prodReachRegPct + ' su ' + formatInt(prodRelevantRegDenom) + ' ' + prodRelevantRegLabel : '') + ')' : '') + '\n')
             : '') +
           '- Visite alla scheda cantina: ' + formatInt(profileOpens) + '\n' +
           '- Like (Preferiti netti): ' + formatInt(fav) + (prodMcWines.length > 0 && fav > 0 ? ' (Tavolo: ' + formatInt(deskFav) + ' | Masterclass: ' + formatInt(mcFav) + ')' : '') + '\n' +
@@ -3893,9 +4239,11 @@
 
         var reachPillHtml = '';
         if (prodReachVisitors > 0) {
-          reachPillHtml = '<span class="stat-pill stat-pill-reach" title="Numero di dispositivi/visitatori unici che hanno interagito con la cantina o i suoi vini rispetto ai ' + formatInt(totalEventVisitors) + ' visitatori totali dell\'app">' +
-            bfIconSvg('users', 'bf-ico-sm') + ' Reach: ' + formatInt(prodReachVisitors) + (prodReachVisitors === 1 ? ' visitatore' : ' visitatori') +
-            (prodReachPct ? ' (' + prodReachPct + ' pubblico app)' : '') + '</span>';
+          var reachTip = 'Dispositivi unici che hanno interagito con la cantina o i suoi vini: ' + formatInt(prodReachVisitors) + ' su ' + formatInt(totalEventVisitors) + ' utenti app' +
+            (prodReachRegPct ? (' \u2022 ' + prodReachRegPct + ' su ' + formatInt(prodRelevantRegDenom) + ' ' + prodRelevantRegLabel) : '');
+          reachPillHtml = '<span class="stat-pill stat-pill-reach" title="' + escapeHtml(reachTip) + '">' +
+            bfIconSvg('users', 'bf-ico-sm') + ' Reach: ' + formatInt(prodReachVisitors) + (prodReachVisitors === 1 ? ' ut.' : ' ut.') +
+            (prodReachPct ? ' (' + prodReachPct + ' app' + (prodReachRegPct ? ' \u00B7 ' + prodReachRegPct + ' iscr.' : '') + ')' : '') + '</span>';
         }
 
         var benchmarkPillHtml = '';
@@ -3927,7 +4275,7 @@
             var sub = cleanWineSubtitleParts(w.denom, w.vintage, w.name);
             var pillsPart = hasZero
               ? '<span class="stat-pill stat-pill-zero">0 interazioni tavolo</span>'
-              : buildWinePillsHtml(w, totalEventVisitors, 'visitatori unici evento');
+              : buildWinePillsHtml(w, totalEventVisitors, 'visitatori unici app', pRegWalk > 0 ? pRegWalk : pRegAll, pRegWalk > 0 ? 'iscritti Walk-Around' : 'iscritti evento');
             winesListHtml +=
               '<div class="rank-row">' +
                 '<div class="rank-row-top">' +
@@ -3971,7 +4319,7 @@
                       '<div class="rank-sub">' + escapeHtml(mMeta || 'Vino Masterclass') + '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill stat-pill-zero">0 interazioni MC</span>' : buildWinePillsHtml(mw, mcDenom, 'partecipanti attivi MC')) + '</div>' +
+                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill stat-pill-zero">0 interazioni MC</span>' : buildWinePillsHtml(mw, mcDenom, 'partecipanti attivi MC', getEffectiveMcSessionRegistrations(mw.mcTitle, distinctMcTitlesCount), 'iscritti Masterclass')) + '</div>' +
                 '</div>' +
                 buildSegmentedBarHtml(mw, maxProdWinePos) +
               '</div>'
@@ -4426,6 +4774,8 @@
 
         var mcActiveUsers = Object.keys(mcDevScores).filter(function (d) { return mcDevScores[d] > 0; }).length;
         var totalEvUsers = eventVisitorsSet.size;
+        var effMcReg = getEffectiveMcSessionRegistrations(selTitle, titles.length);
+        var mcRoomAdoptPct = (effMcReg > 0 && mcActiveUsers > 0) ? formatPctOfUsers(mcActiveUsers, effMcReg) : '';
 
         var maxMcPos = 1;
         var enrichedMc = filteredMc.map(function (it, idx) {
@@ -4478,13 +4828,17 @@
         var leaderFavPct = (hasPositiveLeader && mcActiveUsers > 0 && leader.fav > 0)
           ? formatPctOfUsers(leader.fav, mcActiveUsers)
           : '';
+        var leaderRegPct = (hasPositiveLeader && effMcReg > 0 && leader.fav > 0)
+          ? formatPctOfUsers(leader.fav, effMcReg)
+          : '';
 
         var bestHtml;
         if (!hasPositiveLeader) {
           bestHtml = '<strong>Nessun vino con interazioni Masterclass registrate</strong> nella selezione corrente.';
         } else if (tiedWinners.length > 1) {
           bestHtml = '<strong>Pi\u00F9 apprezzati in Masterclass (pari merito \u2014 ' + formatInt(leader.fav) + ' Like' +
-            (leaderFavPct ? ' \u00B7 ' + leaderFavPct + ' dei partecipanti attivi MC' : '') +
+            (leaderFavPct ? ' \u00B7 ' + leaderFavPct + ' attivi app' : '') +
+            (leaderRegPct ? ' \u00B7 ' + leaderRegPct + ' iscritti MC' : '') +
             ', ' + formatInt(leader.tasted) + ' Tasted):</strong> ' +
             tiedWinners.map(function (w) {
               return '<strong>' + escapeHtml(w.raw.wineName) + '</strong> (' + clickableProducerLink(w.raw.wineryName) + ')';
@@ -4492,7 +4846,7 @@
         } else {
           bestHtml = '<strong>Pi\u00F9 apprezzato in Masterclass:</strong> <strong>' + escapeHtml(leader.raw.wineName) + '</strong>' +
             ' (' + clickableProducerLink(leader.raw.wineryName) + ') con <strong>' + formatInt(leader.fav) + ' Like</strong>' +
-            (leaderFavPct ? ' (<strong>' + leaderFavPct + '</strong> dei partecipanti attivi MC)' : '') +
+            (leaderFavPct ? ' (<strong>' + leaderFavPct + '</strong> attivi app' + (leaderRegPct ? ' \u00B7 <strong>' + leaderRegPct + '</strong> iscritti MC' : '') + ')' : '') +
             ' e <strong>' + formatInt(leader.tasted) + ' Tasted</strong>.';
         }
 
@@ -4506,26 +4860,37 @@
           var isTop = tiedWinners.some(function (tw) { return tw.raw === it; });
 
           var favMcPct = (entry.fav > 0 && mcActiveUsers > 0) ? formatPctOfUsers(entry.fav, mcActiveUsers) : '';
+          var favRegPct = (entry.fav > 0 && effMcReg > 0) ? formatPctOfUsers(entry.fav, effMcReg) : '';
           var favEvPct = (entry.fav > 0 && totalEvUsers > 0) ? formatPctOfUsers(entry.fav, totalEvUsers) : '';
-          var favTip = entry.fav > 0 && mcActiveUsers > 0
-            ? ('Preferito dal ' + favMcPct + ' dei ' + formatInt(mcActiveUsers) + ' partecipanti attivi in Masterclass' +
-               (favEvPct ? ' (' + favEvPct + ' sul totale evento di ' + formatInt(totalEvUsers) + ' visitatori)' : ''))
-            : 'Like in Masterclass';
+          var favTipParts = [];
+          if (entry.fav > 0 && mcActiveUsers > 0) favTipParts.push('Preferito dal ' + favMcPct + ' dei ' + formatInt(mcActiveUsers) + ' partecipanti attivi in app');
+          if (entry.fav > 0 && effMcReg > 0) favTipParts.push(favRegPct + ' su ' + formatInt(effMcReg) + ' iscritti alla Masterclass');
+          if (entry.fav > 0 && totalEvUsers > 0) favTipParts.push(favEvPct + ' sul totale visitatori app evento');
+          var favTip = favTipParts.length ? favTipParts.join(' \u2022 ') : 'Like in Masterclass';
+
+          var favInlinePct = '';
+          if (favMcPct && favRegPct) favInlinePct = favMcPct + ' app \u00B7 ' + favRegPct + ' iscr.';
+          else if (favMcPct) favInlinePct = favMcPct;
+          else if (favRegPct) favInlinePct = favRegPct + ' iscr.';
 
           var tasMcPct = (entry.tasted > 0 && mcActiveUsers > 0) ? formatPctOfUsers(entry.tasted, mcActiveUsers) : '';
+          var tasRegPct = (entry.tasted > 0 && effMcReg > 0) ? formatPctOfUsers(entry.tasted, effMcReg) : '';
           var tasTip = entry.tasted > 0 && mcActiveUsers > 0
-            ? ('Assaggiato dal ' + tasMcPct + ' dei ' + formatInt(mcActiveUsers) + ' partecipanti attivi in Masterclass')
+            ? ('Assaggiato dal ' + tasMcPct + ' dei ' + formatInt(mcActiveUsers) + ' attivi in app' +
+               (tasRegPct ? ' \u2022 ' + tasRegPct + ' su ' + formatInt(effMcReg) + ' iscritti MC' : ''))
             : 'Tasted in Masterclass';
 
           var ttMcPct = (entry.totaste > 0 && mcActiveUsers > 0) ? formatPctOfUsers(entry.totaste, mcActiveUsers) : '';
+          var ttRegPct = (entry.totaste > 0 && effMcReg > 0) ? formatPctOfUsers(entry.totaste, effMcReg) : '';
           var ttTip = entry.totaste > 0 && mcActiveUsers > 0
-            ? ('Salvato in To taste dal ' + ttMcPct + ' dei ' + formatInt(mcActiveUsers) + ' partecipanti attivi in Masterclass')
+            ? ('Salvato in To taste dal ' + ttMcPct + ' dei ' + formatInt(mcActiveUsers) + ' attivi in app' +
+               (ttRegPct ? ' \u2022 ' + ttRegPct + ' su ' + formatInt(effMcReg) + ' iscritti MC' : ''))
             : 'To taste in Masterclass';
 
           var pills = [
             '<span class="stat-pill ' + (entry.fav > 0 ? 'stat-pill-primary' : 'stat-pill-zero') + '" title="' + escapeHtml(favTip) + '">' +
               bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(entry.fav) +
-              (favMcPct ? ' <span class="pill-pct">(' + favMcPct + ')</span>' : '') +
+              (favInlinePct ? ' <span class="pill-pct">(' + favInlinePct + ')</span>' : '') +
             '</span>',
             '<span class="stat-pill ' + (entry.tasted > 0 ? '' : 'stat-pill-zero') + '" title="' + escapeHtml(tasTip) + '">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(entry.tasted) + '</span>',
             '<span class="stat-pill ' + (entry.totaste > 0 ? '' : 'stat-pill-zero') + '" title="' + escapeHtml(ttTip) + '">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste: ' + formatInt(entry.totaste) + '</span>'
@@ -4561,17 +4926,42 @@
           );
         }).join('');
 
-        var mcReachBadgeHtml = mcActiveUsers > 0
-          ? ('<span class="stat-pill stat-pill-reach" title="Visitatori unici che hanno interagito con i vini di questa Masterclass">' +
-              bfIconSvg('users', 'bf-ico-sm') + ' ' + formatInt(mcActiveUsers) + (mcActiveUsers === 1 ? ' partecipante attivo in app' : ' partecipanti attivi in app') +
-             '</span>')
-          : '';
+        // Campo opzionale per iscritti della singola sessione quando ci sono più Masterclass e ne viene scelta una specifica
+        var isSpecificMultiSession = (selTitle !== '__ALL__' && titles.length > 1);
+        var sessionOverrideVal = isSpecificMultiSession ? parsePositiveInt((AppState.regMcBySession || {})[selTitle]) : 0;
+        var sessionInputHtml = '';
+        if (isSpecificMultiSession) {
+          var phText = AppState.regMcTotal > 0 ? ('Tot: ' + AppState.regMcTotal) : 'es. 25';
+          sessionInputHtml =
+            '<label class="reg-field-inline" for="mcSessionRegInput" style="background:var(--gold-soft);border:1px solid var(--gold-border);padding:3px 8px;border-radius:8px;" title="Opzionale: se ogni Masterclass aveva un form separato, inserisci qui gli iscritti di questa singola sessione">' +
+              '<span>Iscritti sessione:</span>' +
+              '<input type="number" id="mcSessionRegInput" class="reg-input-sm" min="0" step="1" placeholder="' + escapeHtml(phText) + '" value="' + (sessionOverrideVal > 0 ? String(sessionOverrideVal) : '') + '" />' +
+            '</label>';
+        }
+
+        var mcReachBadgeHtml = '';
+        if (mcActiveUsers > 0 && effMcReg > 0) {
+          mcReachBadgeHtml = '<span class="stat-pill stat-pill-adoption" title="Tasso di adozione dell\'app in sala Masterclass: ' + formatInt(mcActiveUsers) + ' dispositivi attivi su ' + formatInt(effMcReg) + ' iscritti">' +
+            bfIconSvg('users', 'bf-ico-sm') + ' Adozione sala: ' + formatInt(mcActiveUsers) + '/' + formatInt(effMcReg) + ' iscritti (' + mcRoomAdoptPct + ')' +
+            '</span>';
+        } else if (mcActiveUsers > 0) {
+          mcReachBadgeHtml = '<span class="stat-pill stat-pill-reach" title="Visitatori unici che hanno interagito con i vini di questa Masterclass">' +
+            bfIconSvg('users', 'bf-ico-sm') + ' ' + formatInt(mcActiveUsers) + (mcActiveUsers === 1 ? ' partecipante attivo in app' : ' partecipanti attivi in app') +
+            '</span>';
+        } else if (effMcReg > 0) {
+          mcReachBadgeHtml = '<span class="stat-pill stat-pill-gold">' + bfIconSvg('users', 'bf-ico-sm') + ' ' + formatInt(effMcReg) + ' iscritti MC</span>';
+        }
+
+        var likeKpiSub = effMcReg > 0
+          ? (formatInt(mcActiveUsers) + ' ut. app / ' + formatInt(effMcReg) + ' iscr.')
+          : ('% su ' + formatInt(mcActiveUsers) + ' ut. app MC');
 
         container.innerHTML =
           '<div class="producer-selector-bar">' +
             '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:260px;flex-wrap:wrap;">' +
               '<label for="mcFilterSelect" style="font-weight:700;font-size:12px;color:var(--primary-dark);white-space:nowrap;">Sessione Masterclass:</label>' +
               '<select id="mcFilterSelect" class="select-control" style="flex:1;max-width:420px;font-weight:600;">' + optsHtml + '</select>' +
+              sessionInputHtml +
               mcReachBadgeHtml +
             '</div>' +
             '<span style="font-size:12px;color:var(--text-muted);">' + escapeHtml(metaLine || 'Programma Masterclass') + '</span>' +
@@ -4584,16 +4974,16 @@
 
           '<div class="producer-mini-kpis">' +
             '<div class="mini-kpi"><div class="mini-kpi-label">Vini in Lista</div><div class="mini-kpi-val">' + formatInt(filteredMc.length) + '</div><div class="mini-kpi-sub">Ordine servizio</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like MC</div><div class="mini-kpi-val' + (mcTotFav === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotFav) + '</div><div class="mini-kpi-sub">% calcolata su ' + formatInt(mcActiveUsers) + ' ut. MC</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('like', 'bf-ico-sm') + ' Like MC</div><div class="mini-kpi-val' + (mcTotFav === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotFav) + '</div><div class="mini-kpi-sub">' + escapeHtml(likeKpiSub) + '</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted MC</div><div class="mini-kpi-val' + (mcTotTasted === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotTasted) + '</div><div class="mini-kpi-sub">Solo Masterclass</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('totaste', 'bf-ico-sm') + ' To taste MC</div><div class="mini-kpi-val' + (mcTotToTaste === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotToTaste) + '</div><div class="mini-kpi-sub">Solo Masterclass</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('note', 'bf-ico-sm') + ' Note Utenti</div><div class="mini-kpi-val' + (mcTotNotes === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotNotes) + '</div><div class="mini-kpi-sub">Taccuino utenti</div></div>' +
             '<div class="mini-kpi"><div class="mini-kpi-label">' + bfIconSvg('pdf', 'bf-ico-sm') + ' Schede PDF</div><div class="mini-kpi-val' + (mcTotPdf === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotPdf) + '</div><div class="mini-kpi-sub">Schede tecniche</div></div>' +
-            '<div class="mini-kpi"><div class="mini-kpi-label">Totale Netto MC</div><div class="mini-kpi-val' + (mcTotEvents === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotEvents) + '</div><div class="mini-kpi-sub">' + formatInt(mcActiveUsers) + ' partecipanti attivi</div></div>' +
+            '<div class="mini-kpi"><div class="mini-kpi-label">Totale Netto MC</div><div class="mini-kpi-val' + (mcTotEvents === 0 ? ' is-zero' : '') + '">' + formatInt(mcTotEvents) + '</div><div class="mini-kpi-sub">' + (effMcReg > 0 ? ('Adozione: ' + (mcRoomAdoptPct || '0%')) : (formatInt(mcActiveUsers) + ' attivi in app')) + '</div></div>' +
           '</div>' +
 
           '<div class="bento-card">' +
-            '<div class="bento-card-header"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h3 class="bento-card-title">Vini in Degustazione (Ordine di Servizio)</h3><span class="bento-card-tag">' + filteredMc.length + ' vini &bull; % Like su partecipanti MC</span></div>' + renderBarLegendHtml() + '</div>' +
+            '<div class="bento-card-header"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h3 class="bento-card-title">Vini in Degustazione (Ordine di Servizio)</h3><span class="bento-card-tag">' + filteredMc.length + ' vini &bull; ' + (effMcReg > 0 ? '% su attivi app e iscritti MC' : '% Like su attivi app MC') + '</span></div>' + renderBarLegendHtml() + '</div>' +
             '<div class="rank-list">' + listHtml + '</div>' +
           '</div>';
 
@@ -4601,6 +4991,40 @@
           AppState.selectedMasterclassTitle = e.target.value;
           renderMasterclassCardView();
         });
+
+        var sessInp = document.getElementById('mcSessionRegInput');
+        if (sessInp) {
+          function applySessionRegValue(rawVal, restoreFocus) {
+            if (!AppState.regMcBySession) AppState.regMcBySession = {};
+            var parsed = parsePositiveInt(rawVal);
+            var prevVal = parsePositiveInt(AppState.regMcBySession[selTitle]);
+            if (parsed === prevVal) return;
+            if (parsed > 0) AppState.regMcBySession[selTitle] = parsed;
+            else delete AppState.regMcBySession[selTitle];
+            saveRegistrationsForCurrentEvent();
+            syncRegistrationTopbarUI();
+            updateKPIs();
+            renderMasterclassCardView();
+            if (restoreFocus) {
+              var nextInp = document.getElementById('mcSessionRegInput');
+              if (nextInp) {
+                nextInp.focus();
+                var vLen = nextInp.value.length;
+                try { nextInp.setSelectionRange(vLen, vLen); } catch (err) {}
+              }
+            }
+          }
+          var sessTimer = null;
+          sessInp.addEventListener('input', function (e) {
+            clearTimeout(sessTimer);
+            var rawVal = e.target.value;
+            sessTimer = setTimeout(function () { applySessionRegValue(rawVal, true); }, 550);
+          });
+          sessInp.addEventListener('change', function (e) {
+            clearTimeout(sessTimer);
+            applySessionRegValue(e.target.value, false);
+          });
+        }
 
         animateSmartBars(container);
       }
@@ -4914,6 +5338,7 @@
         AppState.activeSmartViewId = SMART_INSIGHTS_ID;
         AppState.studioMode = !AppState.isEventLogMode;
         AppState.filteredRows = AppState.enrichedRows;
+        loadRegistrationsForCurrentEvent();
         recomputeAntiFraudDeltas(AppState.filteredRows);
         updateBadgesAndFilterIndicators();
         updateKPIs();
@@ -4981,7 +5406,7 @@
               AppState.workbook = null; AppState.sheetNames = []; AppState.activeSheet = '';
               AppState.isMasterWorkbook = false; AppState.isJoinedView = false;
               AppState.eventTitle = ''; AppState.logoBaseUrl = '';
-              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = [];
+              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegWalkAround = 0; AppState.excelRegMcTotal = 0;
               updateEventBadgeUI();
               setupSheetSelector([], false);
 
@@ -5121,7 +5546,7 @@
         AppState.fileName = 'demo_event_analytics.csv';
         AppState.workbook = null; AppState.sheetNames = []; AppState.isMasterWorkbook = false;
         AppState.isJoinedView = false; AppState.eventTitle = 'Barolo & Friends Stockholm (Demo)';
-        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = [];
+        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegWalkAround = 0; AppState.excelRegMcTotal = 0;
         AppState.calculatedFields = []; AppState.pivotConfig = null;
         updateEventBadgeUI();
         setupSheetSelector([], false); resetGlobalFilterInputs();
@@ -5351,6 +5776,21 @@
           var bar = document.getElementById('filterBar'); bar.classList.toggle('open');
           e.currentTarget.classList.toggle('active-toggle', bar.classList.contains('open'));
         });
+
+        var regTimer = null;
+        function onTopbarRegInput() {
+          clearTimeout(regTimer);
+          regTimer = setTimeout(function () {
+            var waVal = parsePositiveInt(document.getElementById('regWalkAroundInput').value);
+            var mcVal = parsePositiveInt(document.getElementById('regMcTotalInput').value);
+            AppState.regWalkAround = waVal;
+            AppState.regMcTotal = mcVal;
+            saveRegistrationsForCurrentEvent();
+            refreshViewsAfterRegistrationChange();
+          }, 260);
+        }
+        document.getElementById('regWalkAroundInput').addEventListener('input', onTopbarRegInput);
+        document.getElementById('regMcTotalInput').addEventListener('input', onTopbarRegInput);
 
         var searchTimer = null;
         document.getElementById('globalSearchInput').addEventListener('input', function (e) {
