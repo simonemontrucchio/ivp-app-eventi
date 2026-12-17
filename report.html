@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio v6.6 — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.7 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -932,7 +932,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.6</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.7</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -978,6 +978,7 @@
           <input type="number" id="regMcTotalInput" class="reg-input-sm" min="0" step="1" placeholder="es. 30" />
         </label>
         <span id="regTotalBadge" class="reg-total-pill" style="display:none;">Tot: 0</span>
+        <button type="button" id="btnResetRegFromExcel" class="btn btn-sm" style="display:none;padding:2px 6px;font-size:12px;line-height:1;" title="Ripristina i valori originali degli iscritti dal foglio Event_Info dell'Excel">&#8634;</button>
       </div>
     </div>
 
@@ -1469,15 +1470,14 @@
           allSaved = {};
         }
         var entry = allSaved[evKey] || null;
-        if (entry) {
-          AppState.regWalkAround = parsePositiveInt(entry.walkAround);
-          AppState.regMcTotal = parsePositiveInt(entry.mcTotal);
-          AppState.regMcBySession = (entry.mcBySession && typeof entry.mcBySession === 'object') ? entry.mcBySession : {};
-        } else {
-          AppState.regWalkAround = AppState.excelRegWalkAround || 0;
-          AppState.regMcTotal = AppState.excelRegMcTotal || 0;
-          AppState.regMcBySession = {};
-        }
+        var excelWa = parsePositiveInt(AppState.excelRegWalkAround);
+        var excelMc = parsePositiveInt(AppState.excelRegMcTotal);
+
+        AppState.regWalkAround = excelWa > 0 ? excelWa : (entry ? parsePositiveInt(entry.walkAround) : 0);
+        AppState.regMcTotal = excelMc > 0 ? excelMc : (entry ? parsePositiveInt(entry.mcTotal) : 0);
+        AppState.regMcBySession = (entry && entry.mcBySession && typeof entry.mcBySession === 'object') ? entry.mcBySession : {};
+
+        saveRegistrationsForCurrentEvent();
         syncRegistrationTopbarUI();
       }
 
@@ -1529,6 +1529,7 @@
         var waInp = document.getElementById('regWalkAroundInput');
         var mcInp = document.getElementById('regMcTotalInput');
         var totBadge = document.getElementById('regTotalBadge');
+        var resetBtn = document.getElementById('btnResetRegFromExcel');
         if (!wrap || !waInp || !mcInp || !totBadge) return;
 
         if (AppState.hasLoadedData && AppState.isEventLogMode) {
@@ -1551,6 +1552,11 @@
           totBadge.textContent = 'Tot: ' + formatInt(tot);
         } else {
           totBadge.style.display = 'none';
+        }
+
+        if (resetBtn) {
+          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode && (parsePositiveInt(AppState.excelRegWalkAround) > 0 || parsePositiveInt(AppState.excelRegMcTotal) > 0);
+          resetBtn.style.display = showResetBtn ? 'inline-flex' : 'none';
         }
       }
 
@@ -5791,6 +5797,17 @@
         }
         document.getElementById('regWalkAroundInput').addEventListener('input', onTopbarRegInput);
         document.getElementById('regMcTotalInput').addEventListener('input', onTopbarRegInput);
+        var btnResetRegFromExcel = document.getElementById('btnResetRegFromExcel');
+        if (btnResetRegFromExcel) {
+          btnResetRegFromExcel.addEventListener('click', function () {
+            AppState.regWalkAround = parsePositiveInt(AppState.excelRegWalkAround);
+            AppState.regMcTotal = parsePositiveInt(AppState.excelRegMcTotal);
+            AppState.regMcBySession = {};
+            saveRegistrationsForCurrentEvent();
+            refreshViewsAfterRegistrationChange();
+            showToast('Iscritti ripristinati ai valori originali di Event_Info.', 'info', 2200);
+          });
+        }
 
         var searchTimer = null;
         document.getElementById('globalSearchInput').addEventListener('input', function (e) {
