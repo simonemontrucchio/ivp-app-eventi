@@ -3012,3 +3012,101 @@ body.has-offline-banner {
 #offline-banner-text {
     color: #FDF8F5;
 }
+
+/* === v6.5.2 Role Onboarding Modal Compact Grid & Icon Scale Fix === */
+.role-gate-modal {
+    padding: 16px;
+}
+
+.role-gate-card {
+    max-width: 400px;
+    padding: 20px 16px 18px;
+    gap: 8px;
+    max-height: 92vh;
+    overflow-y: auto;
+}
+
+.role-gate-card .install-modal-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+}
+
+.role-gate-card .install-modal-subtitle {
+    margin: 0 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.role-gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.role-card-btn {
+    min-height: 112px;
+    padding: 14px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.16s var(--ease-out), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.role-card-btn:hover {
+    transform: translateY(-1px);
+    border-color: #7A1F33;
+    background: #FFF9F7;
+    box-shadow: 0 8px 18px rgba(107, 29, 47, 0.12);
+}
+
+.role-card-btn:focus-visible {
+    outline: 3px solid rgba(179, 37, 67, 0.35);
+    outline-offset: 2px;
+    border-color: #7A1F33;
+}
+
+.role-card-btn:active {
+    transform: scale(0.97);
+    border-color: #6B1D2F;
+    box-shadow: 0 4px 10px rgba(107, 29, 47, 0.14);
+}
+
+.role-card-icon {
+    width: 28px !important;
+    height: 28px !important;
+    max-width: 28px;
+    max-height: 28px;
+    flex: 0 0 28px;
+    display: block;
+    fill: #7A1F33;
+    margin: 0;
+}
+
+.role-card-bottom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 2px;
+    min-height: 18px;
+}
+
+.role-card-hours {
+    margin-top: 0;
+    font-size: 11.5px;
+    line-height: 15px;
+    font-weight: 600;
+    color: #785D32;
+}
+
+.role-card-arrow {
+    font-size: 12px;
+    line-height: 15px;
+    font-weight: 700;
+    color: #7A1F33;
+}

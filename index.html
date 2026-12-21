@@ -23,7 +23,7 @@
     <div id="role-gate-modal" class="install-modal role-gate-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="role-gate-title">
         <div class="install-modal-backdrop"></div>
         <div class="install-modal-card role-gate-card">
-            <img src="assets/icon-256.png" alt="Barolo &amp; Friends" class="install-modal-icon" width="68" height="68">
+            <img src="assets/icon-256.png" alt="Barolo &amp; Friends" class="install-modal-icon" width="54" height="54">
             <h3 id="role-gate-title" class="install-modal-title role-gate-title">
                 <span class="role-gate-welcome">Welcome to</span>
                 <span class="role-gate-brand">Barolo &amp; Friends</span>
@@ -32,16 +32,20 @@
             <p class="install-modal-subtitle">Choose the session you plan to attend.</p>
             <div class="role-gate-grid">
                 <button type="button" id="role-btn-trade" class="role-card-btn">
-                    <svg class="role-card-icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg>
+                    <svg class="role-card-icon" width="28" height="28" aria-hidden="true"><use href="#icon-briefcase"></use></svg>
                     <span class="role-card-title">Trade</span>
-                    <span id="role-trade-hours" class="role-card-hours is-hidden"></span>
-                    <span class="role-card-cta">Trade →</span>
+                    <span class="role-card-bottom">
+                        <span id="role-trade-hours" class="role-card-hours is-hidden"></span>
+                        <span class="role-card-arrow" aria-hidden="true">→</span>
+                    </span>
                 </button>
                 <button type="button" id="role-btn-consumer" class="role-card-btn">
-                    <svg class="role-card-icon" aria-hidden="true"><use href="#icon-ticket"></use></svg>
+                    <svg class="role-card-icon" width="28" height="28" aria-hidden="true"><use href="#icon-ticket"></use></svg>
                     <span class="role-card-title">Consumer</span>
-                    <span id="role-consumer-hours" class="role-card-hours is-hidden"></span>
-                    <span class="role-card-cta">Consumer →</span>
+                    <span class="role-card-bottom">
+                        <span id="role-consumer-hours" class="role-card-hours is-hidden"></span>
+                        <span class="role-card-arrow" aria-hidden="true">→</span>
+                    </span>
                 </button>
             </div>
         </div>
