@@ -22,7 +22,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.5.5';
+const APP_VERSION = 'v6.5.6';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -1000,6 +1000,35 @@ function applyRoleGuardrails(role) {
     }
 }
 
+let roleGateSavedScrollY = 0;
+let isRoleGateScrollLocked = false;
+
+function handleRoleGateTouchMove(e) {
+    if (!e.target || !e.target.closest('.role-gate-card')) {
+        e.preventDefault();
+    }
+}
+
+function lockRoleGateScroll() {
+    if (isRoleGateScrollLocked) return;
+    isRoleGateScrollLocked = true;
+    roleGateSavedScrollY = window.scrollY || window.pageYOffset || 0;
+    document.documentElement.classList.add('is-role-gate-open');
+    document.body.classList.add('is-role-gate-open');
+    document.body.style.top = `-${roleGateSavedScrollY}px`;
+    document.addEventListener('touchmove', handleRoleGateTouchMove, { passive: false });
+}
+
+function unlockRoleGateScroll() {
+    if (!isRoleGateScrollLocked) return;
+    isRoleGateScrollLocked = false;
+    document.removeEventListener('touchmove', handleRoleGateTouchMove);
+    document.documentElement.classList.remove('is-role-gate-open');
+    document.body.classList.remove('is-role-gate-open');
+    document.body.style.top = '';
+    window.scrollTo(0, roleGateSavedScrollY);
+}
+
 function openRoleGateModal(onRoleSelected = null) {
     const modal = document.getElementById('role-gate-modal');
     const tradeBtn = document.getElementById('role-btn-trade');
@@ -1007,12 +1036,14 @@ function openRoleGateModal(onRoleSelected = null) {
     if (!modal || !tradeBtn || !consumerBtn) return;
 
     hydrateRoleGateContent(state.data?.event || {});
+    lockRoleGateScroll();
     modal.classList.remove('is-hidden');
 
     const handleChoice = (chosenRole) => {
         const prevRole = getUserRole();
         setUserRole(chosenRole);
         modal.classList.add('is-hidden');
+        unlockRoleGateScroll();
         applyRoleGuardrails(chosenRole);
         if (prevRole && prevRole !== chosenRole) {
             trackEvent('role_change', chosenRole, 1, prevRole);
