@@ -3233,3 +3233,12 @@ body.is-role-gate-open {
     touch-action: pan-y;
     overscroll-behavior: contain;
 }
+
+
+/* Nasconde le freccine nelle card Trade / Consumer del role gate */
+.role-card-arrow,
+.role-card-btn .role-card-arrow,
+.role-card-bottom .arrow,
+.role-card-bottom svg[class*="arrow"] {
+    display: none !important;
+}

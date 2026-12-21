@@ -187,6 +187,62 @@
       background: var(--bg-subtle);
       color: var(--text-secondary);
     }
+    .role-toggle-group {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: #FCF9F4;
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 3px 6px;
+    }
+    .role-toggle-group.visible {
+      display: inline-flex;
+    }
+    .btn-role-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-role-toggle:hover {
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+    .btn-role-toggle.is-active-trade {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      border-color: var(--primary-dark);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(120, 21, 41, 0.22);
+    }
+    .btn-role-toggle.is-active-consumer {
+      background: linear-gradient(135deg, #8b6c3a 0%, var(--gold) 100%);
+      border-color: #8b6c3a;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(158, 128, 78, 0.24);
+    }
+    .role-pill-count {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-role-toggle:not(.is-active-trade):not(.is-active-consumer) .role-pill-count {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
     .btn-role-legacy {
       padding: 4px 7px;
       border-radius: 6px;
@@ -202,6 +258,36 @@
       background: var(--bg-subtle);
       border-style: solid;
       color: var(--text-primary);
+    }
+    .btn-quick-time {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn-quick-time.is-trade {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-dark);
+    }
+    .btn-quick-time.is-trade:hover {
+      background: #fbe4e9;
+      border-color: var(--primary);
+    }
+    .btn-quick-time.is-consumer {
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: #6e552c;
+    }
+    .btn-quick-time.is-consumer:hover {
+      background: #efe4cf;
+      border-color: var(--gold);
     }
 
     .select-control, .input-control, .textarea-control {
@@ -1153,15 +1239,18 @@
         </div>
       </div>
 
-      <div id="userRoleFilterGroup" class="filter-group" style="display:none;">
-        <span class="filter-divider"></span>
-        <label class="filter-label" for="userRoleFilterSelect">Profilo (userRole):</label>
-        <select id="userRoleFilterSelect" class="select-control" title="Segmenta dati e KPI per tipologia di utente">
-          <option value="all">Tutti i profili</option>
-          <option value="trade">Solo Trade</option>
-          <option value="consumer">Solo Consumer</option>
-          <option value="legacy">Legacy / Unknown</option>
-        </select>
+      <div id="roleToggleWrap" class="role-toggle-group" title="Attiva o disattiva Trade e Consumer. Se entrambi sono attivi i pubblici si sommano.">
+        <button type="button" id="btnRoleTrade" class="btn-role-toggle is-active-trade">
+          <span>Trade</span>
+          <span id="roleTradeBadge" class="role-pill-count">0</span>
+        </button>
+        <button type="button" id="btnRoleConsumer" class="btn-role-toggle is-active-consumer">
+          <span>Consumer</span>
+          <span id="roleConsumerBadge" class="role-pill-count">0</span>
+        </button>
+        <button type="button" id="btnRoleLegacy" class="btn-role-legacy is-active" title="Includi o escludi righe senza userRole (Legacy / Unknown)">
+          +Legacy
+        </button>
       </div>
 
       <div id="dateFilterGroup" class="filter-group" style="display:none;">
@@ -1182,8 +1271,8 @@
         <input type="time" id="timeFromInput" class="input-control" />
         <label class="filter-label" for="timeToInput">Ora A</label>
         <input type="time" id="timeToInput" class="input-control" />
-        <button type="button" id="btnQuickTimeTrade" class="btn btn-sm btn-soft" style="display:none;"></button>
-        <button type="button" id="btnQuickTimeConsumer" class="btn btn-sm btn-gold" style="display:none;"></button>
+        <button type="button" id="btnQuickTimeTrade" class="btn-quick-time is-trade" style="display:none;"></button>
+        <button type="button" id="btnQuickTimeConsumer" class="btn-quick-time is-consumer" style="display:none;"></button>
       </div>
 
       <div class="filter-group">
@@ -2667,18 +2756,113 @@
         }
         select.value = AppState.dateFilterCol;
       }
-      function setupUserRoleFilterControls() {
-        var group = document.getElementById('userRoleFilterGroup');
-        var select = document.getElementById('userRoleFilterSelect');
-        if (!group || !select) return;
-        if (AppState.isEventLogMode) {
-          group.style.display = 'flex';
-          select.value = AppState.userRoleFilter || 'all';
-        } else {
-          group.style.display = 'none';
-          AppState.userRoleFilter = 'all';
-          select.value = 'all';
+      function parseHoursRange(raw) {
+        var s = cleanStr(raw);
+        if (!s) return null;
+        var matches = s.match(/(\d{1,2})[:.](\d{2})/g);
+        if (!matches || matches.length < 2) return null;
+        function normHm(tok) {
+          var parts = tok.split(/[:.]/);
+          var hh = parseInt(parts[0], 10);
+          var mm = parseInt(parts[1], 10);
+          if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh > 23 || mm > 59) return null;
+          return pad2(hh) + ':' + pad2(mm);
         }
+        var start = normHm(matches[0]);
+        var end = normHm(matches[1]);
+        if (!start || !end) return null;
+        return { start: start, end: end, label: start + '-' + end };
+      }
+
+      function setupQuickTimeButtons() {
+        var btnT = document.getElementById('btnQuickTimeTrade');
+        var btnC = document.getElementById('btnQuickTimeConsumer');
+        var timeFromEl = document.getElementById('timeFromInput');
+        var timeToEl = document.getElementById('timeToInput');
+        var hasTimeCols = Boolean(AppState.timeColumns && AppState.timeColumns.length > 0);
+
+        if (btnT) {
+          if (AppState.excelHoursTrade && hasTimeCols) {
+            btnT.style.display = 'inline-flex';
+            btnT.textContent = 'Orario Trade ' + AppState.excelHoursTrade.label;
+          } else {
+            btnT.style.display = 'none';
+          }
+          if (btnT.getAttribute('data-bound-quick-time') !== '1') {
+            btnT.setAttribute('data-bound-quick-time', '1');
+            btnT.addEventListener('click', function () {
+              if (!AppState.excelHoursTrade) return;
+              AppState.timeFrom = AppState.excelHoursTrade.start;
+              AppState.timeTo = AppState.excelHoursTrade.end;
+              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
+              if (timeToEl) timeToEl.value = AppState.timeTo;
+              applyGlobalFilters();
+              showToast('Filtro orario Trade applicato: ' + AppState.excelHoursTrade.label + '.', 'info', 2200);
+            });
+          }
+        }
+
+        if (btnC) {
+          if (AppState.excelHoursConsumers && hasTimeCols) {
+            btnC.style.display = 'inline-flex';
+            btnC.textContent = 'Orario Consumer ' + AppState.excelHoursConsumers.label;
+          } else {
+            btnC.style.display = 'none';
+          }
+          if (btnC.getAttribute('data-bound-quick-time') !== '1') {
+            btnC.setAttribute('data-bound-quick-time', '1');
+            btnC.addEventListener('click', function () {
+              if (!AppState.excelHoursConsumers) return;
+              AppState.timeFrom = AppState.excelHoursConsumers.start;
+              AppState.timeTo = AppState.excelHoursConsumers.end;
+              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
+              if (timeToEl) timeToEl.value = AppState.timeTo;
+              applyGlobalFilters();
+              showToast('Filtro orario Consumer applicato: ' + AppState.excelHoursConsumers.label + '.', 'info', 2200);
+            });
+          }
+        }
+      }
+
+      function syncRoleToggleButtonsUI() {
+        var wrap = document.getElementById('roleToggleWrap');
+        var btnT = document.getElementById('btnRoleTrade');
+        var btnC = document.getElementById('btnRoleConsumer');
+        var btnL = document.getElementById('btnRoleLegacy');
+        var badgeT = document.getElementById('roleTradeBadge');
+        var badgeC = document.getElementById('roleConsumerBadge');
+        if (!wrap || !btnT || !btnC || !btnL) return;
+
+        if (AppState.hasLoadedData && AppState.isEventLogMode) {
+          wrap.classList.add('visible');
+        } else {
+          wrap.classList.remove('visible');
+        }
+
+        btnT.classList.toggle('is-active-trade', Boolean(AppState.roleTradeActive));
+        btnC.classList.toggle('is-active-consumer', Boolean(AppState.roleConsumerActive));
+        btnL.classList.toggle('is-active', Boolean(AppState.roleLegacyActive));
+
+        var tradeRows = 0, consumerRows = 0;
+        for (var i = 0; i < AppState.enrichedRows.length; i++) {
+          var nr = normalizeUserRole(AppState.enrichedRows[i].userRole);
+          if (nr === 'trade') tradeRows++;
+          else if (nr === 'consumer') consumerRows++;
+        }
+        if (badgeT) {
+          badgeT.textContent = AppState.regTrade > 0 ? (formatInt(AppState.regTrade) + ' iscr.') : formatInt(tradeRows);
+        }
+        if (badgeC) {
+          badgeC.textContent = AppState.regConsumer > 0 ? (formatInt(AppState.regConsumer) + ' iscr.') : formatInt(consumerRows);
+        }
+      }
+
+      function setupUserRoleFilterControls() {
+        if (AppState.roleTradeActive === undefined) AppState.roleTradeActive = true;
+        if (AppState.roleConsumerActive === undefined) AppState.roleConsumerActive = true;
+        if (AppState.roleLegacyActive === undefined) AppState.roleLegacyActive = true;
+        syncRoleToggleButtonsUI();
+        setupQuickTimeButtons();
       }
 
       function setupTimeFilterControls() {
@@ -2696,7 +2880,8 @@
         }
         select.value = AppState.timeFilterCol;
       }
-        //setupQuickTimeButtons();
+        updateRoleFilterFromToggles();
+        setupQuickTimeButtons();
 
       function applyGlobalFilters() {
         var search = AppState.globalSearch.trim().toLowerCase();
