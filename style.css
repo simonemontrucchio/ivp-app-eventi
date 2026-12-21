@@ -3110,3 +3110,94 @@ body.has-offline-banner {
     font-weight: 700;
     color: #7A1F33;
 }
+
+/* === v6.5.3 Liquid Glass Glow for Role Onboarding Cards === */
+.role-gate-grid {
+    gap: 12px;
+}
+
+.role-card-btn {
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(184, 142, 74, 0.34);
+    border-radius: 20px;
+    box-shadow: var(--surface-shadow);
+    min-height: 116px;
+    padding: 16px 12px 14px;
+    transition: transform 0.16s var(--ease-out), border-color 0.22s ease, box-shadow 0.22s ease, background-image 0.22s ease;
+}
+
+.role-card-trade {
+    border-color: rgba(122, 31, 51, 0.24);
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(122, 31, 51, 0.16) 0%, rgba(122, 31, 51, 0.04) 48%, transparent 72%),
+        radial-gradient(circle at 100% 100%, rgba(184, 142, 74, 0.14) 0%, transparent 64%);
+}
+
+.role-card-consumer {
+    border-color: rgba(158, 128, 78, 0.34);
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(158, 128, 78, 0.20) 0%, rgba(158, 128, 78, 0.05) 48%, transparent 72%),
+        radial-gradient(circle at 100% 100%, rgba(179, 37, 67, 0.10) 0%, transparent 64%);
+}
+
+.role-card-trade .role-card-icon,
+.role-card-trade .role-card-title,
+.role-card-trade .role-card-arrow {
+    color: #7A1F33;
+    fill: #7A1F33;
+}
+
+.role-card-consumer .role-card-icon,
+.role-card-consumer .role-card-arrow {
+    color: #9E804E;
+    fill: #9E804E;
+}
+
+.role-card-consumer .role-card-title {
+    color: #6B1D2F;
+}
+
+.role-card-btn .role-card-title {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 700;
+}
+
+.role-card-trade:hover {
+    transform: translateY(-2px);
+    border-color: rgba(122, 31, 51, 0.58);
+    background-color: rgba(255, 255, 255, 0.96);
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(122, 31, 51, 0.24) 0%, rgba(122, 31, 51, 0.07) 52%, transparent 76%),
+        radial-gradient(circle at 100% 100%, rgba(184, 142, 74, 0.18) 0%, transparent 68%);
+    box-shadow:
+        0 0 0 1px rgba(122, 31, 51, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 12px 24px rgba(120, 21, 41, 0.14);
+}
+
+.role-card-consumer:hover {
+    transform: translateY(-2px);
+    border-color: rgba(158, 128, 78, 0.68);
+    background-color: rgba(255, 255, 255, 0.96);
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(158, 128, 78, 0.28) 0%, rgba(158, 128, 78, 0.08) 52%, transparent 76%),
+        radial-gradient(circle at 100% 100%, rgba(179, 37, 67, 0.14) 0%, transparent 68%);
+    box-shadow:
+        0 0 0 1px rgba(158, 128, 78, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 12px 24px rgba(120, 93, 50, 0.14);
+}
+
+.role-card-btn:focus-visible {
+    outline: 3px solid rgba(179, 37, 67, 0.35);
+    outline-offset: 2px;
+}
+
+.role-card-btn:active {
+    transform: scale(0.96);
+}
+
