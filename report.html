@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio v6.8.2 — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.9.2 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -967,17 +967,359 @@
       color: var(--primary-dark);
     }
 
+
+    /* ================= STILE v6.9: TOPBAR UNIFICATA, FASCE ORARIE CHIARE & NAVIGAZIONE GERARCHICA ================= */
+    .audience-unified-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #FCF9F4 0%, #F7F0E4 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 3px 8px;
+      flex-wrap: wrap;
+    }
+    .audience-unified-bar.visible {
+      display: inline-flex;
+    }
+    .audience-bar-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .mc-subset-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(120, 21, 41, 0.06);
+      border: 1px dashed var(--primary-border);
+      color: var(--primary-dark);
+      font-size: 10.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      cursor: default;
+      user-select: none;
+    }
+    .mc-subset-pill.is-dimmed {
+      opacity: 0.45;
+    }
+    .btn-icon-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s ease;
+    }
+    .btn-icon-mini:hover {
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+    }
+    .btn-icon-mini.is-active {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: #FFFFFF;
+    }
+    .reg-edit-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 1300;
+      background: #FFFFFF;
+      border: 1px solid var(--gold-border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      padding: 12px 14px;
+      min-width: 290px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .reg-edit-popover.open {
+      display: flex;
+    }
+    .reg-popover-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .reg-popover-input {
+      width: 74px;
+      padding: 4px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .reg-popover-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(179, 37, 67, 0.14);
+    }
+    .tools-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tools-menu-item {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      padding: 6px 10px;
+    }
+
+    /* Barra Fasce Orarie chiare ON/OFF */
+    .slot-switch-group {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #FCF9F4;
+      border: 1px solid var(--gold-border);
+      border-radius: 9px;
+      padding: 4px 9px;
+      flex-wrap: wrap;
+    }
+    .slot-switch-group.visible {
+      display: inline-flex;
+    }
+    .btn-slot-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-slot-toggle:hover {
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+    .btn-slot-toggle .slot-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      transition: all 0.15s ease;
+    }
+    .btn-slot-toggle.is-on-trade {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      border-color: var(--primary-dark);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(120, 21, 41, 0.22);
+    }
+    .btn-slot-toggle.is-on-trade .slot-dot {
+      background: #4ade80;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.32);
+    }
+    .btn-slot-toggle.is-on-consumer {
+      background: linear-gradient(135deg, #8b6c3a 0%, var(--gold) 100%);
+      border-color: #8b6c3a;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(158, 128, 78, 0.22);
+    }
+    .btn-slot-toggle.is-on-consumer .slot-dot {
+      background: #4ade80;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.32);
+    }
+    .slot-status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+    .slot-status-pill.is-filtered {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary-dark);
+    }
+    .out-of-date-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-left: 4px solid var(--warning);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      color: #78350F;
+      flex-wrap: wrap;
+    }
+    .out-of-date-banner.visible {
+      display: flex;
+    }
+
+    /* Gerarchia Navigazione Primaria vs Cassetto Tableau Secondario */
+    .nav-hierarchy-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .primary-nav-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--gold-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .primary-tabs-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .primary-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-border);
+      background: #FCF9F4;
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .primary-tab-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .primary-tab-btn.active {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      border-color: var(--primary-dark);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(120, 21, 41, 0.26);
+    }
+    .tableau-drawer-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tableau-drawer-toggle:hover {
+      border-color: var(--gold);
+      color: var(--primary-dark);
+      background: var(--gold-soft);
+    }
+    .tableau-drawer-toggle.is-open,
+    .tableau-drawer-toggle.has-active-view {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--primary-dark);
+    }
+    .secondary-tableau-drawer {
+      display: none;
+      background: #F4EFE6;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 9px 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .secondary-tableau-drawer.open {
+      display: flex;
+    }
+    .secondary-tableau-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1;
+    }
+    .pill-tc-split {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.88;
+      margin-left: 3px;
+      padding-left: 5px;
+      border-left: 1px solid rgba(120, 21, 41, 0.22);
+    }
+    .mc-trade-notice {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: #78350F;
+    }
+
     /* ================= STAMPA / PDF A4 PERFETTA (@media print) ================= */
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        color-adjust: exact !important;
       }
       html, body { background: #FFFFFF !important; font-size: 11.5px !important; }
       body::before,
-      .topbar, .filter-bar, .smart-views-bar, .welcome-screen,
+      .topbar, .filter-bar, .smart-views-bar, .nav-hierarchy-wrap, .welcome-screen,
       .modal-backdrop, .drop-overlay, #toastContainer, #btnCopyBriefing,
       .kpi-card-config, .producer-selector-bar, .email-composer-actions {
         display: none !important;
@@ -1016,6 +1358,7 @@
 <body>
   <input type="file" id="fileInput" accept=".csv,.tsv,.xlsx,.xls" style="display:none" />
   <input type="file" id="importPresetInput" accept=".json" style="display:none" />
+  <input type="file" id="logosFolderInput" webkitdirectory directory multiple style="display:none" />
 
   <div id="dropOverlay" class="drop-overlay">
     <div class="drop-overlay-box">
@@ -1043,7 +1386,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.8.2</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.9.2</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -1072,70 +1415,86 @@
         <span class="meta-pill" id="colCountBadge">0 col</span>
       </div>
 
-      <div id="roleToggleWrap" class="role-toggle-group" title="Attiva o disattiva Trade e Consumer. Se entrambi sono attivi i pubblici si sommano.">
-        <button type="button" id="btnRoleTrade" class="btn-role-toggle is-active-trade">
-          <span>Trade</span>
-          <span id="roleTradeBadge" class="role-pill-count">0</span>
-        </button>
-        <button type="button" id="btnRoleConsumer" class="btn-role-toggle is-active-consumer">
-          <span>Consumer</span>
-          <span id="roleConsumerBadge" class="role-pill-count">0</span>
-        </button>
-        <button type="button" id="btnRoleLegacy" class="btn-role-legacy is-active" title="Includi o escludi righe senza userRole (Legacy / Unknown)">
-          +Legacy
-        </button>
-      </div>
-
-      <div id="registrationsTopWrap" class="reg-topbar-box" title="Totale evento = Trade + Consumer. Masterclass è un sottoinsieme del pubblico Trade (non viene sommato al totale).">
-        <span class="reg-topbar-title">
+      <!-- UNICO CONTROLLO UNIFICATO PUBBLICO & ISCRITTI (ZERO DUPLICAZIONI) -->
+      <div id="audienceUnifiedBar" class="audience-unified-bar" style="position:relative;">
+        <span class="audience-bar-label" title="Clicca Trade o Consumer per escludere un pubblico. Masterclass è un sottogruppo informativo del pubblico Trade.">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          Iscritti:
+          Pubblico:
         </span>
-        <label class="reg-field-inline" for="regTradeInput">
+        <button type="button" id="btnRoleTrade" class="btn-role-toggle is-active-trade" title="Attiva o escludi gli operatori Trade (B2B)">
+          <span id="roleTradeCheck">&#10003;</span>
           <span>Trade</span>
-          <input type="number" id="regTradeInput" class="reg-input-sm" min="0" step="1" placeholder="es. 22" />
-        </label>
-        <label class="reg-field-inline" for="regConsumerInput">
+          <span id="roleTradeBadge" class="role-pill-count">0</span>
+        </button>
+        <span id="mcSubsetBadge" class="mc-subset-pill" style="display:none;" title="Masterclass è riservata al pubblico Trade: questo numero è già un sottoinsieme dei Trade (non viene sommato due volte al totale)">
+          di cui MC: <strong id="mcSubsetCount">0</strong>
+        </span>
+        <button type="button" id="btnRoleConsumer" class="btn-role-toggle is-active-consumer" title="Attiva o escludi il pubblico Consumer (Wine Lovers)">
+          <span id="roleConsumerCheck">&#10003;</span>
           <span>Consumer</span>
-          <input type="number" id="regConsumerInput" class="reg-input-sm" min="0" step="1" placeholder="es. 15" />
-        </label>
-        <label class="reg-field-inline" for="regMcTotalInput" title="Sottoinsieme Trade partecipante alle Masterclass (non sommato al Totale)">
-          <span>MC</span>
-          <input type="number" id="regMcTotalInput" class="reg-input-sm" min="0" step="1" placeholder="es. 13" />
-        </label>
-        <span id="regTotalBadge" class="reg-total-pill" style="display:none;">Tot: 0</span>
-        <button type="button" id="btnResetRegFromExcel" class="btn btn-sm" style="display:none;padding:2px 6px;font-size:12px;line-height:1;" title="Ripristina i valori originali degli iscritti dal foglio Event_Info dell'Excel">&#8634;</button>
+          <span id="roleConsumerBadge" class="role-pill-count">0</span>
+        </button>
+        <span id="regTotalBadge" class="reg-total-pill" style="display:none;" title="Totale iscritti dei pubblici attualmente attivi">Totale: 0</span>
+        <button type="button" id="btnEditRegistrations" class="btn-icon-mini" title="Modifica manualmente il numero di iscritti Trade, Consumer e Masterclass">&#9998;</button>
+        <button type="button" id="btnResetRegFromExcel" class="btn-icon-mini" style="display:none;" title="Ripristina i numeri iscritti letti dal foglio Event_Info dell'Excel">&#8634;</button>
+
+        <!-- POPOVER COMPATTO PER MODIFICA MANUALE ISCRITTI -->
+        <div id="regEditPopover" class="reg-edit-popover">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-color);padding-bottom:6px;">
+            <strong style="font-size:12px;color:var(--primary-dark);">Iscritti Form Evento</strong>
+            <span style="font-size:10.5px;color:var(--text-muted);">Tot = Trade + Consumer</span>
+          </div>
+          <label class="reg-popover-row" for="regTradeInput">
+            <span>Iscritti Trade (B2B)</span>
+            <input type="number" id="regTradeInput" class="reg-popover-input" min="0" step="1" placeholder="es. 22" />
+          </label>
+          <label class="reg-popover-row" for="regConsumerInput">
+            <span>Iscritti Consumer</span>
+            <input type="number" id="regConsumerInput" class="reg-popover-input" min="0" step="1" placeholder="es. 15" />
+          </label>
+          <label class="reg-popover-row" for="regMcTotalInput" style="border-top:1px dashed var(--border-color);padding-top:6px;">
+            <span>di cui Masterclass <small style="color:var(--text-muted);font-weight:500;">(solo Trade)</small></span>
+            <input type="number" id="regMcTotalInput" class="reg-popover-input" min="0" step="1" placeholder="es. 13" />
+          </label>
+        </div>
       </div>
     </div>
 
     <div class="topbar-actions" id="topbarActions" style="display:none;">
-      <button id="btnToggleFilters" class="btn active-toggle">
-        Filtro Globale
+      <button id="btnToggleFilters" class="btn">
+        Filtri &amp; Fasce Orarie
         <span id="activeFilterCount" class="pvtFilterBadge" style="display:none">0</span>
       </button>
-      <button id="btnCalcField" class="btn btn-soft">+ Campo Calcolato</button>
-      <div class="dropdown" id="presetDropdownWrap">
-        <button id="btnPresets" class="btn">Preset / Viste &#9662;</button>
-        <div id="presetDropdown" class="dropdown-menu">
-          <div class="dropdown-header">Viste Salvate (LocalStorage)</div>
+      <button id="btnExportExcel" class="btn">Esporta Excel</button>
+      <button id="btnPrintPdf" class="btn btn-gold" title="Stampa o salva il report in PDF A4">Stampa / PDF</button>
+
+      <div class="dropdown" id="toolsDropdownWrap">
+        <button id="btnToolsMenu" type="button" class="btn">Strumenti &#9662;</button>
+        <div id="toolsDropdown" class="dropdown-menu" style="min-width:240px;">
+          <div class="dropdown-header">Strumenti Avanzati</div>
+          <div class="tools-menu-list">
+            <button id="btnConfigAssetsUrl" type="button" class="btn btn-sm tools-menu-item">Configura URL / Cartella Loghi</button>
+            <button id="btnPickLogosFolder" type="button" class="btn btn-sm tools-menu-item">Collega Cartella Loghi Locale</button>
+            <button id="btnRawData" type="button" class="btn btn-sm tools-menu-item">Anteprima Dati Grezzi</button>
+            <button id="btnCalcField" type="button" class="btn btn-sm tools-menu-item">+ Nuovo Campo Calcolato</button>
+            <button id="btnDownloadPng" type="button" class="btn btn-sm tools-menu-item">Scarica Grafico PNG (Plotly)</button>
+          </div>
+          <div class="dropdown-header" style="margin-top:10px;">Preset Viste Tableau</div>
           <div id="presetList" class="preset-list"></div>
           <div class="dropdown-footer">
-            <div class="dropdown-row"><button id="btnSavePresetModal" class="btn btn-primary btn-sm" style="flex:1">Salva Vista Corrente</button></div>
+            <div class="dropdown-row"><button id="btnSavePresetModal" type="button" class="btn btn-primary btn-sm" style="flex:1">Salva Vista Corrente</button></div>
             <div class="dropdown-row">
-              <button id="btnExportPresetJson" class="btn btn-sm" style="flex:1">Esporta .json</button>
-              <button id="btnImportPresetJson" class="btn btn-sm" style="flex:1">Importa .json</button>
+              <button id="btnExportPresetJson" type="button" class="btn btn-sm" style="flex:1">Esporta .json</button>
+              <button id="btnImportPresetJson" type="button" class="btn btn-sm" style="flex:1">Importa .json</button>
             </div>
           </div>
         </div>
       </div>
-      <button id="btnExportExcel" class="btn">Esporta Excel (.xlsx)</button>
-      <button id="btnDownloadPng" class="btn">Scarica PNG</button>
-      <button id="btnPrintPdf" class="btn btn-gold" title="Stampa o salva il report in PDF A4">Stampa / PDF</button>
-      <button id="btnRawData" class="btn">Dati Grezzi</button>
-      <button id="btnResetView" class="btn btn-danger-soft">Reset Vista</button>
+
+      <button id="btnResetView" class="btn btn-danger-soft" title="Azzera tutti i filtri e torna a Sintesi Smart">Reset</button>
     </div>
   </header>
 
@@ -1171,49 +1530,71 @@
 
   <!-- WORKSPACE PRINCIPALE -->
   <div id="appWorkspace" class="app-workspace">
-    <!-- BARRA FILTRI GLOBALE: TESTO + DATE + ORARI -->
-    <section id="filterBar" class="filter-bar open">
+    <!-- BARRA FILTRI GLOBALE: RICERCA + FASCE ORARIE EVENTO (OFF DI DEFAULT) + DATA/ORA MANUALE -->
+    <section id="filterBar" class="filter-bar">
       <div class="filter-group">
         <span class="filter-label">Cerca:</span>
         <div class="search-input-wrap">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="globalSearchInput" class="input-control" placeholder="Filtra per vino, cantina, testo..." />
+          <input type="text" id="globalSearchInput" class="input-control" placeholder="Vino, cantina, denominazione..." />
         </div>
       </div>
 
-      <div id="dateFilterGroup" class="filter-group" style="display:none;">
-        <span class="filter-divider"></span>
-        <span class="filter-label">Date:</span>
-        <select id="dateColumnFilterSelect" class="select-control" title="Colonna data"></select>
-        <label class="filter-label" for="dateFromInput">Da</label>
-        <input type="date" id="dateFromInput" class="input-control" />
-        <label class="filter-label" for="dateToInput">A</label>
-        <input type="date" id="dateToInput" class="input-control" />
-      </div>
-
-      <div id="timeFilterGroup" class="filter-group" style="display:none;">
-        <span class="filter-divider"></span>
-        <span class="filter-label">Orario:</span>
-        <select id="timeColumnFilterSelect" class="select-control" title="Colonna orario/timestamp"></select>
-        <label class="filter-label" for="timeFromInput">Ora Da</label>
-        <input type="time" id="timeFromInput" class="input-control" />
-        <label class="filter-label" for="timeToInput">Ora A</label>
-        <input type="time" id="timeToInput" class="input-control" />
-        <button type="button" id="btnQuickTimeTrade" class="btn-quick-time is-trade" style="display:none;"></button>
-        <button type="button" id="btnQuickTimeConsumer" class="btn-quick-time is-consumer" style="display:none;"></button>
+      <div id="eventSlotsGroup" class="slot-switch-group">
+        <span class="filter-label" style="color:var(--primary-dark);">Finestra Oraria Evento:</span>
+        <button type="button" id="btnSlotTrade" class="btn-slot-toggle" title="Filtra sulla data ufficiale dell'evento e sull'orario della sessione Trade">
+          <span class="slot-dot"></span>
+          <span id="slotTradeLabel">Fascia Trade</span>
+        </button>
+        <button type="button" id="btnSlotConsumer" class="btn-slot-toggle" title="Filtra sulla data ufficiale dell'evento e sull'orario della sessione Consumer">
+          <span class="slot-dot"></span>
+          <span id="slotConsumerLabel">Fascia Consumer</span>
+        </button>
+        <span id="slotStatusText" class="slot-status-pill">Disattivo (tutti i giorni e orari)</span>
       </div>
 
       <div class="filter-group">
-        <button id="btnClearGlobalFilters" class="btn btn-sm btn-danger-soft" style="display:none;">Pulisci Filtri</button>
+        <button type="button" id="btnToggleCustomDateTime" class="btn btn-sm">Data/Ora manuale &#9662;</button>
+        <button id="btnClearGlobalFilters" type="button" class="btn btn-sm btn-danger-soft" style="display:none;">Pulisci Filtri</button>
       </div>
 
       <div class="filter-group" style="margin-left:auto;">
-        <label class="toggle-switch">
+        <button type="button" id="btnRoleLegacy" class="btn-role-legacy is-active" title="Includi o escludi eventuali righe di log prive del campo userRole (test/legacy)">
+          &#10003; Log senza ruolo (Legacy)
+        </button>
+        <label class="toggle-switch" title="Genera automaticamente le colonne Data e Fascia Oraria per le tabelle Pivot">
           <input type="checkbox" id="toggleAutoDate" checked />
           <span>Auto-campi Data/Ora</span>
         </label>
+      </div>
+
+      <!-- RIGA OPZIONALE DATA/ORA PERSONALIZZATA -->
+      <div id="customDateTimeRow" style="display:none;width:100%;padding-top:8px;border-top:1px dashed var(--border-color);align-items:center;gap:12px;flex-wrap:wrap;">
+        <div id="dateFilterGroup" class="filter-group" style="display:none;">
+          <span class="filter-label">Data:</span>
+          <select id="dateColumnFilterSelect" class="select-control" title="Colonna data" style="display:none;"></select>
+          <label class="filter-label" for="dateFromInput">Da</label>
+          <input type="date" id="dateFromInput" class="input-control" />
+          <label class="filter-label" for="dateToInput">A</label>
+          <input type="date" id="dateToInput" class="input-control" />
+        </div>
+        <div id="timeFilterGroup" class="filter-group" style="display:none;">
+          <span class="filter-divider"></span>
+          <span class="filter-label">Orario:</span>
+          <select id="timeColumnFilterSelect" class="select-control" title="Colonna orario/timestamp" style="display:none;"></select>
+          <label class="filter-label" for="timeFromInput">Dalle</label>
+          <input type="time" id="timeFromInput" class="input-control" />
+          <label class="filter-label" for="timeToInput">Alle</label>
+          <input type="time" id="timeToInput" class="input-control" />
+        </div>
+      </div>
+
+      <!-- AVVISO AUTOMATICO SE NEL LOG CI SONO RIGHE DI TEST FUORI DALLA DATA EVENTO -->
+      <div id="outOfDateBanner" class="out-of-date-banner">
+        <span id="outOfDateBannerText"></span>
+        <button type="button" id="btnFilterOfficialEventWindow" class="btn btn-gold btn-sm">Isola Giornata &amp; Orari Evento</button>
       </div>
     </section>
 
@@ -1283,13 +1664,25 @@
         </div>
       </section>
 
-      <!-- BARRA VISTE PRONTE 1-CLICK + SWITCH MODALITA' STUDIO -->
-      <section id="smartViewsBar" class="smart-views-bar">
-        <div id="smartViewsPills" class="smart-views-pills"></div>
-        <button id="btnStudioToggle" type="button" class="studio-switch-btn">
-          <span class="studio-switch-dot"></span>
-          <span>Personalizza Campi (Modalit&agrave; Studio)</span>
-        </button>
+      <!-- NAVIGAZIONE GERARCHICA: 1) REPORT ESECUTIVO & SCHEDE (PRIMARIO) | 2) ESPLORAZIONE TABLEAU (SECONDARIO COLLASSABILE) -->
+      <section id="smartViewsBar" class="nav-hierarchy-wrap">
+        <div class="primary-nav-card">
+          <div id="primaryViewsTabs" class="primary-tabs-row"></div>
+          <button id="btnToggleTableauDrawer" type="button" class="tableau-drawer-toggle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span id="tableauDrawerBtnLabel">Analisi Avanzate &amp; Tabelle Tableau &#9662;</span>
+          </button>
+        </div>
+        <div id="secondaryTableauDrawer" class="secondary-tableau-drawer">
+          <div id="secondaryTableauPills" class="secondary-tableau-pills"></div>
+          <button id="btnStudioToggle" type="button" class="studio-switch-btn">
+            <span class="studio-switch-dot"></span>
+            <span>Personalizza Campi (Modalit&agrave; Studio)</span>
+          </button>
+        </div>
       </section>
 
       <!-- DASHBOARD EXECUTIVE "SINTESI SMART" -->
@@ -1382,6 +1775,37 @@
     </div>
   </div>
 
+  <!-- MODAL: CONFIGURA URL SITO APP / CARTELLA LOGHI -->
+  <div id="assetBaseModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Sorgente Loghi Cantine &amp; Mappa</h3>
+        <button class="modal-close" data-close-modal="assetBaseModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-box">
+          Nell'Excel i loghi usano percorsi relativi dell'app (es. <code>assets/logos/armangia.webp</code>). Se apri <code>report.html</code> fuori dalla cartella dell'app (es. da <em>Download</em>), il browser non trova <code>assets/logos/</code>: qui puoi incollare l'URL online della Web App oppure collegare la cartella locale <code>logos</code>.
+        </div>
+        <div class="form-field">
+          <label for="assetSiteOriginInput">Opzione A &mdash; URL Online della Web App (salvato nel browser)</label>
+          <input type="text" id="assetSiteOriginInput" class="input-control" placeholder="es. https://barolofriends.netlify.app oppure https://tuosito.com/stockholm/" />
+        </div>
+        <div class="form-field" style="border-top:1px dashed var(--border-color);padding-top:10px;">
+          <label>Opzione B &mdash; Seleziona Cartella Locale <code>assets/logos</code> dal PC</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btnModalPickLogosFolder" class="btn btn-gold btn-sm">Sfoglia Cartella Loghi...</button>
+            <span id="localLogosCountInfo" style="font-size:12px;color:var(--text-secondary);">Nessuna cartella locale collegata</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnClearAssetOrigin" class="btn btn-danger-soft btn-sm" style="margin-right:auto;">Ripristina Relativo</button>
+        <button class="btn" data-close-modal="assetBaseModal">Annulla</button>
+        <button id="btnSaveAssetOrigin" type="button" class="btn btn-primary">Salva &amp; Ricarica Loghi</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer"></div>
 
   <!-- 3-10: LIBRERIE CDN OBBLIGATORIE IN ORDINE ESATTO -->
@@ -1400,6 +1824,7 @@
 
       var STORAGE_PRESETS_KEY = 'mini_tableau_bi_presets_v66';
       var STORAGE_REG_KEY = 'mini_tableau_bi_registrations_v66';
+      var STORAGE_ASSET_ORIGIN_KEY = 'mini_tableau_bi_asset_origin_v69';
       var JOINED_SHEET_KEY = '__JOINED_MASTER__';
       var SMART_INSIGHTS_ID = 'smart_insights';
       var PRODUCER_DETAIL_ID = 'producer_detail';
@@ -1450,6 +1875,8 @@
         studioMode: false,
         eventTitle: '',
         logoBaseUrl: '',
+        assetSiteOrigin: '',
+        localLogoBlobs: {},
         producersCatalog: [],     // [{ slug, name, table, city, organic, marketStatus, importerName, contactName, contactRole, contactEmail, logoUrl }]
         producersMapByName: {},
         selectedProducerName: '',
@@ -1471,6 +1898,12 @@
         roleLegacyActive: true,
         excelHoursTrade: null,
         excelHoursConsumers: null,
+        excelEventDateIso: '',
+        eventDateLabel: '',
+        eventVenue: '',
+        slotTradeActive: false,
+        slotConsumerActive: false,
+        tableauDrawerOpen: false,
         userRoleFilter: 'all',
         rawRows: [],
         calculatedFields: [],
@@ -1563,19 +1996,146 @@
         return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
       }
 
-      function isSafeLogoUrl(url) {
-        var u = cleanStr(url);
-        if (!u) return false;
-        return /^(https?:\/\/|data:image\/)/i.test(u) || /\.(png|jpe?g|webp|svg)$/i.test(u);
+      function loadSavedAssetSiteOrigin() {
+        try {
+          AppState.assetSiteOrigin = cleanStr(localStorage.getItem(STORAGE_ASSET_ORIGIN_KEY) || '');
+        } catch (e) {
+          AppState.assetSiteOrigin = '';
+        }
       }
+
+      function saveAssetSiteOrigin(val) {
+        AppState.assetSiteOrigin = cleanStr(val).replace(/\/+$/, '');
+        try {
+          if (AppState.assetSiteOrigin) {
+            localStorage.setItem(STORAGE_ASSET_ORIGIN_KEY, AppState.assetSiteOrigin);
+          } else {
+            localStorage.removeItem(STORAGE_ASSET_ORIGIN_KEY);
+          }
+        } catch (e) {}
+      }
+
+      function extractAssetFileName(pathStr) {
+        var s = cleanStr(pathStr).replace(/[\r\n]+/g, '').split(/[?#]/)[0];
+        if (!s) return '';
+        var parts = s.split('/');
+        return (parts[parts.length - 1] || '').toLowerCase();
+      }
+
+      function applyRuntimeAssetResolution(relOrAbsUrl) {
+        var u = cleanStr(relOrAbsUrl).replace(/[\r\n]+/g, '').trim();
+        if (!u) return '';
+        var fname = extractAssetFileName(u);
+        var blobMap = AppState.localLogoBlobs || {};
+        if (fname && blobMap[fname]) {
+          return blobMap[fname];
+        }
+        // Fallback senza estensione se nella cartella locale c'e' .webp/.png con stesso basename
+        if (fname) {
+          var baseNoExt = fname.replace(/\.[a-z0-9]+$/i, '');
+          if (baseNoExt && blobMap[baseNoExt]) return blobMap[baseNoExt];
+        }
+        if (/^(https?:\/\/|data:image\/|blob:|\/\/)/i.test(u)) {
+          return u;
+        }
+        var cleanRel = u.replace(/^\.?\//, '');
+        var siteOrig = cleanStr(AppState.assetSiteOrigin).replace(/\/+$/, '');
+        if (siteOrig) {
+          var siteLower = siteOrig.toLowerCase();
+          var relLower = cleanRel.toLowerCase();
+          // Evita duplicazione se l'utente ha incollato un URL che termina gia' con /assets/logos
+          if (siteLower.slice(-13) === '/assets/logos' && relLower.indexOf('assets/logos/') === 0) {
+            return siteOrig + '/' + cleanRel.slice(13);
+          }
+          if (siteLower.slice(-7) === '/assets' && relLower.indexOf('assets/') === 0) {
+            return siteOrig + '/' + cleanRel.slice(7);
+          }
+          return siteOrig + '/' + cleanRel;
+        }
+        return u;
+      }
+
+      function isSafeLogoUrl(url) {
+        var u = cleanStr(url).replace(/\s+/g, '');
+        if (!u) return false;
+        return /^(https?:\/\/|data:image\/|blob:)/i.test(u) || /\.(png|jpe?g|webp|svg|avif|gif)(?:[?#].*)?$/i.test(u);
+      }
+
+      var _logoToastShownForEvent = '';
+      function notifyMissingLocalLogosOnce() {
+        if (!AppState.isEventLogMode || AppState.assetSiteOrigin) return;
+        if (Object.keys(AppState.localLogoBlobs || {}).length > 0) return;
+        var evKey = getRegistrationStorageKeyName();
+        if (_logoToastShownForEvent === evKey) return;
+        _logoToastShownForEvent = evKey;
+        var container = document.getElementById('toastContainer');
+        if (!container) return;
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-warning';
+        toast.innerHTML =
+          '<strong style="min-width:18px;text-align:center;">!</strong>' +
+          '<div style="flex:1;line-height:1.45;">' +
+            '<div>Loghi relativi (<code>assets/logos/...</code>) non trovati accanto a <code>report.html</code>.</div>' +
+            '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-gold btn-sm" id="btnToastOpenAssetModal" style="padding:3px 8px;font-size:11px;">Imposta URL App / Cartella Loghi</button>' +
+            '</div>' +
+          '</div>';
+        container.appendChild(toast);
+        var btnAct = toast.querySelector('#btnToastOpenAssetModal');
+        if (btnAct) {
+          btnAct.addEventListener('click', function () {
+            openAssetBaseModal();
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          });
+        }
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 260);
+        }, 9000);
+      }
+
+      function handleLogoImgError(imgEl) {
+        if (!imgEl) return;
+        var rawSrc = imgEl.getAttribute('data-orig-src') || imgEl.getAttribute('src') || '';
+        var step = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
+        var isRel = Boolean(rawSrc && !/^(https?:\/\/|data:|blob:|\/|\.\.\/)/i.test(rawSrc));
+        // Tentativo 1: sottocartella 1 livello (../assets/logos/...)
+        if (step === 0 && isRel) {
+          imgEl.setAttribute('data-fallback-step', '1');
+          imgEl.src = '../' + rawSrc.replace(/^\.\//, '');
+          return;
+        }
+        // Tentativo 2: sottocartella 2 livelli (../../assets/logos/...)
+        if (step === 1 && isRel) {
+          imgEl.setAttribute('data-fallback-step', '2');
+          imgEl.src = '../../' + rawSrc.replace(/^\.\//, '');
+          return;
+        }
+        // Tentativo 3: fallback .webp -> .png
+        if (step <= 2 && /\.webp$/i.test(rawSrc)) {
+          imgEl.setAttribute('data-fallback-step', '3');
+          imgEl.src = rawSrc.replace(/\.webp$/i, '.png');
+          return;
+        }
+        imgEl.style.display = 'none';
+        if (imgEl.nextElementSibling) {
+          imgEl.nextElementSibling.style.display = 'flex';
+        }
+        if (isRel) {
+          notifyMissingLocalLogosOnce();
+        }
+      }
+      window.__bfLogoErr = handleLogoImgError;
 
       function renderSafeLogoHtml(logoUrl, producerName, sizeCls) {
         sizeCls = sizeCls || 'sm';
         var initials = escapeHtml(getInitials(producerName));
-        if (isSafeLogoUrl(logoUrl)) {
+        var resolvedUrl = applyRuntimeAssetResolution(logoUrl);
+        if (isSafeLogoUrl(resolvedUrl)) {
           return '<div class="producer-logo-box ' + sizeCls + '">' +
-            '<img class="producer-logo-img" src="' + escapeHtml(logoUrl) + '" alt="' + escapeHtml(producerName) + '" ' +
-            'onerror="this.style.display=\'none\';if(this.nextElementSibling){this.nextElementSibling.style.display=\'flex\';}" />' +
+            '<img class="producer-logo-img" src="' + escapeHtml(resolvedUrl) + '" data-orig-src="' + escapeHtml(resolvedUrl) + '" alt="' + escapeHtml(producerName) + '" ' +
+            'onerror="window.__bfLogoErr && window.__bfLogoErr(this)" />' +
             '<span class="logo-initials" style="display:none;">' + initials + '</span>' +
             '</div>';
         }
@@ -1633,16 +2193,35 @@
       }
 
       function getRegistrationsDenomForCurrentRole() {
+        var useTrade = Boolean(AppState.roleTradeActive);
+        var useCons = Boolean(AppState.roleConsumerActive);
+        if (AppState.slotTradeActive && !AppState.slotConsumerActive) {
+          useCons = false;
+        } else if (!AppState.slotTradeActive && AppState.slotConsumerActive) {
+          useTrade = false;
+        }
         var sum = 0;
-        if (AppState.roleTradeActive) sum += (AppState.regTrade || 0);
-        if (AppState.roleConsumerActive) sum += (AppState.regConsumer || 0);
+        if (useTrade) sum += (AppState.regTrade || 0);
+        if (useCons) sum += (AppState.regConsumer || 0);
         return sum;
       }
 
       function getRegistrationsLabelForCurrentRole() {
-        if (AppState.roleTradeActive && !AppState.roleConsumerActive) return 'iscritti Trade';
-        if (!AppState.roleTradeActive && AppState.roleConsumerActive) return 'iscritti Consumer';
+        var useTrade = Boolean(AppState.roleTradeActive);
+        var useCons = Boolean(AppState.roleConsumerActive);
+        if (AppState.slotTradeActive && !AppState.slotConsumerActive) {
+          useCons = false;
+        } else if (!AppState.slotTradeActive && AppState.slotConsumerActive) {
+          useTrade = false;
+        }
+        if (useTrade && !useCons) return 'iscritti Trade';
+        if (!useTrade && useCons) return 'iscritti Consumer';
         return 'iscritti evento';
+      }
+
+      function formatShortDayMonth(isoDate) {
+        var m = cleanStr(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? (m[3] + '/' + m[2]) : '';
       }
 
       function parseHoursRange(raw) {
@@ -1735,18 +2314,20 @@
       }
 
       function syncRegistrationTopbarUI() {
-        var wrap = document.getElementById('registrationsTopWrap');
+        var bar = document.getElementById('audienceUnifiedBar');
         var tradeInp = document.getElementById('regTradeInput');
         var consumerInp = document.getElementById('regConsumerInput');
         var mcInp = document.getElementById('regMcTotalInput');
         var totBadge = document.getElementById('regTotalBadge');
+        var mcPill = document.getElementById('mcSubsetBadge');
+        var mcCountEl = document.getElementById('mcSubsetCount');
         var resetBtn = document.getElementById('btnResetRegFromExcel');
-        if (!wrap || !tradeInp || !consumerInp || !mcInp || !totBadge) return;
+        if (!bar || !tradeInp || !consumerInp || !mcInp || !totBadge) return;
 
         if (AppState.hasLoadedData && AppState.isEventLogMode) {
-          wrap.classList.add('visible');
+          bar.classList.add('visible');
         } else {
-          wrap.classList.remove('visible');
+          bar.classList.remove('visible');
         }
 
         if (document.activeElement !== tradeInp) {
@@ -1760,39 +2341,64 @@
           mcInp.value = AppState.regMcTotal > 0 ? String(AppState.regMcTotal) : (effMcTot > 0 ? String(effMcTot) : '');
         }
 
+        if (mcPill && mcCountEl) {
+          if (effMcTot > 0) {
+            mcPill.style.display = 'inline-flex';
+            mcCountEl.textContent = formatInt(effMcTot);
+            mcPill.classList.toggle('is-dimmed', !AppState.roleTradeActive);
+          } else {
+            mcPill.style.display = 'none';
+          }
+        }
+
         var tot = getRegistrationsDenomForCurrentRole();
         if (tot > 0) {
           totBadge.style.display = 'inline-flex';
-          totBadge.textContent = 'Tot: ' + formatInt(tot);
+          totBadge.textContent = 'Totale: ' + formatInt(tot);
         } else {
           totBadge.style.display = 'none';
         }
 
         if (resetBtn) {
-          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode &&
-            (parsePositiveInt(AppState.excelRegTrade) > 0 || parsePositiveInt(AppState.excelRegConsumer) > 0 || parsePositiveInt(AppState.excelRegMcTotal) > 0);
+          var exT = parsePositiveInt(AppState.excelRegTrade);
+          var exC = parsePositiveInt(AppState.excelRegConsumer);
+          var exM = parsePositiveInt(AppState.excelRegMcTotal);
+          var hasExcelRegs = (exT > 0 || exC > 0 || exM > 0);
+          var differsFromExcel = hasExcelRegs && (
+            (exT > 0 && AppState.regTrade !== exT) ||
+            (exC > 0 && AppState.regConsumer !== exC) ||
+            (exM > 0 && AppState.regMcTotal !== exM)
+          );
+          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode && differsFromExcel;
           resetBtn.style.display = showResetBtn ? 'inline-flex' : 'none';
         }
       }
 
       function syncRoleToggleButtonsUI() {
-        var wrap = document.getElementById('roleToggleWrap');
+        var bar = document.getElementById('audienceUnifiedBar');
         var btnT = document.getElementById('btnRoleTrade');
         var btnC = document.getElementById('btnRoleConsumer');
+        var chkT = document.getElementById('roleTradeCheck');
+        var chkC = document.getElementById('roleConsumerCheck');
         var btnL = document.getElementById('btnRoleLegacy');
         var badgeT = document.getElementById('roleTradeBadge');
         var badgeC = document.getElementById('roleConsumerBadge');
-        if (!wrap || !btnT || !btnC || !btnL) return;
+        if (!bar || !btnT || !btnC) return;
 
         if (AppState.hasLoadedData && AppState.isEventLogMode) {
-          wrap.classList.add('visible');
+          bar.classList.add('visible');
         } else {
-          wrap.classList.remove('visible');
+          bar.classList.remove('visible');
         }
 
         btnT.classList.toggle('is-active-trade', Boolean(AppState.roleTradeActive));
         btnC.classList.toggle('is-active-consumer', Boolean(AppState.roleConsumerActive));
-        btnL.classList.toggle('is-active', Boolean(AppState.roleLegacyActive));
+        if (chkT) chkT.textContent = AppState.roleTradeActive ? '\u2713' : '\u2715';
+        if (chkC) chkC.textContent = AppState.roleConsumerActive ? '\u2713' : '\u2715';
+        if (btnL) {
+          btnL.classList.toggle('is-active', Boolean(AppState.roleLegacyActive));
+          btnL.textContent = (AppState.roleLegacyActive ? '\u2713 ' : '\u2715 ') + 'Log senza ruolo (Legacy)';
+        }
 
         var tradeDevs = new Set(), consumerDevs = new Set();
         for (var i = 0; i < AppState.enrichedRows.length; i++) {
@@ -1803,11 +2409,12 @@
           else if (nr === 'consumer' && dev) consumerDevs.add(dev);
         }
         if (badgeT) {
-          badgeT.textContent = AppState.regTrade > 0 ? (formatInt(AppState.regTrade) + ' iscr.') : (formatInt(tradeDevs.size) + ' ut.');
+          badgeT.textContent = AppState.regTrade > 0 ? formatInt(AppState.regTrade) : (formatInt(tradeDevs.size) + ' ut.');
         }
         if (badgeC) {
-          badgeC.textContent = AppState.regConsumer > 0 ? (formatInt(AppState.regConsumer) + ' iscr.') : (formatInt(consumerDevs.size) + ' ut.');
+          badgeC.textContent = AppState.regConsumer > 0 ? formatInt(AppState.regConsumer) : (formatInt(consumerDevs.size) + ' ut.');
         }
+        syncRegistrationTopbarUI();
       }
 
       function refreshViewsAfterRegistrationChange() {
@@ -1864,8 +2471,16 @@
           }
         }
 
+        var venueMetaLine = '';
+        if (AppState.eventDateLabel || AppState.eventVenue) {
+          var vp = [];
+          if (AppState.eventDateLabel) vp.push(AppState.eventDateLabel);
+          if (AppState.eventVenue) vp.push(AppState.eventVenue);
+          venueMetaLine = '<strong>Evento:</strong> ' + escapeHtml(vp.join(' \u2022 ')) + '<br/>';
+        }
         titleEl.textContent = mainTitle + ' \u2014 ' + viewLabel;
         metaEl.innerHTML =
+          venueMetaLine +
           '<strong>File:</strong> ' + escapeHtml(AppState.fileName) +
           ' &bull; <strong>Record attivi:</strong> ' + formatInt(AppState.filteredRows.length) + ' / ' + formatInt(AppState.enrichedRows.length) +
           regPrintLine +
@@ -2116,12 +2731,32 @@
       }
 
       function resolveProducerLogo(rawLogoUrl, slug, logoBaseUrl) {
-        var direct = cleanStr(rawLogoUrl);
-        if (direct) return direct;
-        var base = cleanStr(logoBaseUrl);
+        var direct = cleanStr(rawLogoUrl).replace(/[\r\n]+/g, '').trim();
+        var base = cleanStr(logoBaseUrl).replace(/[\r\n]+/g, '').trim();
+        var baseNorm = base ? (base.charAt(base.length - 1) === '/' ? base : base + '/') : '';
+
+        if (direct) {
+          // 1. Gia' URL assoluto o data/blob URI
+          if (/^(https?:\/\/|data:image\/|blob:|\/\/)/i.test(direct)) {
+            return direct;
+          }
+          var cleanRel = direct.replace(/^\.?\//, '');
+          // 2. Evita doppio prefisso se logoUrl include gia' logoBaseUrl (es. "assets/logos/cantina.webp")
+          if (baseNorm) {
+            var cleanBase = baseNorm.replace(/^\.?\//, '');
+            if (cleanRel.toLowerCase().indexOf(cleanBase.toLowerCase()) === 0) {
+              return direct;
+            }
+            // 3. Unisce le due parti: logoBaseUrl ("assets/logos/") + logoUrl ("cantina-marsaglia.webp")
+            return baseNorm + cleanRel;
+          }
+          return direct;
+        }
+
+        // 4. Fallback su slug se la cella logoUrl e' vuota (es. Fontanafredda): usa .webp come standard PWA
         var sl = cleanStr(slug);
-        if (base && sl) {
-          return (base.charAt(base.length - 1) === '/' ? base : base + '/') + sl + '.png';
+        if (baseNorm && sl) {
+          return baseNorm + sl.replace(/_/g, '-') + '.webp';
         }
         return '';
       }
@@ -2141,21 +2776,42 @@
         AppState.excelRegMcTotal = 0;
         AppState.excelHoursTrade = null;
         AppState.excelHoursConsumers = null;
+        AppState.excelEventDateIso = '';
+        AppState.eventDateLabel = '';
+        AppState.eventVenue = '';
 
         if (sInfo && wb.Sheets[sInfo]) {
           var infoRows = XLSX.utils.sheet_to_json(wb.Sheets[sInfo], { defval: '', raw: true });
           var infoMap = {};
           infoRows.forEach(function (r) {
             var k = cleanStr(r.key || r.Key || r.KEY).toLowerCase();
-            var v = cleanStr(r.value || r.Value || r.VALUE);
-            if (k) infoMap[k] = v;
+            var rawVal = (r.value !== undefined ? r.value : (r.Value !== undefined ? r.Value : r.VALUE));
+            if (k) {
+              if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+                infoMap[k] = rawVal.getFullYear() + '-' + pad2(rawVal.getMonth() + 1) + '-' + pad2(rawVal.getDate());
+              } else {
+                infoMap[k] = cleanStr(rawVal);
+              }
+            }
           });
           var title = infoMap.title || '';
           var city = infoMap.city || '';
           var country = infoMap.country || '';
+          var excelAppOrigin = cleanStr(infoMap.appurl || infoMap.app_url || infoMap.siteurl || infoMap.site_url || infoMap.pwaurl || infoMap.pwa_url || infoMap.baseurl || infoMap.base_url || '').replace(/\/+$/, '');
+          if (excelAppOrigin && !AppState.assetSiteOrigin) {
+            AppState.assetSiteOrigin = excelAppOrigin;
+          }
           AppState.logoBaseUrl = infoMap.logobaseurl || infoMap.logo_base_url || '';
           AppState.floorPlanUrl = infoMap.floorplanimage || infoMap.floor_plan_image || infoMap.floorplanurl || '';
           AppState.territoryMapPdfUrl = infoMap.territorymappdfurl || infoMap.territory_map_pdf_url || '';
+          var parsedEvDate = parseSmartDate(infoMap.date || infoMap.eventdate || infoMap.event_date || '');
+          if (parsedEvDate) {
+            AppState.excelEventDateIso = parsedEvDate.year + '-' + pad2(parsedEvDate.month) + '-' + pad2(parsedEvDate.day);
+          } else if (/^\d{4}-\d{2}-\d{2}$/.test(cleanStr(infoMap.date))) {
+            AppState.excelEventDateIso = cleanStr(infoMap.date);
+          }
+          AppState.eventDateLabel = infoMap.datelabel || infoMap.date_label || '';
+          AppState.eventVenue = infoMap.venue || infoMap.location || '';
           AppState.excelRegTrade = parsePositiveInt(
             infoMap.registeredtrade || infoMap.traderegistrations || infoMap.iscrittitrade || infoMap.trade_registrations ||
             infoMap.registeredwalkaround || infoMap.walkaroundregistrations || infoMap.iscrittiwalkaround || infoMap.walk_around_registrations || ''
@@ -2482,10 +3138,16 @@
         var badge = document.getElementById('eventInfoBadge');
         var textEl = document.getElementById('eventInfoText');
         if (AppState.eventTitle) {
-          textEl.textContent = AppState.eventTitle;
+          var subLabel = AppState.eventDateLabel ? (' \u2022 ' + AppState.eventDateLabel) : '';
+          textEl.textContent = AppState.eventTitle + subLabel;
+          var tipParts = [AppState.eventTitle];
+          if (AppState.eventDateLabel) tipParts.push('Data: ' + AppState.eventDateLabel);
+          if (AppState.eventVenue) tipParts.push('Location: ' + AppState.eventVenue);
+          badge.title = tipParts.join(' | ');
           badge.classList.add('visible');
         } else {
           textEl.textContent = '';
+          badge.title = '';
           badge.classList.remove('visible');
         }
       }
@@ -2719,31 +3381,145 @@
           var opt = document.createElement('option'); opt.value = col; opt.textContent = col; select.appendChild(opt);
         });
         if (AppState.dateColumns.indexOf(AppState.dateFilterCol) === -1) {
-          AppState.dateFilterCol = AppState.dateColumns.find(function (c) { return /local|data/i.test(c); }) || AppState.dateColumns[0];
+          AppState.dateFilterCol = AppState.dateColumns.find(function (c) { return /local|data/i.test(c) && !/^timestamp$/i.test(c); })
+            || AppState.dateColumns[0];
         }
         select.value = AppState.dateFilterCol;
+        select.style.display = (!AppState.isEventLogMode && AppState.dateColumns.length > 1) ? 'inline-block' : 'none';
       }
 
-      function setupQuickTimeButtons() {
-        var btnT = document.getElementById('btnQuickTimeTrade');
-        var btnC = document.getElementById('btnQuickTimeConsumer');
-        var hasTimeCols = Boolean(AppState.timeColumns && AppState.timeColumns.length > 0);
+      function applyEventSlotSwitchesToDateTime() {
+        var tOn = Boolean(AppState.slotTradeActive && AppState.excelHoursTrade);
+        var cOn = Boolean(AppState.slotConsumerActive && AppState.excelHoursConsumers);
+        if (!tOn && !cOn) {
+          AppState.dateFrom = '';
+          AppState.dateTo = '';
+          AppState.timeFrom = '';
+          AppState.timeTo = '';
+        } else {
+          if (AppState.excelEventDateIso) {
+            AppState.dateFrom = AppState.excelEventDateIso;
+            AppState.dateTo = AppState.excelEventDateIso;
+          }
+          if (tOn && cOn) {
+            var minStart = AppState.excelHoursTrade.start <= AppState.excelHoursConsumers.start
+              ? AppState.excelHoursTrade.start : AppState.excelHoursConsumers.start;
+            var maxEnd = AppState.excelHoursTrade.end >= AppState.excelHoursConsumers.end
+              ? AppState.excelHoursTrade.end : AppState.excelHoursConsumers.end;
+            AppState.timeFrom = minStart;
+            AppState.timeTo = maxEnd;
+          } else if (tOn) {
+            AppState.timeFrom = AppState.excelHoursTrade.start;
+            AppState.timeTo = AppState.excelHoursTrade.end;
+          } else if (cOn) {
+            AppState.timeFrom = AppState.excelHoursConsumers.start;
+            AppState.timeTo = AppState.excelHoursConsumers.end;
+          }
+        }
+        var dFromEl = document.getElementById('dateFromInput');
+        var dToEl = document.getElementById('dateToInput');
+        var tFromEl = document.getElementById('timeFromInput');
+        var tToEl = document.getElementById('timeToInput');
+        if (dFromEl) dFromEl.value = AppState.dateFrom;
+        if (dToEl) dToEl.value = AppState.dateTo;
+        if (tFromEl) tFromEl.value = AppState.timeFrom;
+        if (tToEl) tToEl.value = AppState.timeTo;
+        syncSlotSwitchesUI();
+      }
 
-        if (btnT) {
+      function syncSlotSwitchesUI() {
+        var grp = document.getElementById('eventSlotsGroup');
+        var btnT = document.getElementById('btnSlotTrade');
+        var btnC = document.getElementById('btnSlotConsumer');
+        var lblT = document.getElementById('slotTradeLabel');
+        var lblC = document.getElementById('slotConsumerLabel');
+        var statusEl = document.getElementById('slotStatusText');
+        var hasTimeCols = Boolean(AppState.timeColumns && AppState.timeColumns.length > 0);
+        var hasAnySlot = Boolean((AppState.excelHoursTrade || AppState.excelHoursConsumers) && hasTimeCols);
+
+        if (!grp) return;
+        if (AppState.hasLoadedData && AppState.isEventLogMode && hasAnySlot) {
+          grp.classList.add('visible');
+        } else {
+          grp.classList.remove('visible');
+        }
+
+        var dmShort = formatShortDayMonth(AppState.excelEventDateIso);
+        var dmPrefix = dmShort ? (dmShort + ' \u2022 ') : '';
+
+        if (btnT && lblT) {
           if (AppState.excelHoursTrade && hasTimeCols) {
             btnT.style.display = 'inline-flex';
-            btnT.textContent = 'Fascia Trade ' + AppState.excelHoursTrade.label;
+            lblT.textContent = 'Fascia Trade (' + dmPrefix + AppState.excelHoursTrade.label + ')';
+            btnT.classList.toggle('is-on-trade', Boolean(AppState.slotTradeActive));
           } else {
             btnT.style.display = 'none';
           }
         }
-        if (btnC) {
+        if (btnC && lblC) {
           if (AppState.excelHoursConsumers && hasTimeCols) {
             btnC.style.display = 'inline-flex';
-            btnC.textContent = 'Fascia Consumer ' + AppState.excelHoursConsumers.label;
+            lblC.textContent = 'Fascia Consumer (' + dmPrefix + AppState.excelHoursConsumers.label + ')';
+            btnC.classList.toggle('is-on-consumer', Boolean(AppState.slotConsumerActive));
           } else {
             btnC.style.display = 'none';
           }
+        }
+
+        if (statusEl) {
+          var tOn = Boolean(AppState.slotTradeActive && AppState.excelHoursTrade);
+          var cOn = Boolean(AppState.slotConsumerActive && AppState.excelHoursConsumers);
+          if (tOn && cOn) {
+            statusEl.textContent = 'Attivo: Giornata Evento (' + (dmShort || 'Data evento') + ' \u2022 ' + AppState.timeFrom + '-' + AppState.timeTo + ', pausa inclusa)';
+            statusEl.classList.add('is-filtered');
+          } else if (tOn) {
+            statusEl.textContent = 'Attivo: Solo Fascia Trade (' + (dmShort ? dmShort + ' ' : '') + AppState.timeFrom + '-' + AppState.timeTo + ')';
+            statusEl.classList.add('is-filtered');
+          } else if (cOn) {
+            statusEl.textContent = 'Attivo: Solo Fascia Consumer (' + (dmShort ? dmShort + ' ' : '') + AppState.timeFrom + '-' + AppState.timeTo + ')';
+            statusEl.classList.add('is-filtered');
+          } else if (AppState.dateFrom || AppState.dateTo || AppState.timeFrom || AppState.timeTo) {
+            statusEl.textContent = 'Filtro Data/Ora personalizzato attivo';
+            statusEl.classList.add('is-filtered');
+          } else {
+            statusEl.textContent = 'Disattivo (tutti i giorni e orari)';
+            statusEl.classList.remove('is-filtered');
+          }
+        }
+        updateOutOfDateBannerUI();
+      }
+
+      function updateOutOfDateBannerUI() {
+        var banner = document.getElementById('outOfDateBanner');
+        var txtEl = document.getElementById('outOfDateBannerText');
+        var filterBar = document.getElementById('filterBar');
+        if (!banner || !txtEl) return;
+
+        if (!AppState.hasLoadedData || !AppState.isEventLogMode || !AppState.excelEventDateIso || !AppState.dateFilterCol) {
+          banner.classList.remove('visible');
+          return;
+        }
+        if (AppState.dateFrom === AppState.excelEventDateIso && AppState.dateTo === AppState.excelEventDateIso) {
+          banner.classList.remove('visible');
+          return;
+        }
+        var outCount = 0;
+        var dCol = AppState.dateFilterCol;
+        for (var i = 0; i < AppState.enrichedRows.length; i++) {
+          var iso = (AppState.dateIsoLookup.get(AppState.enrichedRows[i]) || {})[dCol];
+          if (iso && iso !== AppState.excelEventDateIso) outCount++;
+        }
+        if (outCount > 0 && outCount < AppState.enrichedRows.length) {
+          var dm = formatShortDayMonth(AppState.excelEventDateIso) || AppState.excelEventDateIso;
+          txtEl.innerHTML = '<strong>Nota Log:</strong> rilevate <strong>' + formatInt(outCount) + ' attivit\u00E0</strong> registrate in giorni diversi dalla data ufficiale dell\'evento (<strong>' + escapeHtml(dm) + '</strong>, es. test pre/post evento). Al momento sono incluse.';
+          banner.classList.add('visible');
+          if (filterBar && !filterBar.classList.contains('open')) {
+            filterBar.classList.add('open');
+            var tBtn = document.getElementById('btnToggleFilters');
+            if (tBtn) tBtn.classList.add('active-toggle');
+          }
+        } else {
+          banner.classList.remove('visible');
         }
       }
 
@@ -2753,7 +3529,7 @@
         if (AppState.roleLegacyActive === undefined) AppState.roleLegacyActive = true;
         updateRoleFilterFromToggles();
         syncRoleToggleButtonsUI();
-        setupQuickTimeButtons();
+        syncSlotSwitchesUI();
       }
 
       function setupTimeFilterControls() {
@@ -2770,11 +3546,13 @@
             || AppState.timeColumns[0];
         }
         select.value = AppState.timeFilterCol;
+        select.style.display = (!AppState.isEventLogMode && AppState.timeColumns.length > 1) ? 'inline-block' : 'none';
       }
 
       function applyGlobalFilters() {
         updateRoleFilterFromToggles();
         syncRegistrationTopbarUI();
+        syncSlotSwitchesUI();
         var search = AppState.globalSearch.trim().toLowerCase();
         var allRolesOn = Boolean(AppState.roleTradeActive && AppState.roleConsumerActive && AppState.roleLegacyActive);
         var hasRoleFilter = Boolean(AppState.isEventLogMode && !allRolesOn);
@@ -2892,6 +3670,8 @@
           uniGrid.style.display = 'none';
 
           var visitors = new Set();
+          var tradeVisitorsSet = new Set();
+          var consumerVisitorsSet = new Set();
           var sessions = new Set();
           var appOpens = 0, appPwa = 0, appBrowser = 0;
           var pwaInstalledDevices = new Set();
@@ -2909,7 +3689,12 @@
             var dom = cleanStr(r['Dominio']);
             var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
 
-            if (dev) visitors.add(dev);
+            if (dev) {
+              visitors.add(dev);
+              var rRole = normalizeUserRole(r.userRole);
+              if (rRole === 'trade') tradeVisitorsSet.add(dev);
+              else if (rRole === 'consumer') consumerVisitorsSet.add(dev);
+            }
             if (ses) sessions.add(ses);
 
             if (act === 'app_open') {
@@ -2943,13 +3728,17 @@
           var evAdoptPct = (totRegEv > 0 && visitors.size > 0) ? formatPctOfUsers(visitors.size, totRegEv) : '';
           var pwaRegPct = (totRegEv > 0 && effectivePwaInstalls > 0) ? formatPctOfUsers(effectivePwaInstalls, totRegEv) : '';
 
+          var tcVisSplit = '';
+          if (tradeVisitorsSet.size > 0 || consumerVisitorsSet.size > 0) {
+            tcVisSplit = ' (T:' + formatInt(tradeVisitorsSet.size) + ' \u00B7 C:' + formatInt(consumerVisitorsSet.size) + ')';
+          }
           document.getElementById('kpiEvVisitors').textContent = formatKpiNum(visitors.size);
           if (totRegEv > 0) {
-            document.getElementById('kpiEvVisitorsSub').textContent = 'Adozione App: ' + (evAdoptPct || '0%') + ' su ' + formatInt(totRegEv) + ' ' + totRegLbl;
-            document.getElementById('kpiEvVisitorsSub').title = formatInt(rows.length) + ' eventi nel log | Trade: ' + formatInt(AppState.regTrade || 0) + ' iscritti | Consumer: ' + formatInt(AppState.regConsumer || 0) + ' iscritti | MC (sottoinsieme Trade): ' + formatInt(getEffectiveMcTotalRegistrations());
+            document.getElementById('kpiEvVisitorsSub').textContent = 'Adozione: ' + (evAdoptPct || '0%') + ' su ' + formatInt(totRegEv) + ' iscr.' + tcVisSplit;
+            document.getElementById('kpiEvVisitorsSub').title = formatInt(visitors.size) + ' dispositivi unici' + tcVisSplit + ' su ' + formatInt(totRegEv) + ' ' + totRegLbl + ' | ' + formatInt(rows.length) + ' eventi nel log | Trade: ' + formatInt(AppState.regTrade || 0) + ' iscritti | Consumer: ' + formatInt(AppState.regConsumer || 0) + ' iscritti | di cui MC (Trade): ' + formatInt(getEffectiveMcTotalRegistrations());
           } else {
-            document.getElementById('kpiEvVisitorsSub').textContent = rows.length + ' eventi (inserisci iscritti in alto)';
-            document.getElementById('kpiEvVisitorsSub').title = 'Inserisci gli iscritti Trade, Consumer e MC nella barra in alto per calcolare il tasso di adozione dell\'app';
+            document.getElementById('kpiEvVisitorsSub').textContent = formatInt(rows.length) + ' eventi' + tcVisSplit;
+            document.getElementById('kpiEvVisitorsSub').title = 'Clicca la matita nella barra Pubblico in alto per inserire gli iscritti Trade, Consumer e Masterclass';
           }
           document.getElementById('kpiEvSessions').textContent = formatKpiNum(sessions.size);
           document.getElementById('kpiEvSessionsSub').textContent = visitors.size > 0
@@ -3264,25 +4053,30 @@
         return '<span class="clickable-producer" data-open-producer="' + escapeHtml(p) + '" title="Apri scheda di ' + escapeHtml(p) + '">' + escapeHtml(extraLabel || p) + '</span>';
       }
 
-      function buildWinePillsHtml(w, denomUsers, denomLabel, denomRegUsers, denomRegLabel) {
+      function buildWinePillsHtml(w, denomUsers, denomLabel, denomRegUsers, denomRegLabel, showRoleSplit) {
         var pills = [];
         var dUsers = (typeof denomUsers === 'number' && denomUsers > 0) ? denomUsers : 0;
         var dLbl = denomLabel || 'visitatori unici app';
         var rUsers = (typeof denomRegUsers === 'number' && denomRegUsers > 0) ? denomRegUsers : 0;
         var rLbl = denomRegLabel || 'iscritti';
+        var bothRolesOn = Boolean(showRoleSplit !== false && AppState.roleTradeActive && AppState.roleConsumerActive);
 
         if (w.fav > 0) {
           var favBase = (typeof w.uniqFavUsers === 'number' && w.uniqFavUsers > 0) ? w.uniqFavUsers : w.fav;
           var favPct = dUsers > 0 ? formatPctOfUsers(favBase, dUsers) : '';
           var favRegPct = rUsers > 0 ? formatPctOfUsers(favBase, rUsers) : '';
+          var fTr = Math.max(0, w.favTrade || 0), fCo = Math.max(0, w.favConsumer || 0);
+          var hasFavSplit = bothRolesOn && (fTr > 0 || fCo > 0);
           var favTitleParts = [];
           if (dUsers > 0) favTitleParts.push('Preferito dal ' + favPct + ' (' + formatInt(favBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')');
           if (rUsers > 0) favTitleParts.push(favRegPct + ' degli iscritti (' + formatInt(favBase) + ' su ' + formatInt(rUsers) + ' ' + rLbl + ')');
+          if (fTr > 0 || fCo > 0) favTitleParts.push('Trade: ' + formatInt(fTr) + ' \u00B7 Consumer: ' + formatInt(fCo));
           var favTitle = favTitleParts.length ? favTitleParts.join(' \u2022 ') : 'Vino salvato nei Preferiti (Like netti)';
           pills.push(
             '<span class="stat-pill stat-pill-primary" title="' + escapeHtml(favTitle) + '">' +
               bfIconSvg('like', 'bf-ico-sm') + ' Like: ' + formatInt(w.fav) +
               (favPct ? ' <span class="pill-pct">(' + favPct + ')</span>' : '') +
+              (hasFavSplit ? '<span class="pill-tc-split">T:' + formatInt(fTr) + ' \u00B7 C:' + formatInt(fCo) + '</span>' : '') +
             '</span>'
           );
         }
@@ -3290,11 +4084,19 @@
           var tasBase = (typeof w.uniqTastedUsers === 'number' && w.uniqTastedUsers > 0) ? w.uniqTastedUsers : w.tasted;
           var tasPct = dUsers > 0 ? formatPctOfUsers(tasBase, dUsers) : '';
           var tasRegPct = rUsers > 0 ? formatPctOfUsers(tasBase, rUsers) : '';
+          var tTr = Math.max(0, w.tastedTrade || 0), tCo = Math.max(0, w.tastedConsumer || 0);
+          var hasTasSplit = bothRolesOn && (tTr > 0 || tCo > 0);
           var tasTitleParts = [];
           if (dUsers > 0) tasTitleParts.push('Assaggiato dal ' + tasPct + ' (' + formatInt(tasBase) + ' su ' + formatInt(dUsers) + ' ' + dLbl + ')');
           if (rUsers > 0) tasTitleParts.push(tasRegPct + ' su ' + formatInt(rUsers) + ' ' + rLbl);
+          if (tTr > 0 || tCo > 0) tasTitleParts.push('Trade: ' + formatInt(tTr) + ' \u00B7 Consumer: ' + formatInt(tCo));
           var tasTitle = tasTitleParts.length ? tasTitleParts.join(' \u2022 ') : 'Assaggi registrati (Tasted netti)';
-          pills.push('<span class="stat-pill" title="' + escapeHtml(tasTitle) + '">' + bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(w.tasted) + '</span>');
+          pills.push(
+            '<span class="stat-pill" title="' + escapeHtml(tasTitle) + '">' +
+              bfIconSvg('tasted', 'bf-ico-sm') + ' Tasted: ' + formatInt(w.tasted) +
+              (hasTasSplit ? '<span class="pill-tc-split">T:' + formatInt(tTr) + ' \u00B7 C:' + formatInt(tCo) + '</span>' : '') +
+            '</span>'
+          );
         }
         if (w.totaste > 0) {
           var ttBase = (typeof w.uniqToTasteUsers === 'number' && w.uniqToTasteUsers > 0) ? w.uniqToTasteUsers : w.totaste;
@@ -3372,6 +4174,7 @@
         var slotMap = {};
 
         var wineMasterclass = 0, wineDesk = 0;
+        var deskTradePos = 0, deskConsumerPos = 0;
         var wineTastedTotal = 0, wineFavTotal = 0, wineToTasteTotal = 0, wineNoteTotal = 0, winePdfTotal = 0;
 
         for (var i = 0; i < rows.length; i++) {
@@ -3429,12 +4232,19 @@
             var wBio = (r['Bio Vino'] && r['Bio Vino'] !== '-') ? r['Bio Vino'] : '-';
             var wKey = wName + '||' + wProd;
 
+            var rowRole = normalizeUserRole(r.userRole);
+            if (evCh !== 'masterclass') {
+              if (rowRole === 'trade') deskTradePos += dNum;
+              else if (rowRole === 'consumer') deskConsumerPos += dNum;
+            }
+
             if (!wineMap[wKey]) {
               wineMap[wKey] = {
                 name: wName, producer: wProd, denom: wDenom, vintage: wVint,
                 color: wColor, isBio: wBio === 'Bio',
                 isSeeking: cleanStr(r['Stato Mercato']).toLowerCase() === 'seeking',
                 score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0, mcPos: 0, deskPos: 0,
+                favTrade: 0, favConsumer: 0, tastedTrade: 0, tastedConsumer: 0,
                 favByDev: {}, tastedByDev: {}, totasteByDev: {}
               };
             }
@@ -3443,9 +4253,13 @@
             else wineMap[wKey].deskPos += dNum;
             if (act === 'wine_tasted') {
               wineMap[wKey].tasted += dNum;
+              if (rowRole === 'trade') wineMap[wKey].tastedTrade += dNum;
+              else if (rowRole === 'consumer') wineMap[wKey].tastedConsumer += dNum;
               if (dev) wineMap[wKey].tastedByDev[dev] = (wineMap[wKey].tastedByDev[dev] || 0) + dNum;
             } else if (act === 'wine_favourite') {
               wineMap[wKey].fav += dNum;
+              if (rowRole === 'trade') wineMap[wKey].favTrade += dNum;
+              else if (rowRole === 'consumer') wineMap[wKey].favConsumer += dNum;
               if (dev) wineMap[wKey].favByDev[dev] = (wineMap[wKey].favByDev[dev] || 0) + dNum;
             } else if (act === 'wine_totaste') {
               wineMap[wKey].totaste += dNum;
@@ -3472,8 +4286,9 @@
             var pLogo = cleanStr(r['Logo Cantina']) || (pCat ? pCat.logoUrl : '');
             var isSeek = cleanStr(r['Stato Mercato']).toLowerCase() === 'seeking';
 
+            var pRowRole = normalizeUserRole(r.userRole);
             if (!wineryAllMap[pName]) {
-              wineryAllMap[pName] = { name: pName, table: pTable, logoUrl: pLogo, wineScore: 0, profileScore: 0, total: 0, isSeeking: isSeek, devScores: {} };
+              wineryAllMap[pName] = { name: pName, table: pTable, logoUrl: pLogo, wineScore: 0, profileScore: 0, total: 0, isSeeking: isSeek, devScores: {}, devRoles: {} };
             }
             if (pTable !== '-') wineryAllMap[pName].table = pTable;
             if (pLogo) wineryAllMap[pName].logoUrl = pLogo;
@@ -3481,12 +4296,15 @@
             if (act === 'producer_open') wineryAllMap[pName].profileScore += dNum;
             if (dom === 'Vini' || act === 'producer_open') {
               wineryAllMap[pName].total += dNum;
-              if (dev) wineryAllMap[pName].devScores[dev] = (wineryAllMap[pName].devScores[dev] || 0) + dNum;
+              if (dev) {
+                wineryAllMap[pName].devScores[dev] = (wineryAllMap[pName].devScores[dev] || 0) + dNum;
+                if (pRowRole !== 'legacy') wineryAllMap[pName].devRoles[dev] = pRowRole;
+              }
             }
 
             if (isSeek) {
               if (!winerySeekingMap[pName]) {
-                winerySeekingMap[pName] = { name: pName, table: pTable, logoUrl: pLogo, wineScore: 0, profileScore: 0, total: 0, devScores: {} };
+                winerySeekingMap[pName] = { name: pName, table: pTable, logoUrl: pLogo, wineScore: 0, profileScore: 0, total: 0, devScores: {}, devRoles: {} };
               }
               if (pTable !== '-') winerySeekingMap[pName].table = pTable;
               if (pLogo) winerySeekingMap[pName].logoUrl = pLogo;
@@ -3494,7 +4312,10 @@
               if (act === 'producer_open') winerySeekingMap[pName].profileScore += dNum;
               if (dom === 'Vini' || act === 'producer_open') {
                 winerySeekingMap[pName].total += dNum;
-                if (dev) winerySeekingMap[pName].devScores[dev] = (winerySeekingMap[pName].devScores[dev] || 0) + dNum;
+                if (dev) {
+                  winerySeekingMap[pName].devScores[dev] = (winerySeekingMap[pName].devScores[dev] || 0) + dNum;
+                  if (pRowRole !== 'legacy') winerySeekingMap[pName].devRoles[dev] = pRowRole;
+                }
               }
             }
           }
@@ -3530,7 +4351,16 @@
         }).slice(0, 5);
 
         function enrichWineryReach(wObj) {
-          wObj.uniqVisitors = Object.keys(wObj.devScores || {}).filter(function (d) { return wObj.devScores[d] > 0; }).length;
+          var activeDevs = Object.keys(wObj.devScores || {}).filter(function (d) { return wObj.devScores[d] > 0; });
+          wObj.uniqVisitors = activeDevs.length;
+          var trCnt = 0, coCnt = 0;
+          activeDevs.forEach(function (d) {
+            var rl = (wObj.devRoles || {})[d];
+            if (rl === 'trade') trCnt++;
+            else if (rl === 'consumer') coCnt++;
+          });
+          wObj.tradeVisitors = trCnt;
+          wObj.consumerVisitors = coCnt;
           return wObj;
         }
 
@@ -3797,8 +4627,11 @@
             var reachPct = (visitors.size > 0 && c.uniqVisitors > 0) ? formatPctOfUsers(c.uniqVisitors, visitors.size) : '';
             var cRegDenom = regWalk > 0 ? regWalk : regTot;
             var cRegPct = (cRegDenom > 0 && c.uniqVisitors > 0) ? formatPctOfUsers(c.uniqVisitors, cRegDenom) : '';
+            var tcBreak = (AppState.roleTradeActive && AppState.roleConsumerActive && (c.tradeVisitors > 0 || c.consumerVisitors > 0))
+              ? (' [T:' + formatInt(c.tradeVisitors) + ' \u00B7 C:' + formatInt(c.consumerVisitors) + ']')
+              : '';
             var reachText = c.uniqVisitors > 0
-              ? (' \u2022 ' + formatInt(c.uniqVisitors) + (c.uniqVisitors === 1 ? ' ut.' : ' ut.') +
+              ? (' \u2022 ' + formatInt(c.uniqVisitors) + ' ut.' + tcBreak +
                  (reachPct ? ' (' + reachPct + ' app' + (cRegPct ? ' \u00B7 ' + cRegPct + ' iscr.' : '') + ')' : ''))
               : '';
             cardBHtml +=
@@ -3856,10 +4689,20 @@
             '</div>';
         }
 
+        deskTradePos = Math.max(0, deskTradePos);
+        deskConsumerPos = Math.max(0, deskConsumerPos);
+        var deskRoleBase = deskTradePos + deskConsumerPos;
+        var deskTradePct = deskRoleBase > 0 ? Math.round((deskTradePos / deskRoleBase) * 100) : 0;
+        var deskConsPct = deskRoleBase > 0 ? (100 - deskTradePct) : 0;
+        var tcDeskCompareHtml = (AppState.roleTradeActive && AppState.roleConsumerActive && deskRoleBase > 0)
+          ? renderCompareBlock('Assaggi & Preferenze ai Tavoli: Trade vs Consumer', deskTradePct, 'Trade B2B (' + formatInt(deskTradePos) + ')', deskConsPct, 'Consumer (' + formatInt(deskConsumerPos) + ')', 'gold')
+          : '';
+
         var cardCHtml = '<div class="bento-card">' +
           '<div class="bento-card-header"><h3 class="bento-card-title">Confronti Diretti %</h3><span class="bento-card-tag">Testa a Testa</span></div>' +
           adoptionCompareHtml +
-          renderCompareBlock('Origine Interazioni Vini', deskPct, 'Tavoli Produttori (' + formatInt(wineDesk) + ')', mcPct, 'Masterclass (' + formatInt(wineMasterclass) + ')', 'gold') +
+          tcDeskCompareHtml +
+          renderCompareBlock('Origine Interazioni Vini', deskPct, 'Tavoli Walk-Around (' + formatInt(wineDesk) + ')', mcPct, 'Masterclass Trade (' + formatInt(wineMasterclass) + ')', 'gold') +
           renderCompareBlock('Canale Apertura App', appPwaShare, 'App Installata PWA (' + formatInt(appOpenPwa) + ')', (appOpenBase > 0 ? 100 - appPwaShare : 0), 'Browser Web (' + formatInt(appOpenBrowser) + ')', 'gold') +
           renderCompareBlock('Comportamento Sui Vini', tastedPct, 'Tasted (' + formatInt(wineTastedTotal) + ')', savedPct, 'Like + To taste (' + formatInt(wineSavedTotal) + ')', 'green') +
           '<div class="notes-callout">' +
@@ -3929,7 +4772,8 @@
 
         var mapCardHtml = '';
         if (AppState.floorPlanUrl || AppState.territoryMapPdfUrl) {
-          var hasImg = isSafeLogoUrl(AppState.floorPlanUrl);
+          var resolvedFloorPlan = applyRuntimeAssetResolution(AppState.floorPlanUrl);
+          var hasImg = isSafeLogoUrl(resolvedFloorPlan);
           mapCardHtml =
             '<div class="map-card-box">' +
               '<div class="bento-card-header" style="margin-bottom:4px;padding-bottom:8px;">' +
@@ -3937,11 +4781,11 @@
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                   (hasImg ? '<button type="button" class="btn btn-gold btn-sm" id="btnToggleMapPreview">Mostra / Nascondi Piantina</button>' : '') +
                   (AppState.territoryMapPdfUrl ? '<a href="' + escapeHtml(AppState.territoryMapPdfUrl) + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Apri PDF Mappa</a>' : '') +
-                  (hasImg ? '<a href="' + escapeHtml(AppState.floorPlanUrl) + '" target="_blank" rel="noopener" class="btn btn-sm">Apri Immagine in Nuova Scheda</a>' : '') +
+                  (hasImg ? '<a href="' + escapeHtml(resolvedFloorPlan) + '" target="_blank" rel="noopener" class="btn btn-sm">Apri Immagine in Nuova Scheda</a>' : '') +
                 '</div>' +
               '</div>' +
               (hasImg
-                ? '<div id="mapPreviewBox" class="map-preview-frame" style="display:none;"><img id="mapPreviewImgEl" class="map-preview-img" src="' + escapeHtml(AppState.floorPlanUrl) + '" alt="Piantina evento" /></div>'
+                ? '<div id="mapPreviewBox" class="map-preview-frame" style="display:none;"><img id="mapPreviewImgEl" class="map-preview-img" src="' + escapeHtml(resolvedFloorPlan) + '" alt="Piantina evento" /></div>'
                 : '<div class="rank-sub">Piantina configurata in Event_Info: ' + escapeHtml(AppState.floorPlanUrl || AppState.territoryMapPdfUrl) + '</div>') +
             '</div>';
         }
@@ -3949,8 +4793,15 @@
         var mapImgEl = document.getElementById('mapPreviewImgEl');
         if (mapImgEl) {
           mapImgEl.addEventListener('error', function () {
+            var triedParent = mapImgEl.getAttribute('data-tried-parent');
+            var origMapUrl = cleanStr(AppState.floorPlanUrl);
+            if (!triedParent && origMapUrl && !/^(https?:\/\/|data:|blob:|\/|\.\.\/)/i.test(origMapUrl)) {
+              mapImgEl.setAttribute('data-tried-parent', '1');
+              mapImgEl.src = '../' + origMapUrl.replace(/^\.\//, '');
+              return;
+            }
             if (mapImgEl.parentNode) {
-              mapImgEl.parentNode.innerHTML = '<div class="rank-sub">Immagine piantina non raggiungibile in locale: verifica il percorso o apri il link.</div>';
+              mapImgEl.parentNode.innerHTML = '<div class="rank-sub">Immagine piantina non raggiungibile in locale: verifica il percorso (' + escapeHtml(origMapUrl) + ') o apri il report dalla cartella del progetto.</div>';
             }
           });
         }
@@ -4244,7 +5095,8 @@
                   fromWinesSheet: true,
                   alsoInMc: false,
                   servingOrder: parseInt(cleanStr(wr.servingOrder || wr.serving_order).replace(/\.0$/, ''), 10) || 999,
-                  score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0
+                  score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0,
+                  favTrade: 0, favConsumer: 0, tastedTrade: 0, tastedConsumer: 0
                 };
               }
             });
@@ -4289,6 +5141,7 @@
         var profileOpens = 0;
         var profileOpenDevs = new Set();
         var prodDevNetScore = {};
+        var prodDevRoleMap = {};
         var deskFav = 0, deskTasted = 0, deskToTaste = 0, deskNotes = 0, deskPdfs = 0, deskPosEvents = 0;
         var mcFav = 0, mcTasted = 0, mcToTaste = 0, mcNotes = 0, mcPdfs = 0, mcPosEvents = 0;
 
@@ -4304,6 +5157,11 @@
           var act = cleanStr(r.action).toLowerCase();
           var dom = cleanStr(r['Dominio']);
           var dNum = (typeof r.delta === 'number' && Number.isFinite(r.delta)) ? r.delta : 1;
+
+          var rRoleNorm = normalizeUserRole(r.userRole);
+          if (rDev && rRoleNorm !== 'legacy') {
+            prodDevRoleMap[rDev] = rRoleNorm;
+          }
 
           if (act === 'producer_open') {
             profileOpens += dNum;
@@ -4375,15 +5233,22 @@
                 fromWinesSheet: false,
                 alsoInMc: Boolean((tid && mcWineBySlug[tid]) || mcWineByName[wName.toLowerCase()]),
                 servingOrder: 999,
-                score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0
+                score: 0, tasted: 0, fav: 0, totaste: 0, notes: 0, pdfs: 0,
+                favTrade: 0, favConsumer: 0, tastedTrade: 0, tastedConsumer: 0
               };
               if (tid && mcWineBySlug[tid]) mcWineBySlug[tid].alsoOnTable = true;
               else if (mcWineByName[wName.toLowerCase()]) mcWineByName[wName.toLowerCase()].alsoOnTable = true;
             }
             tableWineMap[tableKey].score += dNum;
-            if (act === 'wine_favourite') tableWineMap[tableKey].fav += dNum;
-            else if (act === 'wine_tasted') tableWineMap[tableKey].tasted += dNum;
-            else if (act === 'wine_totaste') tableWineMap[tableKey].totaste += dNum;
+            if (act === 'wine_favourite') {
+              tableWineMap[tableKey].fav += dNum;
+              if (rRoleNorm === 'trade') tableWineMap[tableKey].favTrade += dNum;
+              else if (rRoleNorm === 'consumer') tableWineMap[tableKey].favConsumer += dNum;
+            } else if (act === 'wine_tasted') {
+              tableWineMap[tableKey].tasted += dNum;
+              if (rRoleNorm === 'trade') tableWineMap[tableKey].tastedTrade += dNum;
+              else if (rRoleNorm === 'consumer') tableWineMap[tableKey].tastedConsumer += dNum;
+            } else if (act === 'wine_totaste') tableWineMap[tableKey].totaste += dNum;
             else if (act === 'wine_note') tableWineMap[tableKey].notes += dNum;
             else if (act === 'pdf_open') tableWineMap[tableKey].pdfs += dNum;
           }
@@ -4402,7 +5267,16 @@
             return a.name.localeCompare(b.name);
           });
 
-        var prodReachVisitors = Object.keys(prodDevNetScore).filter(function (d) { return prodDevNetScore[d] > 0; }).length;
+        var prodActiveDevs = Object.keys(prodDevNetScore).filter(function (d) { return prodDevNetScore[d] > 0; });
+        var prodReachVisitors = prodActiveDevs.length;
+        var prodReachTrade = 0, prodReachConsumer = 0;
+        prodActiveDevs.forEach(function (d) {
+          if (prodDevRoleMap[d] === 'trade') prodReachTrade++;
+          else if (prodDevRoleMap[d] === 'consumer') prodReachConsumer++;
+        });
+        var prodReachRoleSplitStr = (AppState.roleTradeActive && AppState.roleConsumerActive && (prodReachTrade > 0 || prodReachConsumer > 0))
+          ? (' [Trade: ' + formatInt(prodReachTrade) + ' \u00B7 Consumer: ' + formatInt(prodReachConsumer) + ']')
+          : '';
         var prodReachPct = (totalEventVisitors > 0 && prodReachVisitors > 0)
           ? formatPctOfUsers(prodReachVisitors, totalEventVisitors)
           : '';
@@ -4447,7 +5321,8 @@
         } else {
           if (prodReachVisitors > 0 && prodReachPct) {
             insights.push('<strong>Copertura Pubblico (Audience Reach):</strong> la cantina ha intercettato <strong>' + formatInt(prodReachVisitors) +
-              (prodReachVisitors === 1 ? ' visitatore unico' : ' visitatori unici') + '</strong>, pari al <strong>' + prodReachPct + '</strong> degli utenti attivi sull\'app' +
+              (prodReachVisitors === 1 ? ' visitatore unico' : ' visitatori unici') + '</strong>' + escapeHtml(prodReachRoleSplitStr) +
+              ', pari al <strong>' + prodReachPct + '</strong> degli utenti attivi sull\'app' +
               (prodReachRegPct ? (' e al <strong>' + prodReachRegPct + '</strong> dei ' + formatInt(prodRelevantRegDenom) + ' ' + escapeHtml(prodRelevantRegLabel)) : '') + '.');
           }
 
@@ -4487,15 +5362,27 @@
           ? ('Gentile ' + prodObj.contactName + ',')
           : ('Gentile Team ' + prodObj.name + ',');
 
-        function formatEmailWineParts(w, denomUsers, denomShort, regUsers, regShort) {
+        function formatEmailWineParts(w, denomUsers, denomShort, regUsers, regShort, isTableWine) {
           var parts = [];
+          var bothR = Boolean(isTableWine && AppState.roleTradeActive && AppState.roleConsumerActive);
           if (w.fav > 0) {
             var fp = (denomUsers > 0) ? formatPctOfUsers(w.fav, denomUsers) : '';
             var rp = (regUsers > 0) ? formatPctOfUsers(w.fav, regUsers) : '';
-            var pctNote = fp ? (fp + ' ' + denomShort + (rp ? ', ' + rp + ' ' + regShort : '')) : (rp ? rp + ' ' + regShort : '');
-            parts.push(w.fav + ' Like' + (pctNote ? ' (' + pctNote + ')' : ''));
+            var fSplit = (bothR && ((w.favTrade || 0) > 0 || (w.favConsumer || 0) > 0))
+              ? ('Trade: ' + formatInt(w.favTrade || 0) + ', Consumer: ' + formatInt(w.favConsumer || 0))
+              : '';
+            var pctArr = [];
+            if (fp) pctArr.push(fp + ' ' + denomShort);
+            if (rp) pctArr.push(rp + ' ' + regShort);
+            if (fSplit) pctArr.push(fSplit);
+            parts.push(w.fav + ' Like' + (pctArr.length ? ' (' + pctArr.join(' | ') + ')' : ''));
           }
-          if (w.tasted > 0) parts.push(w.tasted + ' Tasted');
+          if (w.tasted > 0) {
+            var tSplit = (bothR && ((w.tastedTrade || 0) > 0 || (w.tastedConsumer || 0) > 0))
+              ? (' (Trade: ' + formatInt(w.tastedTrade || 0) + ', Consumer: ' + formatInt(w.tastedConsumer || 0) + ')')
+              : '';
+            parts.push(w.tasted + ' Tasted' + tSplit);
+          }
           if (w.totaste > 0) parts.push(w.totaste + ' To taste');
           if (w.notes > 0) parts.push(w.notes + (w.notes === 1 ? ' Nota utente' : ' Note utenti'));
           if (w.pdfs > 0) parts.push(w.pdfs + (w.pdfs === 1 ? ' Scheda PDF' : ' Schede PDF'));
@@ -4511,7 +5398,7 @@
             var mcRegDenom = getEffectiveMcSessionRegistrations(mw.mcTitle, distinctMcTitlesCount);
             emailWineHighlights.push({
               label: mw.name + ' [Masterclass: ' + mw.mcTitle + ']',
-              parts: formatEmailWineParts(mw, mcDenom, 'attivi app MC', mcRegDenom, 'iscritti MC'),
+              parts: formatEmailWineParts(mw, mcDenom, 'attivi app MC', mcRegDenom, 'iscritti MC', false),
               pos: getWinePositiveTotal(mw),
               fav: mw.fav
             });
@@ -4525,7 +5412,7 @@
             var twRegLbl = pRegWalkLbl;
             emailWineHighlights.push({
               label: tw.name + vSuffix + chTag,
-              parts: formatEmailWineParts(tw, totalEventVisitors, 'utenti app', twRegDenom, twRegLbl),
+              parts: formatEmailWineParts(tw, totalEventVisitors, 'utenti app', twRegDenom, twRegLbl, true),
               pos: getWinePositiveTotal(tw),
               fav: tw.fav
             });
@@ -4546,12 +5433,18 @@
             ? ('Restiamo a disposizione per condividere questi dati anche con il Vostro importatore ' + prodObj.importerName + '.')
             : 'Restiamo a disposizione per qualsiasi approfondimento o materiale utile al follow-up post-evento.');
 
+        var evContextClause = '';
+        if (AppState.eventDateLabel && AppState.eventVenue) {
+          evContextClause = ' (' + AppState.eventDateLabel + ' - ' + AppState.eventVenue + ')';
+        } else if (AppState.eventDateLabel) {
+          evContextClause = ' (' + AppState.eventDateLabel + ')';
+        }
         var defaultSubject = 'Riepilogo Analytics ' + evLabel + ' - ' + prodObj.name;
         var defaultBody =
           greeting + '\n\n' +
-          'Grazie per aver partecipato a ' + evLabel + '. Di seguito trovi una sintesi delle interazioni raccolte dalla Vostra cantina tramite l\'app ufficiale dell\'evento:\n\n' +
+          'Grazie per aver partecipato a ' + evLabel + evContextClause + '. Di seguito trovi una sintesi delle interazioni raccolte dalla Vostra cantina tramite l\'app ufficiale dell\'evento:\n\n' +
           (prodReachVisitors > 0
-            ? ('- Visitatori unici raggiunti in app: ' + formatInt(prodReachVisitors) +
+            ? ('- Visitatori unici raggiunti in app: ' + formatInt(prodReachVisitors) + prodReachRoleSplitStr +
                (prodReachPct ? ' (' + prodReachPct + ' degli utenti app' + (prodReachRegPct ? ' | ' + prodReachRegPct + ' su ' + formatInt(prodRelevantRegDenom) + ' ' + prodRelevantRegLabel : '') + ')' : '') + '\n')
             : '') +
           '- Visite alla scheda cantina: ' + formatInt(profileOpens) + '\n' +
@@ -4579,10 +5472,13 @@
 
         var reachPillHtml = '';
         if (prodReachVisitors > 0) {
-          var reachTip = 'Dispositivi unici che hanno interagito con la cantina o i suoi vini: ' + formatInt(prodReachVisitors) + ' su ' + formatInt(totalEventVisitors) + ' utenti app' +
+          var reachTip = 'Dispositivi unici che hanno interagito con la cantina o i suoi vini: ' + formatInt(prodReachVisitors) + prodReachRoleSplitStr + ' su ' + formatInt(totalEventVisitors) + ' utenti app' +
             (prodReachRegPct ? (' \u2022 ' + prodReachRegPct + ' su ' + formatInt(prodRelevantRegDenom) + ' ' + prodRelevantRegLabel) : '');
+          var reachRoleShort = (AppState.roleTradeActive && AppState.roleConsumerActive && (prodReachTrade > 0 || prodReachConsumer > 0))
+            ? (' [T:' + formatInt(prodReachTrade) + '\u00B7C:' + formatInt(prodReachConsumer) + ']')
+            : '';
           reachPillHtml = '<span class="stat-pill stat-pill-reach" title="' + escapeHtml(reachTip) + '">' +
-            bfIconSvg('users', 'bf-ico-sm') + ' Reach: ' + formatInt(prodReachVisitors) + (prodReachVisitors === 1 ? ' ut.' : ' ut.') +
+            bfIconSvg('users', 'bf-ico-sm') + ' Reach: ' + formatInt(prodReachVisitors) + ' ut.' + escapeHtml(reachRoleShort) +
             (prodReachPct ? ' (' + prodReachPct + ' app' + (prodReachRegPct ? ' \u00B7 ' + prodReachRegPct + ' iscr.' : '') + ')' : '') + '</span>';
         }
 
@@ -4659,7 +5555,7 @@
                       '<div class="rank-sub">' + escapeHtml(mMeta || 'Vino Masterclass') + '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill stat-pill-zero">0 interazioni MC</span>' : buildWinePillsHtml(mw, mcDenom, 'partecipanti attivi MC', getEffectiveMcSessionRegistrations(mw.mcTitle, distinctMcTitlesCount), 'iscritti Masterclass')) + '</div>' +
+                  '<div class="rank-pills">' + (mHasZero ? '<span class="stat-pill stat-pill-zero">0 interazioni MC</span>' : buildWinePillsHtml(mw, mcDenom, 'partecipanti attivi MC (Trade)', getEffectiveMcSessionRegistrations(mw.mcTitle, distinctMcTitlesCount), 'iscritti Masterclass', false)) + '</div>' +
                 '</div>' +
                 buildSegmentedBarHtml(mw, maxProdWinePos) +
               '</div>'
@@ -4856,6 +5752,42 @@
           });
 
           views.push({
+            id: 'ev_trade_vs_consumer_wines',
+            label: 'Trade vs Consumer (Vini)',
+            title: 'Confronto Trade vs Consumer per Singolo Vino (Tavoli)',
+            desc: 'Confronto diretto delle preferenze e degustazioni ai tavoli tra operatori B2B (Trade) e pubblico finale (Consumer) vino per vino.',
+            config: {
+              inclusions: { 'Dominio': ['Vini'] },
+              exclusions: { 'Origine / Punto Evento': ['Masterclass'] },
+              rows: isJoined ? ['Produttore', 'Vino', 'Denominazione'] : ['Elemento', 'Denominazione'],
+              cols: ['Profilo Utente', 'Attivit\u00E0'],
+              vals: ['delta'],
+              aggregatorName: 'Integer Sum',
+              rendererName: 'Heatmap',
+              rowOrder: 'value_z_to_a',
+              colOrder: 'key_a_to_z'
+            }
+          });
+
+          views.push({
+            id: 'ev_trade_vs_consumer_producers',
+            label: 'Trade vs Consumer (Cantine)',
+            title: 'Confronto Trade vs Consumer per Cantina',
+            desc: 'Confronto tra l\'interesse generato presso gli operatori Trade e i Wine Lovers (Consumer) per ciascuna cantina.',
+            config: {
+              inclusions: { 'Dominio': ['Vini', 'Produttori'] },
+              exclusions: {},
+              rows: isJoined ? ['Produttore', 'Tavolo', 'Stato Mercato'] : ['Produttore', 'Elemento'],
+              cols: ['Profilo Utente'],
+              vals: ['delta'],
+              aggregatorName: 'Integer Sum',
+              rendererName: 'Table Barchart',
+              rowOrder: 'value_z_to_a',
+              colOrder: 'key_a_to_z'
+            }
+          });
+
+          views.push({
             id: 'ev_mc_vs_tables',
             label: 'Masterclass vs Tavoli',
             title: 'Masterclass vs Tavoli Walk-Around',
@@ -4969,8 +5901,8 @@
             views.splice(2, 0, {
               id: MASTERCLASS_CARD_ID,
               isMasterclassCard: true,
-              label: 'Scheda Masterclass',
-              title: 'Scheda Masterclass',
+              label: 'Scheda Masterclass (Trade)',
+              title: 'Scheda Masterclass (Riservata Trade)',
               desc: 'Dettaglio sessioni, ordine di servizio e metriche dei vini in Masterclass.'
             });
           }
@@ -5307,6 +6239,13 @@
             '<span style="font-size:12px;color:var(--text-muted);">' + escapeHtml(metaLine || 'Programma Masterclass') + '</span>' +
           '</div>' +
 
+          (!AppState.roleTradeActive
+            ? ('<div class="mc-trade-notice">' +
+                 '<div><strong>Sessione riservata al pubblico Trade:</strong> al momento hai disattivato il filtro <strong>Trade</strong> nella barra in alto (stai visualizzando solo Consumer). Riattiva Trade per vedere i riscontri della Masterclass.</div>' +
+                 '<button type="button" id="btnEnableTradeFromMc" class="btn btn-primary btn-sm">Riattiva Pubblico Trade</button>' +
+               '</div>')
+            : '') +
+
           '<div class="mc-summary-banner">' +
             '<div class="mc-winner-box">' + bestHtml + '</div>' +
             '<div class="mc-laggard-box">' + lowHtml + '</div>' +
@@ -5331,6 +6270,16 @@
           AppState.selectedMasterclassTitle = e.target.value;
           renderMasterclassCardView();
         });
+
+        var btnEnableTradeMc = document.getElementById('btnEnableTradeFromMc');
+        if (btnEnableTradeMc) {
+          btnEnableTradeMc.addEventListener('click', function () {
+            AppState.roleTradeActive = true;
+            updateRoleFilterFromToggles();
+            syncRoleToggleButtonsUI();
+            applyGlobalFilters();
+          });
+        }
 
         var sessInp = document.getElementById('mcSessionRegInput');
         if (sessInp) {
@@ -5371,6 +6320,10 @@
 
       function activateSmartView(viewObj) {
         AppState.activeSmartViewId = viewObj.id;
+        var isPrimary = Boolean(viewObj.isSmartDashboard || viewObj.isProducerDetail || viewObj.isMasterclassCard);
+        if (!isPrimary) {
+          AppState.tableauDrawerOpen = true;
+        }
         renderSmartViewsBar();
 
         if (viewObj.isSmartDashboard) {
@@ -5389,59 +6342,74 @@
       }
 
       function renderSmartViewsBar() {
-        var pillsWrap = document.getElementById('smartViewsPills');
+        var primaryWrap = document.getElementById('primaryViewsTabs');
+        var secondaryWrap = document.getElementById('secondaryTableauPills');
+        var drawer = document.getElementById('secondaryTableauDrawer');
+        var toggleBtn = document.getElementById('btnToggleTableauDrawer');
+        var toggleLbl = document.getElementById('tableauDrawerBtnLabel');
+        if (!primaryWrap || !secondaryWrap) return;
+
         var views = getSmartViewsList();
-        pillsWrap.innerHTML = '';
+        primaryWrap.innerHTML = '';
+        secondaryWrap.innerHTML = '';
 
-        var splitWrap = document.createElement('div');
-        splitWrap.className = 'views-split-wrap';
-
-        var leftStack = document.createElement('div');
-        leftStack.className = 'views-left-stack';
-
-        var grpSheets = document.createElement('div');
-        grpSheets.className = 'views-group-row sheets-row';
-        var lblSheets = document.createElement('span');
-        lblSheets.className = 'smart-views-label';
-        lblSheets.textContent = 'Sintesi & Schede:';
-        grpSheets.appendChild(lblSheets);
-
-        var grpAna = document.createElement('div');
-        grpAna.className = 'views-group-row tableau-row';
         var lblAna = document.createElement('span');
         lblAna.className = 'smart-views-label';
         lblAna.style.color = 'var(--primary-dark)';
-        lblAna.textContent = 'Sezione Tableau (Analisi & Grafici):';
-        grpAna.appendChild(lblAna);
+        lblAna.textContent = 'Viste Tableau:';
+        secondaryWrap.appendChild(lblAna);
 
-        var sparkleMini = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9L12 3z"></path></svg>';
-        var mailMini = bfIconSvg('mail', 'bf-ico');
-        var mcMini = bfIconSvg('tasted', 'bf-ico');
+        var sparkleMini = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9L12 3z"></path></svg>';
+        var mailMini = bfIconSvg('mail', 'bf-ico-md');
+        var mcMini = bfIconSvg('tasted', 'bf-ico-md');
+
+        var secondaryCount = 0;
+        var activeSecondaryLabel = '';
 
         views.forEach(function (v) {
-          var isSheetOrSmart = Boolean(v.isSmartDashboard || v.isProducerDetail || v.isMasterclassCard);
+          var isPrimary = Boolean(v.isSmartDashboard || v.isProducerDetail || v.isMasterclassCard);
+          var isAct = (AppState.activeSmartViewId === v.id);
           var btn = document.createElement('button');
           btn.type = 'button';
-          var extraCls = isSheetOrSmart ? ' smart-sparkle-btn' : '';
-          btn.className = 'smart-view-btn' + extraCls + (AppState.activeSmartViewId === v.id ? ' active' : '');
-          var iconPrefix = v.isSmartDashboard
-            ? (sparkleMini + ' ')
-            : (v.isProducerDetail ? (mailMini + ' ') : (v.isMasterclassCard ? (mcMini + ' ') : ''));
-          btn.innerHTML = iconPrefix + escapeHtml(v.label);
-          btn.addEventListener('click', function () {
-            activateSmartView(v);
-            showToast('Vista "' + v.label + '" attivata.', 'info', 1800);
-          });
-          if (isSheetOrSmart) grpSheets.appendChild(btn);
-          else grpAna.appendChild(btn);
+
+          if (isPrimary) {
+            btn.className = 'primary-tab-btn' + (isAct ? ' active' : '');
+            var iconPrefix = v.isSmartDashboard
+              ? (sparkleMini + ' ')
+              : (v.isProducerDetail ? (mailMini + ' ') : (mcMini + ' '));
+            btn.innerHTML = iconPrefix + '<span>' + escapeHtml(v.label) + '</span>';
+            btn.addEventListener('click', function () {
+              activateSmartView(v);
+            });
+            primaryWrap.appendChild(btn);
+          } else {
+            secondaryCount++;
+            if (isAct) activeSecondaryLabel = v.label;
+            btn.className = 'smart-view-btn' + (isAct ? ' active' : '');
+            btn.innerHTML = escapeHtml(v.label);
+            btn.addEventListener('click', function () {
+              activateSmartView(v);
+              showToast('Analisi Tableau "' + v.label + '" aperta.', 'info', 1800);
+            });
+            secondaryWrap.appendChild(btn);
+          }
         });
 
-        leftStack.appendChild(grpSheets);
-        if (grpAna.childNodes.length > 1) {
-          leftStack.appendChild(grpAna);
+        if (toggleBtn && drawer && toggleLbl) {
+          if (secondaryCount === 0) {
+            toggleBtn.style.display = 'none';
+            drawer.classList.remove('open');
+          } else {
+            toggleBtn.style.display = 'inline-flex';
+            var shouldOpen = Boolean(AppState.tableauDrawerOpen || activeSecondaryLabel);
+            drawer.classList.toggle('open', shouldOpen);
+            toggleBtn.classList.toggle('is-open', shouldOpen);
+            toggleBtn.classList.toggle('has-active-view', Boolean(activeSecondaryLabel));
+            toggleLbl.innerHTML = activeSecondaryLabel
+              ? ('Tableau: <strong>' + escapeHtml(activeSecondaryLabel) + '</strong> ' + (shouldOpen ? '&#9652;' : '&#9662;'))
+              : ('Analisi Avanzate &amp; Tabelle Tableau (' + secondaryCount + ') ' + (shouldOpen ? '&#9652;' : '&#9662;'));
+          }
         }
-        splitWrap.appendChild(leftStack);
-        pillsWrap.appendChild(splitWrap);
       }
 
       /* ======================================================================
@@ -5746,7 +6714,7 @@
               AppState.workbook = null; AppState.sheetNames = []; AppState.activeSheet = '';
               AppState.isMasterWorkbook = false; AppState.isJoinedView = false;
               AppState.eventTitle = ''; AppState.logoBaseUrl = '';
-              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegTrade = 0; AppState.excelRegConsumer = 0; AppState.excelRegMcTotal = 0; AppState.excelHoursTrade = null; AppState.excelHoursConsumers = null;
+              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegTrade = 0; AppState.excelRegConsumer = 0; AppState.excelRegMcTotal = 0; AppState.excelHoursTrade = null; AppState.excelHoursConsumers = null; AppState.excelEventDateIso = ''; AppState.eventDateLabel = ''; AppState.eventVenue = '';
               updateEventBadgeUI();
               setupSheetSelector([], false);
 
@@ -5815,6 +6783,8 @@
         AppState.globalSearch = '';
         AppState.dateFrom = ''; AppState.dateTo = '';
         AppState.timeFrom = ''; AppState.timeTo = '';
+        AppState.slotTradeActive = false;
+        AppState.slotConsumerActive = false;
         AppState.roleTradeActive = true;
         AppState.roleConsumerActive = true;
         AppState.roleLegacyActive = true;
@@ -5826,6 +6796,7 @@
         document.getElementById('timeToInput').value = '';
         syncRoleToggleButtonsUI();
         syncRegistrationTopbarUI();
+        syncSlotSwitchesUI();
       }
 
       function generateDemoDataset() {
@@ -5893,7 +6864,7 @@
         AppState.fileName = 'demo_event_analytics.csv';
         AppState.workbook = null; AppState.sheetNames = []; AppState.isMasterWorkbook = false;
         AppState.isJoinedView = false; AppState.eventTitle = 'Barolo & Friends Stockholm (Demo)';
-        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegTrade = 0; AppState.excelRegConsumer = 0; AppState.excelRegMcTotal = 0; AppState.excelHoursTrade = null; AppState.excelHoursConsumers = null;
+        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegTrade = 0; AppState.excelRegConsumer = 0; AppState.excelRegMcTotal = 0; AppState.excelHoursTrade = null; AppState.excelHoursConsumers = null; AppState.excelEventDateIso = ''; AppState.eventDateLabel = ''; AppState.eventVenue = '';
         AppState.calculatedFields = []; AppState.pivotConfig = null;
         updateEventBadgeUI();
         setupSheetSelector([], false); resetGlobalFilterInputs();
@@ -5976,7 +6947,9 @@
             AppState.pivotConfig = sanitizePivotConfig(p.config);
             renderSmartViewsBar();
             renderPivotTable(true);
-            document.getElementById('presetDropdown').classList.remove('open');
+            AppState.tableauDrawerOpen = true;
+            renderSmartViewsBar();
+            document.getElementById('toolsDropdown').classList.remove('open');
             showToast('Vista "' + p.name + '" applicata.', 'success');
           });
           list.appendChild(item);
@@ -6067,6 +7040,65 @@
       function openModal(id) { document.getElementById(id).classList.add('open'); }
       function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
+      function updateLocalLogosStatusText() {
+        var el = document.getElementById('localLogosCountInfo');
+        if (!el) return;
+        var cnt = 0;
+        var map = AppState.localLogoBlobs || {};
+        Object.keys(map).forEach(function (k) {
+          if (/\.[a-z0-9]+$/i.test(k)) cnt++;
+        });
+        el.textContent = cnt > 0
+          ? (cnt + ' file immagine collegati in memoria')
+          : 'Nessuna cartella locale collegata';
+      }
+
+      function openAssetBaseModal() {
+        var inp = document.getElementById('assetSiteOriginInput');
+        if (inp) inp.value = AppState.assetSiteOrigin || '';
+        updateLocalLogosStatusText();
+        openModal('assetBaseModal');
+      }
+
+      function refreshActiveViewForLogos() {
+        if (!AppState.hasLoadedData) return;
+        if (AppState.activeSmartViewId === SMART_INSIGHTS_ID) {
+          renderSmartInsightsDashboard();
+        } else if (AppState.activeSmartViewId === PRODUCER_DETAIL_ID) {
+          renderProducerDetailView();
+        } else if (AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
+          renderMasterclassCardView();
+        }
+      }
+
+      function ingestLocalLogoFiles(fileList) {
+        if (!fileList || !fileList.length) return 0;
+        if (!AppState.localLogoBlobs) AppState.localLogoBlobs = {};
+        var added = 0;
+        for (var i = 0; i < fileList.length; i++) {
+          var f = fileList[i];
+          if (!f || !f.name) continue;
+          if (!/\.(webp|png|jpe?g|svg|avif|gif)$/i.test(f.name)) continue;
+          var lowerName = f.name.toLowerCase();
+          var baseNoExt = lowerName.replace(/\.[a-z0-9]+$/i, '');
+          if (AppState.localLogoBlobs[lowerName]) {
+            try { URL.revokeObjectURL(AppState.localLogoBlobs[lowerName]); } catch (e) {}
+          }
+          var bUrl = URL.createObjectURL(f);
+          AppState.localLogoBlobs[lowerName] = bUrl;
+          if (baseNoExt) AppState.localLogoBlobs[baseNoExt] = bUrl;
+          added++;
+        }
+        updateLocalLogosStatusText();
+        if (added > 0) {
+          refreshActiveViewForLogos();
+          showToast('Collegati ' + added + ' loghi/immagini locali!', 'success', 2800);
+        } else {
+          showToast('Nessuna immagine (.webp, .png, .jpg, .svg) trovata nella selezione.', 'warning', 3000);
+        }
+        return added;
+      }
+
       /* ======================================================================
          EVENT LISTENERS & BOOTSTRAP
          ====================================================================== */
@@ -6087,7 +7119,26 @@
         window.addEventListener('dragover', function (e) { e.preventDefault(); });
         window.addEventListener('drop', function (e) {
           e.preventDefault(); dragCounter = 0; dropOverlay.classList.remove('active');
-          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]);
+          var files = e.dataTransfer && e.dataTransfer.files;
+          if (!files || !files.length) return;
+          var dataFile = null;
+          var imgFiles = [];
+          for (var i = 0; i < files.length; i++) {
+            var fn = (files[i].name || '').toLowerCase();
+            if (!dataFile && (fn.endsWith('.xlsx') || fn.endsWith('.xls') || fn.endsWith('.csv') || fn.endsWith('.tsv'))) {
+              dataFile = files[i];
+            } else if (/\.(webp|png|jpe?g|svg|avif|gif)$/i.test(fn)) {
+              imgFiles.push(files[i]);
+            }
+          }
+          if (imgFiles.length > 0) {
+            ingestLocalLogoFiles(imgFiles);
+          }
+          if (dataFile) {
+            handleUploadedFile(dataFile);
+          } else if (!imgFiles.length) {
+            handleUploadedFile(files[0]);
+          }
         });
 
         document.getElementById('sheetSelector').addEventListener('change', function (e) {
@@ -6097,9 +7148,15 @@
           showToast('Vista "' + lbl + '" caricata.', 'info');
         });
 
+        document.getElementById('btnToggleTableauDrawer').addEventListener('click', function () {
+          AppState.tableauDrawerOpen = !AppState.tableauDrawerOpen;
+          renderSmartViewsBar();
+        });
+
         document.getElementById('btnStudioToggle').addEventListener('click', function () {
           if (AppState.activeSmartViewId === SMART_INSIGHTS_ID || AppState.activeSmartViewId === PRODUCER_DETAIL_ID || AppState.activeSmartViewId === MASTERCLASS_CARD_ID) {
             AppState.studioMode = true;
+            AppState.tableauDrawerOpen = true;
             var views = getSmartViewsList().filter(function (v) { return !v.isSmartDashboard && !v.isProducerDetail && !v.isMasterclassCard; });
             if (views.length > 0) {
               activateSmartView(views[0]);
@@ -6124,6 +7181,21 @@
           e.currentTarget.classList.toggle('active-toggle', bar.classList.contains('open'));
         });
 
+        document.getElementById('btnToggleCustomDateTime').addEventListener('click', function () {
+          var rowEl = document.getElementById('customDateTimeRow');
+          if (!rowEl) return;
+          var isHidden = (rowEl.style.display === 'none' || !rowEl.style.display);
+          rowEl.style.display = isHidden ? 'flex' : 'none';
+        });
+
+        var regEditPopover = document.getElementById('regEditPopover');
+        var btnEditRegs = document.getElementById('btnEditRegistrations');
+        btnEditRegs.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var isOpen = regEditPopover.classList.toggle('open');
+          btnEditRegs.classList.toggle('is-active', isOpen);
+        });
+
         var regTimer = null;
         function onTopbarRegInput() {
           clearTimeout(regTimer);
@@ -6144,7 +7216,8 @@
 
         var btnResetRegFromExcel = document.getElementById('btnResetRegFromExcel');
         if (btnResetRegFromExcel) {
-          btnResetRegFromExcel.addEventListener('click', function () {
+          btnResetRegFromExcel.addEventListener('click', function (e) {
+            e.stopPropagation();
             AppState.regTrade = parsePositiveInt(AppState.excelRegTrade);
             AppState.regConsumer = parsePositiveInt(AppState.excelRegConsumer);
             AppState.regMcTotal = parsePositiveInt(AppState.excelRegMcTotal);
@@ -6159,7 +7232,7 @@
           if (AppState.roleTradeActive && !AppState.roleConsumerActive) {
             AppState.roleTradeActive = true;
             AppState.roleConsumerActive = true;
-            showToast('Almeno un profilo deve restare attivo: ripristinati Trade e Consumer.', 'info', 2400);
+            showToast('Almeno un pubblico deve restare attivo: riattivati Trade e Consumer.', 'info', 2200);
           } else {
             AppState.roleTradeActive = !AppState.roleTradeActive;
           }
@@ -6172,7 +7245,7 @@
           if (AppState.roleConsumerActive && !AppState.roleTradeActive) {
             AppState.roleTradeActive = true;
             AppState.roleConsumerActive = true;
-            showToast('Almeno un profilo deve restare attivo: ripristinati Trade e Consumer.', 'info', 2400);
+            showToast('Almeno un pubblico deve restare attivo: riattivati Trade e Consumer.', 'info', 2200);
           } else {
             AppState.roleConsumerActive = !AppState.roleConsumerActive;
           }
@@ -6188,24 +7261,33 @@
           applyGlobalFilters();
         });
 
-        document.getElementById('btnQuickTimeTrade').addEventListener('click', function () {
+        document.getElementById('btnSlotTrade').addEventListener('click', function () {
           if (!AppState.excelHoursTrade) return;
-          AppState.timeFrom = AppState.excelHoursTrade.start;
-          AppState.timeTo = AppState.excelHoursTrade.end;
-          document.getElementById('timeFromInput').value = AppState.timeFrom;
-          document.getElementById('timeToInput').value = AppState.timeTo;
+          AppState.slotTradeActive = !AppState.slotTradeActive;
+          applyEventSlotSwitchesToDateTime();
           applyGlobalFilters();
-          showToast('Filtro orario Trade applicato: ' + AppState.excelHoursTrade.label + '.', 'info', 2200);
         });
 
-        document.getElementById('btnQuickTimeConsumer').addEventListener('click', function () {
+        document.getElementById('btnSlotConsumer').addEventListener('click', function () {
           if (!AppState.excelHoursConsumers) return;
-          AppState.timeFrom = AppState.excelHoursConsumers.start;
-          AppState.timeTo = AppState.excelHoursConsumers.end;
-          document.getElementById('timeFromInput').value = AppState.timeFrom;
-          document.getElementById('timeToInput').value = AppState.timeTo;
+          AppState.slotConsumerActive = !AppState.slotConsumerActive;
+          applyEventSlotSwitchesToDateTime();
           applyGlobalFilters();
-          showToast('Filtro orario Consumer applicato: ' + AppState.excelHoursConsumers.label + '.', 'info', 2200);
+        });
+
+        document.getElementById('btnFilterOfficialEventWindow').addEventListener('click', function () {
+          if (AppState.excelHoursTrade) AppState.slotTradeActive = true;
+          if (AppState.excelHoursConsumers) AppState.slotConsumerActive = true;
+          if (!AppState.excelHoursTrade && !AppState.excelHoursConsumers && AppState.excelEventDateIso) {
+            AppState.dateFrom = AppState.excelEventDateIso;
+            AppState.dateTo = AppState.excelEventDateIso;
+            document.getElementById('dateFromInput').value = AppState.dateFrom;
+            document.getElementById('dateToInput').value = AppState.dateTo;
+          } else {
+            applyEventSlotSwitchesToDateTime();
+          }
+          applyGlobalFilters();
+          showToast('Isolata la giornata ufficiale dell\'evento (esclusi test di altri giorni).', 'success', 2400);
         });
 
         var searchTimer = null;
@@ -6215,12 +7297,24 @@
           searchTimer = setTimeout(function () { AppState.globalSearch = v; applyGlobalFilters(); }, 180);
         });
         document.getElementById('dateColumnFilterSelect').addEventListener('change', function (e) { AppState.dateFilterCol = e.target.value; applyGlobalFilters(); });
-        document.getElementById('dateFromInput').addEventListener('change', function (e) { AppState.dateFrom = e.target.value; applyGlobalFilters(); });
-        document.getElementById('dateToInput').addEventListener('change', function (e) { AppState.dateTo = e.target.value; applyGlobalFilters(); });
+        document.getElementById('dateFromInput').addEventListener('change', function (e) {
+          AppState.slotTradeActive = false; AppState.slotConsumerActive = false;
+          AppState.dateFrom = e.target.value; applyGlobalFilters();
+        });
+        document.getElementById('dateToInput').addEventListener('change', function (e) {
+          AppState.slotTradeActive = false; AppState.slotConsumerActive = false;
+          AppState.dateTo = e.target.value; applyGlobalFilters();
+        });
 
         document.getElementById('timeColumnFilterSelect').addEventListener('change', function (e) { AppState.timeFilterCol = e.target.value; applyGlobalFilters(); });
-        document.getElementById('timeFromInput').addEventListener('change', function (e) { AppState.timeFrom = e.target.value; applyGlobalFilters(); });
-        document.getElementById('timeToInput').addEventListener('change', function (e) { AppState.timeTo = e.target.value; applyGlobalFilters(); });
+        document.getElementById('timeFromInput').addEventListener('change', function (e) {
+          AppState.slotTradeActive = false; AppState.slotConsumerActive = false;
+          AppState.timeFrom = e.target.value; applyGlobalFilters();
+        });
+        document.getElementById('timeToInput').addEventListener('change', function (e) {
+          AppState.slotTradeActive = false; AppState.slotConsumerActive = false;
+          AppState.timeTo = e.target.value; applyGlobalFilters();
+        });
 
         document.getElementById('btnClearGlobalFilters').addEventListener('click', function () { resetGlobalFilterInputs(); applyGlobalFilters(); showToast('Filtri globali rimossi.', 'info'); });
         document.getElementById('toggleAutoDate').addEventListener('change', function (e) {
@@ -6241,13 +7335,21 @@
           AppState.kpiDistinctCol = e.target.value;
           updateKPIs();
         });
-        document.getElementById('btnCalcField').addEventListener('click', openCalcFieldModal);
+        document.getElementById('btnCalcField').addEventListener('click', function () { toolsDropdown.classList.remove('open'); openCalcFieldModal(); });
         document.getElementById('btnApplyCalcField').addEventListener('click', applyCalculatedField);
 
-        var presetDropdown = document.getElementById('presetDropdown');
-        document.getElementById('btnPresets').addEventListener('click', function (e) { e.stopPropagation(); renderPresetList(); presetDropdown.classList.toggle('open'); });
+        var toolsDropdown = document.getElementById('toolsDropdown');
+        document.getElementById('btnToolsMenu').addEventListener('click', function (e) {
+          e.stopPropagation();
+          renderPresetList();
+          toolsDropdown.classList.toggle('open');
+        });
         document.addEventListener('click', function (e) {
-          if (!e.target.closest('#presetDropdownWrap')) presetDropdown.classList.remove('open');
+          if (!e.target.closest('#toolsDropdownWrap')) toolsDropdown.classList.remove('open');
+          if (!e.target.closest('#regEditPopover') && !e.target.closest('#btnEditRegistrations')) {
+            regEditPopover.classList.remove('open');
+            btnEditRegs.classList.remove('is-active');
+          }
           var prodTarget = e.target.closest('[data-open-producer]');
           if (prodTarget) {
             e.preventDefault();
@@ -6257,7 +7359,7 @@
           }
         });
         document.getElementById('btnSavePresetModal').addEventListener('click', function () {
-          presetDropdown.classList.remove('open'); document.getElementById('presetNameInput').value = ''; openModal('savePresetModal');
+          toolsDropdown.classList.remove('open'); document.getElementById('presetNameInput').value = ''; openModal('savePresetModal');
         });
         document.getElementById('btnConfirmSavePreset').addEventListener('click', function () {
           var name = document.getElementById('presetNameInput').value.trim();
@@ -6265,19 +7367,19 @@
           var presets = getSavedPresets(); presets.unshift({ name: name, config: AppState.pivotConfig });
           savePresetsToStorage(presets); closeModal('savePresetModal'); showToast('Vista "' + name + '" salvata.', 'success');
         });
-        document.getElementById('btnExportPresetJson').addEventListener('click', function () { presetDropdown.classList.remove('open'); exportCurrentPresetJson(); });
+        document.getElementById('btnExportPresetJson').addEventListener('click', function () { toolsDropdown.classList.remove('open'); exportCurrentPresetJson(); });
         var impInput = document.getElementById('importPresetInput');
-        document.getElementById('btnImportPresetJson').addEventListener('click', function () { presetDropdown.classList.remove('open'); impInput.value = ''; impInput.click(); });
+        document.getElementById('btnImportPresetJson').addEventListener('click', function () { toolsDropdown.classList.remove('open'); impInput.value = ''; impInput.click(); });
         impInput.addEventListener('change', function (e) { if (e.target.files && e.target.files[0]) importPresetJson(e.target.files[0]); });
 
         document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
-        document.getElementById('btnDownloadPng').addEventListener('click', downloadPlotlyPng);
+        document.getElementById('btnDownloadPng').addEventListener('click', function () { toolsDropdown.classList.remove('open'); downloadPlotlyPng(); });
         document.getElementById('btnPrintPdf').addEventListener('click', function () {
           updatePrintHeader();
           window.print();
         });
         window.addEventListener('beforeprint', updatePrintHeader);
-        document.getElementById('btnRawData').addEventListener('click', openRawDataModal);
+        document.getElementById('btnRawData').addEventListener('click', function () { toolsDropdown.classList.remove('open'); openRawDataModal(); });
         document.getElementById('btnResetView').addEventListener('click', function () {
           resetGlobalFilterInputs();
           AppState.pivotConfig = null;
@@ -6296,7 +7398,48 @@
       }
 
       $(document).ready(function () {
+        loadSavedAssetSiteOrigin();
         bindEvents();
+        var logosFolderInp = document.getElementById('logosFolderInput');
+        function triggerLogosFolderPicker() {
+          var toolsMenu = document.getElementById('toolsDropdown');
+          if (toolsMenu) toolsMenu.classList.remove('open');
+          logosFolderInp.value = '';
+          logosFolderInp.click();
+        }
+        document.getElementById('btnConfigAssetsUrl').addEventListener('click', function () {
+          document.getElementById('toolsDropdown').classList.remove('open');
+          openAssetBaseModal();
+        });
+        document.getElementById('btnPickLogosFolder').addEventListener('click', triggerLogosFolderPicker);
+        document.getElementById('btnModalPickLogosFolder').addEventListener('click', triggerLogosFolderPicker);
+        logosFolderInp.addEventListener('change', function (e) {
+          if (e.target.files && e.target.files.length) {
+            ingestLocalLogoFiles(e.target.files);
+          }
+        });
+        document.getElementById('btnSaveAssetOrigin').addEventListener('click', function () {
+          var val = document.getElementById('assetSiteOriginInput').value;
+          saveAssetSiteOrigin(val);
+          closeModal('assetBaseModal');
+          refreshActiveViewForLogos();
+          showToast(
+            AppState.assetSiteOrigin
+              ? ('URL base loghi salvato: ' + AppState.assetSiteOrigin)
+              : 'Ripristinati percorsi relativi locali.',
+            'success',
+            2600
+          );
+        });
+        document.getElementById('btnClearAssetOrigin').addEventListener('click', function () {
+          saveAssetSiteOrigin('');
+          AppState.localLogoBlobs = {};
+          document.getElementById('assetSiteOriginInput').value = '';
+          updateLocalLogosStatusText();
+          closeModal('assetBaseModal');
+          refreshActiveViewForLogos();
+          showToast('Sorgente loghi ripristinata ai percorsi relativi dell\'Excel.', 'info', 2400);
+        });
       });
     })();
   </script>
