@@ -22,7 +22,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.5.0';
+const APP_VERSION = 'v6.5.1';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -940,26 +940,24 @@ function updateBottomNavIndicator(targetId = state.activeSection) {
 }
 
 function hydrateRoleGateContent(eventInfo) {
+    const eventMetaEl = document.getElementById('role-gate-event-meta');
     const tradeHours = document.getElementById('role-trade-hours');
     const consumerHours = document.getElementById('role-consumer-hours');
-    const tradeMeta = document.getElementById('role-trade-meta');
-    const consumerMeta = document.getElementById('role-consumer-meta');
 
+    if (eventMetaEl) {
+        const metaText = [eventInfo?.city, eventInfo?.dateLabel].filter(Boolean).join(', ');
+        eventMetaEl.textContent = metaText;
+        eventMetaEl.classList.toggle('is-hidden', !metaText);
+    }
     if (tradeHours) {
-        tradeHours.textContent = eventInfo?.hours?.trade ? `Hours: ${eventInfo.hours.trade}` : 'Trade session';
+        const tHours = String(eventInfo?.hours?.trade || '').trim();
+        tradeHours.textContent = tHours;
+        tradeHours.classList.toggle('is-hidden', !tHours);
     }
     if (consumerHours) {
-        consumerHours.textContent = eventInfo?.hours?.consumers ? `Hours: ${eventInfo.hours.consumers}` : 'Consumer session';
-    }
-    if (tradeMeta) {
-        const hasTradeUrl = Boolean(safeUrl(eventInfo?.tradeUrl, ''));
-        tradeMeta.textContent = hasTradeUrl ? 'Registration link available' : '';
-        tradeMeta.classList.toggle('is-hidden', !hasTradeUrl);
-    }
-    if (consumerMeta) {
-        const hasTicketsUrl = Boolean(safeUrl(eventInfo?.ticketsUrl, ''));
-        consumerMeta.textContent = hasTicketsUrl ? 'Tickets link available' : '';
-        consumerMeta.classList.toggle('is-hidden', !hasTicketsUrl);
+        const cHours = String(eventInfo?.hours?.consumers || '').trim();
+        consumerHours.textContent = cHours;
+        consumerHours.classList.toggle('is-hidden', !cHours);
     }
 }
 
