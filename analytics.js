@@ -1,12 +1,14 @@
 const DEVICE_KEY = 'bf_device_id';
 const SESSION_KEY = 'bf_session_id';
 const QUEUE_KEY = 'bf_analytics_queue';
+const ROLE_KEY = 'bf_user_role';
 const FLUSH_INTERVAL_MS = 15000;
 const MAX_QUEUE_SIZE = 200;
 
 const analyticsState = {
     endpoint: '',
     eventId: '',
+    userRole: '',
     initialized: false,
     flushing: false,
     timer: null
@@ -45,6 +47,36 @@ export function buildProducerSlug(wineryName) {
 
 export function buildWineSlug(wineryName, wineName) {
     return slugify(`${wineryName || ''}_${wineName || ''}`);
+}
+
+export function getUserRole() {
+    try {
+        const val = String(localStorage.getItem(ROLE_KEY) || '').trim().toLowerCase();
+        return val === 'trade' || val === 'consumer' ? val : '';
+    } catch {
+        return analyticsState.userRole || '';
+    }
+}
+
+export function setUserRole(role) {
+    const cleanRole = String(role || '').trim().toLowerCase();
+    if (cleanRole !== 'trade' && cleanRole !== 'consumer') return '';
+    analyticsState.userRole = cleanRole;
+    try {
+        localStorage.setItem(ROLE_KEY, cleanRole);
+    } catch {
+        // Ignora errori storage pieno
+    }
+    const queue = loadQueue();
+    if (queue.length > 0) {
+        const updatedQueue = queue.map((ev) => ({
+            ...ev,
+            userRole: ev.userRole || cleanRole
+        }));
+        saveQueue(updatedQueue);
+    }
+    flushAnalytics(false);
+    return cleanRole;
 }
 
 function generateAnonId(prefix) {
@@ -102,6 +134,7 @@ function saveQueue(queue) {
 export function initAnalytics({ endpoint, eventId, eventInfo }) {
     analyticsState.endpoint = String(endpoint || '').trim();
     analyticsState.eventId = normalizeEventId(eventId, eventInfo);
+    analyticsState.userRole = getUserRole();
 
     if (analyticsState.initialized) {
         flushAnalytics(false);
@@ -127,6 +160,7 @@ export function initAnalytics({ endpoint, eventId, eventInfo }) {
 export function trackEvent(action, targetId = '', delta = 1, extra = '') {
     if (!action) return;
     const cleanDelta = delta === -1 ? -1 : 1;
+    const currentRole = analyticsState.userRole || getUserRole();
 
     const queue = loadQueue();
     queue.push({
@@ -137,12 +171,15 @@ export function trackEvent(action, targetId = '', delta = 1, extra = '') {
         action: String(action).slice(0, 40),
         delta: cleanDelta,
         targetId: String(targetId || '').slice(0, 120),
-        extra: String(extra || '').slice(0, 60)
+        extra: String(extra || '').slice(0, 60),
+        userRole: currentRole
     });
     saveQueue(queue);
 }
 
 export async function flushAnalytics(useKeepalive = false) {
+    const activeRole = analyticsState.userRole || getUserRole();
+    if (!activeRole) return;
     if (analyticsState.flushing || !analyticsState.endpoint || !analyticsState.eventId) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
@@ -151,7 +188,8 @@ export async function flushAnalytics(useKeepalive = false) {
 
     const batch = queue.map((ev) => ({
         ...ev,
-        eventId: analyticsState.eventId
+        eventId: analyticsState.eventId,
+        userRole: ev.userRole || activeRole
     }));
 
     analyticsState.flushing = true;

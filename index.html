@@ -20,6 +20,31 @@
         </div>
     </div>
 
+    <div id="role-gate-modal" class="install-modal role-gate-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="role-gate-title">
+        <div class="install-modal-backdrop"></div>
+        <div class="install-modal-card role-gate-card">
+            <img src="assets/icon-256.png" alt="Barolo &amp; Friends" class="install-modal-icon" width="68" height="68">
+            <h3 id="role-gate-title" class="install-modal-title">Welcome to Barolo &amp; Friends</h3>
+            <p class="install-modal-subtitle">Select your visitor profile to personalize your event experience.</p>
+            <div class="role-gate-grid">
+                <button type="button" id="role-btn-trade" class="role-card-btn">
+                    <svg class="role-card-icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg>
+                    <span class="role-card-title">Trade</span>
+                    <span class="role-card-desc">Importers, HoReCa, Press &amp; Sommeliers</span>
+                    <span id="role-trade-hours" class="role-card-hours"></span>
+                    <span id="role-trade-meta" class="role-card-meta is-hidden"></span>
+                </button>
+                <button type="button" id="role-btn-consumer" class="role-card-btn">
+                    <svg class="role-card-icon" aria-hidden="true"><use href="#icon-ticket"></use></svg>
+                    <span class="role-card-title">Consumer</span>
+                    <span class="role-card-desc">Wine Lovers &amp; Walk-Around Tasting</span>
+                    <span id="role-consumer-hours" class="role-card-hours"></span>
+                    <span id="role-consumer-meta" class="role-card-meta is-hidden"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
    <svg class="svg-sprite" aria-hidden="true">
         <symbol id="icon-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
         <symbol id="icon-bottle" viewBox="0 0 24 24"><path d="M10 2h4v3.2l1.8 2.1c.45.52.7 1.19.7 1.88V20a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V9.18c0-.69.25-1.36.7-1.88L10 5.2V2zm1.5 2v1.8l-1.8 2.1c-.13.15-.2.34-.2.54V11h5V8.44c0-.2-.07-.39-.2-.54l-1.8-2.1V4h-1zM9.5 13v4h5v-4h-5z"/></symbol>
@@ -221,19 +246,23 @@
                     <svg class="btn-icon" aria-hidden="true"><use href="#icon-globe"></use></svg> Partners &amp; Sponsors
                 </button>
             </div>
+            <div class="footer-role-box">
+                <span id="footer-role-label" class="footer-role-label">Profile: Not selected</span>
+                <button type="button" id="btn-change-role" class="btn-outline-gold small">Change profile</button>
+            </div>
             <p class="footer-label">Organized by</p>
             <strong>I Vini del Piemonte</strong><br>
             <a href="https://www.ivinidelpiemonte.com" target="_blank" rel="noopener noreferrer" class="footer-link">www.ivinidelpiemonte.com</a>
-            <p class="footer-version">v6.4.2</p>
+            <p class="footer-version">v6.5.0</p>
             <details class="privacy-accordion">
                 <summary>About this app &amp; Privacy</summary>
                 <div class="privacy-accordion-body">
-                    <p><strong>No login required:</strong> Explore producers, masterclasses and save wines without creating an account.</p>
+                    <p><strong>No login required:</strong> Explore producers and save wines without creating an account.</p>
                     <p><strong>Your notebook:</strong> Favourites, tasting marks and notes are stored locally in this browser. Do not clear site data or browsing history during the event to keep your notes intact.</p>
                     <p><strong>Offline support:</strong> Catalogue data updates automatically when online and remains available offline.</p>
-                    <p><strong>Anonymous usage statistics:</strong> This app collects only anonymous, aggregated usage counters (with no profiling cookies, personal data, or cross-site tracking) to help improve event organization.</p>
+                    <p><strong>Anonymous usage statistics &amp; profile:</strong> This app collects only anonymous, aggregated usage counters tagged with your selected visitor profile (Trade or Consumer), with no profiling cookies or personal data, to help improve event organization.</p>
                     <p><strong>Local storage &amp; app cache:</strong> Instead of tracking cookies, the app uses your browser's local storage and offline cache to remember your notes, keep the catalogue ready without a connection, and load pages faster.</p>
-                    <p><strong>How anonymous statistics work:</strong> When you browse producers, open masterclasses, view floorplans or save favourites, the app records simple aggregated counters (using a random, non-personal device code) to help organizers understand which features are most useful. If you use the app offline, these counters are queued locally and sent automatically once you are back online.</p>
+                    <p><strong>How anonymous statistics work:</strong> When you browse producers, view floorplans or save favourites, the app records simple aggregated counters (using a random, non-personal device code) to help organizers understand which features are most useful. If you use the app offline, these counters are queued locally and sent automatically once you are back online.</p>
                     <p><strong>External links &amp; data reset:</strong> Opening producer websites, maps, or technical sheets (PDFs) takes you to external services governed by their own policies. Clearing your browser's site data or uninstalling the app removes all locally saved notes and cache from your device.</p>
                 </div>
             </details>

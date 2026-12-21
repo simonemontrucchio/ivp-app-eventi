@@ -12,6 +12,7 @@ function onOpen() {
     .addItem('4. Sync Masterclass Wine Metadata', 'syncMasterclassWineMetadata')
     .addItem('5. Genera / Aggiorna Slug Analytics', 'syncSlugsForAnalytics')
     .addItem('6. Aggiorna Dashboard Analytics', 'buildAnalyticsDashboard')
+    .addItem('7. Sync Bio e Loghi da Database', 'syncFromDatabase')
     .addToUi();
 }
 
@@ -66,6 +67,7 @@ function setupMasterTemplate() {
       widths: [180, 380, 320],
       sampleRows: [
         ['sourceSheetUrl', '', 'INCOLLA QUI il link del Google Sheet con le risposte del Form'],
+        ['databaseSheetUrl', '', 'INCOLLA QUI il link del Google Sheet DATABASE - Barolo & Friends App'],
         ['title', 'Barolo & Friends', 'Titolo principale evento'],
         ['city', 'Oslo', 'Città evento'],
         ['country', 'Norway', 'Paese evento'],
@@ -1278,7 +1280,7 @@ function doPost(e) {
     if (!logSheet) {
       logSheet = ss.insertSheet('Analytics_Log');
       logSheet.setTabColor('#37474F');
-      const headers = ['timestamp', 'dateTimeLocal', 'eventId', 'deviceId', 'sessionId', 'action', 'delta', 'targetId', 'extra'];
+      const headers = ['timestamp', 'dateTimeLocal', 'eventId', 'deviceId', 'sessionId', 'action', 'delta', 'targetId', 'extra', 'userRole'];
       const headerRange = logSheet.getRange(1, 1, 1, headers.length);
       headerRange.setValues([headers]);
       headerRange
@@ -1289,6 +1291,16 @@ function doPost(e) {
       logSheet.setRowHeight(1, 32);
       logSheet.setFrozenRows(1);
       headerRange.createFilter();
+    } else {
+      const colMap = getSheetHeaderMap_(logSheet);
+      if (!colMap.userrole) {
+        logSheet.getRange(1, 10)
+          .setValue('userRole')
+          .setBackground('#37474F')
+          .setFontColor('#FFFFFF')
+          .setFontWeight('bold')
+          .setHorizontalAlignment('left');
+      }
     }
 
     const now = new Date();
@@ -1301,6 +1313,8 @@ function doPost(e) {
       if (!action) return;
       const rawDelta = Number(ev.delta);
       const delta = rawDelta === -1 ? -1 : (rawDelta === 0 ? 0 : 1);
+      const rawRole = cleanText(ev.userRole).toLowerCase();
+      const userRole = (rawRole === 'trade' || rawRole === 'consumer') ? rawRole : sanitizeAnalyticsCell_(ev.userRole);
 
       rows.push([
         sanitizeAnalyticsCell_(ev.timestamp || now.toISOString()),
@@ -1311,13 +1325,14 @@ function doPost(e) {
         action,
         delta,
         sanitizeAnalyticsCell_(ev.targetId),
-        sanitizeAnalyticsCell_(ev.extra)
+        sanitizeAnalyticsCell_(ev.extra),
+        userRole
       ]);
     });
 
     if (rows.length > 0) {
       const startRow = Math.max(logSheet.getLastRow() + 1, 2);
-      logSheet.getRange(startRow, 1, rows.length, 9).setValues(rows);
+      logSheet.getRange(startRow, 1, rows.length, 10).setValues(rows);
     }
 
     return jsonPostResponse_({ ok: true, count: rows.length });
@@ -1480,6 +1495,11 @@ function buildAnalyticsDashboard() {
 
   const prodOpens = {};
   const wineStats = {};
+  const roleStats = {
+    trade: { devices: new Set(), sessions: new Set(), appOpens: 0, wineActions: 0 },
+    consumer: { devices: new Set(), sessions: new Set(), appOpens: 0, wineActions: 0 },
+    unknown: { devices: new Set(), sessions: new Set(), appOpens: 0, wineActions: 0 }
+  };
 
   logs.forEach((row) => {
     const dev = cleanText(row.deviceId);
@@ -1488,13 +1508,22 @@ function buildAnalyticsDashboard() {
     const delta = Number(row.delta) || 0;
     const target = cleanText(row.targetId);
     const extra = cleanText(row.extra);
+    const rawRole = cleanText(row.userRole).toLowerCase();
+    const roleKey = (rawRole === 'trade' || rawRole === 'consumer') ? rawRole : 'unknown';
 
-    if (dev) devices.add(dev);
-    if (ses) sessions.add(ses);
+    if (dev) {
+      devices.add(dev);
+      roleStats[roleKey].devices.add(dev);
+    }
+    if (ses) {
+      sessions.add(ses);
+      roleStats[roleKey].sessions.add(ses);
+    }
 
     if (action === 'app_open') {
       if (extra === 'pwa') pwaOpens += delta;
       else browserOpens += delta;
+      roleStats[roleKey].appOpens += delta;
     } else if (action === 'floorplan_open') {
       floorplanOpens += delta;
     } else if (action === 'pdf_open') {
@@ -1515,6 +1544,7 @@ function buildAnalyticsDashboard() {
       if (action === 'wine_note') wineStats[target].note += delta;
       if (action === 'pdf_open') wineStats[target].pdf += delta;
       wineStats[target].score += delta;
+      roleStats[roleKey].wineActions += delta;
     }
   });
 
@@ -1584,7 +1614,135 @@ function buildAnalyticsDashboard() {
     .sort((a, b) => b[4] - a[4]);
   writeSection(curRow, '4. TREND PER DENOMINAZIONE E ANNATA', ['Denominazione', 'Annata', 'Tasted', 'Favourite', 'Interazioni Totali'], trendRows);
 
+  const roleRows = [
+    ['Trade', roleStats.trade.devices.size, roleStats.trade.sessions.size, roleStats.trade.appOpens, roleStats.trade.wineActions],
+    ['Consumer', roleStats.consumer.devices.size, roleStats.consumer.sessions.size, roleStats.consumer.appOpens, roleStats.consumer.wineActions],
+    ['Non specificato (storico)', roleStats.unknown.devices.size, roleStats.unknown.sessions.size, roleStats.unknown.appOpens, roleStats.unknown.wineActions]
+  ];
+  writeSection(curRow, '5. RIPARTIZIONE PER RUOLO (Trade vs Consumer)', ['Ruolo', 'Visitatori Unici', 'Sessioni', 'Aperture App', 'Interazioni Vini'], roleRows);
+
   dash.autoResizeColumns(1, 10);
   ss.setActiveSheet(dash);
   SpreadsheetApp.getUi().alert('Analytics_Dashboard aggiornata!');
+}
+
+function syncFromDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const eventMap = readKeyValueSheet(ss.getSheetByName('Event_Info'));
+  const dbUrlOrId = cleanText(eventMap.databaseSheetUrl);
+
+  if (!dbUrlOrId) {
+    SpreadsheetApp.getUi().alert('Aggiungi la chiave databaseSheetUrl in Event_Info con il link del Google Sheet DATABASE - Barolo & Friends App.');
+    return;
+  }
+
+  const dbId = extractSpreadsheetId(dbUrlOrId);
+  if (!dbId) {
+    SpreadsheetApp.getUi().alert('Link o ID non valido in Event_Info (databaseSheetUrl).');
+    return;
+  }
+
+  const dbSs = SpreadsheetApp.openById(dbId);
+  const dbSheet = dbSs.getSheets()[0];
+  const dbRows = readTableSheet(dbSheet);
+  if (dbRows.length === 0) {
+    SpreadsheetApp.getUi().alert('Nessun dato trovato nel foglio sorgente DATABASE.');
+    return;
+  }
+
+  const getFieldCI = (obj, key) => {
+    const found = Object.entries(obj).find(
+      ([k]) => cleanText(k).toLowerCase().replace(/\s+/g, '') === key
+    );
+    return found ? cleanText(found[1]) : '';
+  };
+
+  const bySlug = {};
+  const byEmail = {};
+  const byWebsite = {};
+
+  dbRows.forEach((row) => {
+    const dbName = getFieldCI(row, 'name');
+    const dbAliases = getFieldCI(row, 'aliases');
+    const dbEmail = getFieldCI(row, 'contactemail').toLowerCase();
+    const dbWeb = formatWebsiteDisplay(getFieldCI(row, 'website'));
+    const dbLogo = getFieldCI(row, 'logourl');
+    const dbBio = getFieldCI(row, 'bio');
+
+    if (!dbLogo && !dbBio) return;
+    const entry = { logoUrl: dbLogo, bio: dbBio };
+
+    if (dbName) {
+      const s1 = slugify(dbName);
+      const s2 = slugify(cleanWineryName(dbName));
+      if (s1 && !bySlug[s1]) bySlug[s1] = entry;
+      if (s2 && !bySlug[s2]) bySlug[s2] = entry;
+    }
+
+    if (dbAliases) {
+      dbAliases.split(/[,;|]+/).forEach((alias) => {
+        const aSlug = slugify(cleanText(alias));
+        if (aSlug && !bySlug[aSlug]) bySlug[aSlug] = entry;
+      });
+    }
+
+    if (dbEmail && !byEmail[dbEmail]) byEmail[dbEmail] = entry;
+    if (dbWeb && !byWebsite[dbWeb]) byWebsite[dbWeb] = entry;
+  });
+
+  const prodSheet = ss.getSheetByName('Producers');
+  if (!prodSheet || prodSheet.getLastRow() < 2) {
+    SpreadsheetApp.getUi().alert('Nessun produttore trovato nel foglio Producers.');
+    return;
+  }
+
+  const colMap = getSheetHeaderMap_(prodSheet);
+  if (!colMap.name || !colMap.bio || !colMap.logourl) {
+    SpreadsheetApp.getUi().alert('Colonne name, bio o logoUrl non trovate nella riga 1 di Producers.');
+    return;
+  }
+
+  const lastRow = prodSheet.getLastRow();
+  const lastCol = prodSheet.getLastColumn();
+  const values = prodSheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+
+  let updatedBio = 0;
+  let updatedLogo = 0;
+
+  for (let i = 0; i < values.length; i++) {
+    const rowVals = values[i];
+    const pName = cleanText(rowVals[colMap.name - 1]);
+    if (!pName) continue;
+
+    const curBio = cleanText(rowVals[colMap.bio - 1]);
+    const curLogo = cleanText(rowVals[colMap.logourl - 1]);
+    if (curBio && curLogo) continue;
+
+    let match = bySlug[slugify(pName)] || bySlug[slugify(cleanWineryName(pName))];
+    if (!match && colMap.contactemail) {
+      const pEmail = cleanText(rowVals[colMap.contactemail - 1]).toLowerCase();
+      if (pEmail) match = byEmail[pEmail];
+    }
+    if (!match && colMap.website) {
+      const pWeb = formatWebsiteDisplay(rowVals[colMap.website - 1]);
+      if (pWeb) match = byWebsite[pWeb];
+    }
+
+    if (!match) continue;
+
+    const sheetRow = i + 2;
+    if (!curBio && match.bio) {
+      prodSheet.getRange(sheetRow, colMap.bio).setValue(match.bio);
+      updatedBio++;
+    }
+    if (!curLogo && match.logoUrl) {
+      prodSheet.getRange(sheetRow, colMap.logourl).setValue(match.logoUrl);
+      updatedLogo++;
+    }
+  }
+
+  generateReportSheet();
+  SpreadsheetApp.getUi().alert(
+    `Sync Database completato!\n\n- Bio compilate: ${updatedBio}\n- Loghi compilati: ${updatedLogo}`
+  );
 }

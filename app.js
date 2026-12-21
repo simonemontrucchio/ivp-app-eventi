@@ -15,12 +15,14 @@ import {
     initAnalytics,
     trackEvent,
     buildProducerSlug,
-    buildWineSlug
+    buildWineSlug,
+    getUserRole,
+    setUserRole
 } from './analytics.js';
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.4.9';
+const APP_VERSION = 'v6.5.0';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -882,8 +884,11 @@ function renderNotebookFilters() {
 
 function renderNotebook() {
     if (!dom.notebookList || !state.data) return;
+    const isConsumer = getUserRole() === 'consumer';
+    const effectiveData = isConsumer ? { ...state.data, masterclasses: [] } : state.data;
+
     renderNotebookFilters();
-    const items = collectSavedItems(state.data, state.notebook, state.notebookFilter);
+    const items = collectSavedItems(effectiveData, state.notebook, state.notebookFilter);
 
     dom.notebookList.replaceChildren();
     dom.notebookActions?.classList.toggle('is-hidden', items.length === 0);
@@ -922,25 +927,122 @@ function renderNotebook() {
     revealCardsWithStagger(dom.notebookList);
 }
 
+function updateBottomNavIndicator(targetId = state.activeSection) {
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (!bottomNav) return;
+    const isConsumer = getUserRole() === 'consumer';
+    const order = isConsumer
+        ? ['section-producers', 'section-notebook']
+        : ['section-producers', 'section-masterclasses', 'section-notebook'];
+    const idx = Math.max(0, order.indexOf(targetId));
+    bottomNav.classList.toggle('is-consumer', isConsumer);
+    bottomNav.style.setProperty('--active-idx', String(idx));
+}
+
+function hydrateRoleGateContent(eventInfo) {
+    const tradeHours = document.getElementById('role-trade-hours');
+    const consumerHours = document.getElementById('role-consumer-hours');
+    const tradeMeta = document.getElementById('role-trade-meta');
+    const consumerMeta = document.getElementById('role-consumer-meta');
+
+    if (tradeHours) {
+        tradeHours.textContent = eventInfo?.hours?.trade ? `Hours: ${eventInfo.hours.trade}` : 'Trade session';
+    }
+    if (consumerHours) {
+        consumerHours.textContent = eventInfo?.hours?.consumers ? `Hours: ${eventInfo.hours.consumers}` : 'Consumer session';
+    }
+    if (tradeMeta) {
+        const hasTradeUrl = Boolean(safeUrl(eventInfo?.tradeUrl, ''));
+        tradeMeta.textContent = hasTradeUrl ? 'Registration link available' : '';
+        tradeMeta.classList.toggle('is-hidden', !hasTradeUrl);
+    }
+    if (consumerMeta) {
+        const hasTicketsUrl = Boolean(safeUrl(eventInfo?.ticketsUrl, ''));
+        consumerMeta.textContent = hasTicketsUrl ? 'Tickets link available' : '';
+        consumerMeta.classList.toggle('is-hidden', !hasTicketsUrl);
+    }
+}
+
+function applyRoleGuardrails(role) {
+    const isConsumer = role === 'consumer';
+    document.querySelectorAll('[data-target="section-masterclasses"]').forEach((btn) => {
+        btn.classList.toggle('is-hidden', isConsumer);
+    });
+
+    const mcSection = document.getElementById('section-masterclasses');
+    if (isConsumer && mcSection) {
+        mcSection.classList.remove('active');
+    }
+
+    const roleLabel = document.getElementById('footer-role-label');
+    if (roleLabel) {
+        roleLabel.textContent = role === 'trade'
+            ? 'Profile: Trade'
+            : (role === 'consumer' ? 'Profile: Consumer' : 'Profile: Not selected');
+    }
+
+    if (isConsumer && (state.activeSection === 'section-masterclasses' || window.location.hash.includes('masterclass'))) {
+        state.activeSection = 'section-producers';
+        if (window.location.hash.includes('masterclass')) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        document.querySelectorAll('.nav-item, .nav-item-desktop').forEach((b) => {
+            b.classList.toggle('active', b.dataset.target === 'section-producers');
+        });
+        document.querySelectorAll('.page-section').forEach((sec) => {
+            sec.classList.toggle('active', sec.id === 'section-producers');
+        });
+        updateCounter('section-producers');
+    }
+
+    updateBottomNavIndicator(state.activeSection);
+    if (state.data) {
+        renderMasterclassesView();
+        renderNotebook();
+    }
+}
+
+function openRoleGateModal(onRoleSelected = null) {
+    const modal = document.getElementById('role-gate-modal');
+    const tradeBtn = document.getElementById('role-btn-trade');
+    const consumerBtn = document.getElementById('role-btn-consumer');
+    if (!modal || !tradeBtn || !consumerBtn) return;
+
+    hydrateRoleGateContent(state.data?.event || {});
+    modal.classList.remove('is-hidden');
+
+    const handleChoice = (chosenRole) => {
+        const prevRole = getUserRole();
+        setUserRole(chosenRole);
+        modal.classList.add('is-hidden');
+        applyRoleGuardrails(chosenRole);
+        if (prevRole && prevRole !== chosenRole) {
+            trackEvent('role_change', chosenRole, 1, prevRole);
+        }
+        if (onRoleSelected) onRoleSelected(chosenRole);
+    };
+
+    tradeBtn.onclick = () => handleChoice('trade');
+    consumerBtn.onclick = () => handleChoice('consumer');
+}
+
 
 function setupNavigation() {
     const navButtons = document.querySelectorAll('.nav-item, .nav-item-desktop');
     const sections = document.querySelectorAll('.page-section');
-    const bottomNav = document.querySelector('.bottom-nav');
-    const sectionOrder = [
-        'section-producers',
-        'section-masterclasses',
-        'section-notebook'
-    ];
 
     const switchTab = (targetId) => {
-        state.activeSection = targetId;
-        navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === targetId));
-        sections.forEach((sec) => sec.classList.toggle('active', sec.id === targetId));
-        if (targetId === 'section-producers') revealCardsWithStagger(dom.producerList);
-        if (targetId === 'section-notebook') renderNotebook();
-        if (targetId === 'section-masterclasses') renderMasterclassesView();
-        updateCounter(targetId);
+        const safeTarget = getUserRole() === 'consumer' && targetId === 'section-masterclasses'
+            ? 'section-producers'
+            : targetId;
+        state.activeSection = safeTarget;
+        navButtons.forEach((b) => b.classList.toggle('active', b.dataset.target === safeTarget));
+        sections.forEach((sec) => sec.classList.toggle('active', sec.id === safeTarget));
+        updateBottomNavIndicator(safeTarget);
+        if (safeTarget === 'section-producers') revealCardsWithStagger(dom.producerList);
+        if (safeTarget === 'section-notebook') renderNotebook();
+        if (safeTarget === 'section-masterclasses') renderMasterclassesView();
+        updateCounter(safeTarget);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -948,11 +1050,9 @@ function setupNavigation() {
         btn.addEventListener('click', () => {
             const targetId = btn.dataset.target;
             if (!targetId || btn.classList.contains('active')) return;
+            if (getUserRole() === 'consumer' && targetId === 'section-masterclasses') return;
 
-            const idx = sectionOrder.indexOf(targetId);
-            if (bottomNav && idx !== -1) {
-                bottomNav.style.setProperty('--active-idx', String(idx));
-            }
+            updateBottomNavIndicator(targetId);
 
             if (document.startViewTransition) {
                 document.startViewTransition(() => switchTab(targetId));
@@ -960,6 +1060,12 @@ function setupNavigation() {
                 switchTab(targetId);
             }
         });
+    });
+
+    window.addEventListener('hashchange', () => {
+        if (getUserRole() === 'consumer' && window.location.hash.includes('masterclass')) {
+            switchTab('section-producers');
+        }
     });
 }
 
@@ -1107,6 +1213,10 @@ function setupDialogs() {
 function renderMasterclassesView() {
     if (!state.data) return;
     const mcContainer = document.getElementById('masterclass-list');
+    if (getUserRole() === 'consumer') {
+        mcContainer?.replaceChildren();
+        return;
+    }
     renderMasterclasses(
         mcContainer,
         state.data,
@@ -1387,6 +1497,16 @@ function initInstallBanner() {
         banner.classList.add('is-hidden');
     };
 
+    const showIfRoleReady = () => {
+        if (getUserRole()) {
+            banner.classList.remove('is-hidden');
+        } else {
+            window.addEventListener('bf:role-selected', () => {
+                banner.classList.remove('is-hidden');
+            }, { once: true });
+        }
+    };
+
     closeBtn.addEventListener('click', hideBanner);
     backdrop?.addEventListener('click', hideBanner);
 
@@ -1395,7 +1515,7 @@ function initInstallBanner() {
         deferredPrompt = e;
         ctaBtn.classList.remove('is-hidden');
         iosSteps.classList.add('is-hidden');
-        banner.classList.remove('is-hidden');
+        showIfRoleReady();
     });
 
     window.addEventListener('appinstalled', () => {
@@ -1417,7 +1537,7 @@ function initInstallBanner() {
     if (isIos) {
         ctaBtn.classList.add('is-hidden');
         iosSteps.classList.remove('is-hidden');
-        banner.classList.remove('is-hidden');
+        showIfRoleReady();
     }
 }
 
@@ -1545,10 +1665,10 @@ function showTopStatusBanner({ mode, savedAt = null }) {
 function applyCatalogData(data, { bannerMode = 'none', savedAt = null } = {}) {
     state.data = data;
     hydrateEventHeader(data.event);
+    hydrateRoleGateContent(data.event);
     state.indexedWineries = buildIndex(data);
     applyFiltersAndRender();
-    renderNotebook();
-    renderMasterclassesView();
+    applyRoleGuardrails(getUserRole());
     renderPartnerSections(document.getElementById('partners-list'), state.data);
 
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1582,6 +1702,19 @@ async function init() {
         setupPwa();
         updateNotebookBadges();
         renderNotebookFilters();
+        document.getElementById('btn-change-role')?.addEventListener('click', () => {
+            openRoleGateModal((chosenRole) => {
+                window.dispatchEvent(new CustomEvent('bf:role-selected', { detail: chosenRole }));
+            });
+        });
+        const storedRole = getUserRole();
+        if (!storedRole) {
+            openRoleGateModal((chosenRole) => {
+                window.dispatchEvent(new CustomEvent('bf:role-selected', { detail: chosenRole }));
+            });
+        } else {
+            applyRoleGuardrails(storedRole);
+        }
         listenersInitialized = true;
     }
 
