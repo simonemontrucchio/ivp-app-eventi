@@ -1968,20 +1968,49 @@
       function setupQuickTimeButtons() {
         var btnT = document.getElementById('btnQuickTimeTrade');
         var btnC = document.getElementById('btnQuickTimeConsumer');
+        var timeFromEl = document.getElementById('timeFromInput');
+        var timeToEl = document.getElementById('timeToInput');
+        var hasTimeCols = Boolean(AppState.timeColumns && AppState.timeColumns.length > 0);
+
         if (btnT) {
-          if (AppState.excelHoursTrade && AppState.timeColumns.length > 0) {
+          if (AppState.excelHoursTrade && hasTimeCols) {
             btnT.style.display = 'inline-flex';
             btnT.textContent = 'Fascia Trade ' + AppState.excelHoursTrade.label;
           } else {
             btnT.style.display = 'none';
           }
+          if (btnT.getAttribute('data-bound-quick-time') !== '1') {
+            btnT.setAttribute('data-bound-quick-time', '1');
+            btnT.addEventListener('click', function () {
+              if (!AppState.excelHoursTrade) return;
+              AppState.timeFrom = AppState.excelHoursTrade.start;
+              AppState.timeTo = AppState.excelHoursTrade.end;
+              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
+              if (timeToEl) timeToEl.value = AppState.timeTo;
+              applyGlobalFilters();
+              showToast('Filtro orario Trade applicato: ' + AppState.excelHoursTrade.label + '.', 'info', 2200);
+            });
+          }
         }
+
         if (btnC) {
-          if (AppState.excelHoursConsumers && AppState.timeColumns.length > 0) {
+          if (AppState.excelHoursConsumers && hasTimeCols) {
             btnC.style.display = 'inline-flex';
             btnC.textContent = 'Fascia Consumer ' + AppState.excelHoursConsumers.label;
           } else {
             btnC.style.display = 'none';
+          }
+          if (btnC.getAttribute('data-bound-quick-time') !== '1') {
+            btnC.setAttribute('data-bound-quick-time', '1');
+            btnC.addEventListener('click', function () {
+              if (!AppState.excelHoursConsumers) return;
+              AppState.timeFrom = AppState.excelHoursConsumers.start;
+              AppState.timeTo = AppState.excelHoursConsumers.end;
+              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
+              if (timeToEl) timeToEl.value = AppState.timeTo;
+              applyGlobalFilters();
+              showToast('Filtro orario Consumer applicato: ' + AppState.excelHoursConsumers.label + '.', 'info', 2200);
+            });
           }
         }
       }
