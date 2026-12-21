@@ -184,6 +184,30 @@ export function renderMasterclasses(container, data, handlers = {}, activeFilter
     container.appendChild(fragment);
 }
 
+function normalizeBaseUrl(base) {
+    const trimmed = String(base || '').trim();
+    if (!trimmed) return '';
+    return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+}
+
+export function resolvePartnerLogoUrl(rawLogoUrl, eventInfo = {}) {
+    const raw = String(rawLogoUrl || '').trim();
+    if (!raw) return '';
+    if (/^https?:\/\//i.test(raw)) {
+        return safeUrl(raw, '');
+    }
+    if (/^assets\//i.test(raw)) {
+        return raw;
+    }
+    const cleanFile = raw.replace(/^\/+/, '');
+    const candidateBase =
+        normalizeBaseUrl(eventInfo?.partnerLogoBaseUrl) ||
+        normalizeBaseUrl(eventInfo?.logoBaseUrl) ||
+        'assets/logos/';
+    const resolved = safeUrl(`${candidateBase}${cleanFile}`, '');
+    return resolved || `assets/logos/${cleanFile}`;
+}
+
 export function renderPartnerSections(container, data) {
     if (!container) return;
     container.replaceChildren();
@@ -209,7 +233,10 @@ export function renderPartnerSections(container, data) {
             const card = createEl('article', 'partner-card');
 
             const header = createEl('div', 'partner-header');
-            const cleanLogo = safeUrl(partner.logoUrl, '');
+            const cleanLogo = resolvePartnerLogoUrl(partner.logoUrl, data?.event);
+            const rawFileName = String(partner.logoUrl || '').trim().split('/').pop().split('?')[0];
+            const localFallback = rawFileName ? safeUrl(`assets/logos/${rawFileName}`, '') : '';
+
             if (cleanLogo) {
                 const logo = document.createElement('img');
                 logo.className = 'partner-logo';
@@ -218,6 +245,11 @@ export function renderPartnerSections(container, data) {
                 logo.loading = 'lazy';
                 logo.decoding = 'async';
                 logo.onerror = () => {
+                    if (!logo.dataset.fallbackTried && localFallback && logo.getAttribute('src') !== localFallback) {
+                        logo.dataset.fallbackTried = '1';
+                        logo.src = localFallback;
+                        return;
+                    }
                     logo.classList.add('is-hidden');
                 };
                 header.appendChild(logo);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bf-pwa-v29';
+const CACHE_NAME = 'bf-pwa-v30';
 const APP_SHELL = [
     './',
     './index.html',

@@ -10,7 +10,7 @@ import {
     collectSavedItems,
     buildExportMailto
 } from './notebook-core.js';
-import { renderMasterclasses, renderPartnerSections } from './organisations.js';
+import { renderMasterclasses, renderPartnerSections, resolvePartnerLogoUrl } from './organisations.js';
 import {
     initAnalytics,
     trackEvent,
@@ -22,7 +22,7 @@ import {
 
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwvFIdO-0r4QqO31GNfflJVvX7H704cJS20x513IPT_LbUGPxpvjiK5X0s-xMliOVTd/exec';
 const BATCH_SIZE = 12;
-const APP_VERSION = 'v6.5.6';
+const APP_VERSION = 'v6.5.7';
 const EVENT_DATA_CACHE_PREFIX = 'bf_event_data_cache_v1_';
 
 const state = {
@@ -1692,6 +1692,14 @@ function showTopStatusBanner({ mode, savedAt = null }) {
 }
 
 function applyCatalogData(data, { bannerMode = 'none', savedAt = null } = {}) {
+    if (Array.isArray(data?.partnerSections)) {
+        data.partnerSections.forEach((sec) => {
+            (sec.items || []).forEach((partner) => {
+                partner.logoUrl = resolvePartnerLogoUrl(partner.logoUrl, data?.event);
+            });
+        });
+    }
+
     state.data = data;
     hydrateEventHeader(data.event);
     hydrateRoleGateContent(data.event);

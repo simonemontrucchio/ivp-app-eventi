@@ -80,7 +80,8 @@ function setupMasterTemplate() {
         ['tradeUrl', '', 'Link registrazione gratuita Trade / professionisti'],
         ['territoryMapPdfUrl', '', 'Link PDF mappa territorio (opzionale)'],
         ['floorPlanImage', 'assets/floorplan.webp', 'Percorso locale o URL mappa'],
-        ['logoBaseUrl', 'assets/logos/', 'Cartella o URL base per i loghi (es. https://.../loghi/)']
+        ['logoBaseUrl', 'assets/logos/', 'Cartella o URL base per i loghi cantine (es. https://.../loghi/)'],
+        ['partnerLogoBaseUrl', '', 'Cartella o URL base per i loghi partner (es. https://.../partner-logos/)']
       ]
     },
     {
@@ -419,6 +420,7 @@ function buildAppJson(optionalSheetId) {
     : SpreadsheetApp.getActiveSpreadsheet();
   const eventMap = readKeyValueSheet(ss.getSheetByName('Event_Info'));
   const logoBaseUrl = eventMap.logoBaseUrl || 'assets/logos/';
+  const partnerLogoBaseUrl = eventMap.partnerLogoBaseUrl || '';
 
   const producersRows = readTableSheet(ss.getSheetByName('Producers'));
   const winesRows = readTableSheet(ss.getSheetByName('Wines'));
@@ -544,7 +546,7 @@ function buildAppJson(optionalSheetId) {
       name: pName,
       description: pDesc,
       website: ensureHttps(pWeb),
-      logoUrl: resolveLogoUrl(pLogo, logoBaseUrl)
+      logoUrl: resolveLogoUrl(pLogo, partnerLogoBaseUrl || logoBaseUrl)
     });
   });
 
@@ -564,7 +566,9 @@ function buildAppJson(optionalSheetId) {
       ticketsUrl: eventMap.ticketsUrl || '',
       tradeUrl: eventMap.tradeUrl || '',
       territoryMapPdfUrl: eventMap.territoryMapPdfUrl || '',
-      floorPlanImage: eventMap.floorPlanImage || 'assets/floorplan.webp'
+      floorPlanImage: eventMap.floorPlanImage || 'assets/floorplan.webp',
+      logoBaseUrl,
+      partnerLogoBaseUrl
     },
     wineries,
     masterclasses: Object.values(mcMap),
