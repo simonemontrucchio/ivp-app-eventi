@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini-Tableau BI Studio v6.8 — Barolo &amp; Friends Edition</title>
+  <title>Mini-Tableau BI Studio v6.8.2 — Barolo &amp; Friends Edition</title>
 
   <!-- 1. Google Fonts: Playfair Display (600, 700) & Inter (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -147,69 +147,13 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 7px;
       border: 1px solid var(--border-strong);
       background: #FFFFFF;
       color: var(--text-muted);
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    .btn-role-toggle:hover {
-      border-color: var(--primary);
-      color: var(--primary-dark);
-    }
-    .btn-role-toggle.is-active-trade {
-      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
-      border-color: var(--primary-dark);
-      color: #FFFFFF;
-      box-shadow: 0 2px 6px rgba(120, 21, 41, 0.22);
-    }
-    .btn-role-toggle.is-active-consumer {
-      background: linear-gradient(135deg, #8b6c3a 0%, var(--gold) 100%);
-      border-color: #8b6c3a;
-      color: #FFFFFF;
-      box-shadow: 0 2px 6px rgba(158, 128, 78, 0.24);
-    }
-    .role-pill-count {
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
-      padding: 1px 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-    .btn-role-toggle:not(.is-active-trade):not(.is-active-consumer) .role-pill-count {
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-    }
-    .role-toggle-group {
-      display: none;
-      align-items: center;
-      gap: 5px;
-      background: #FCF9F4;
-      border: 1px solid var(--gold-border);
-      border-radius: 10px;
-      padding: 3px 6px;
-    }
-    .role-toggle-group.visible {
-      display: inline-flex;
-    }
-    .btn-role-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 7px;
-      border: 1px solid var(--border-strong);
-      background: #FFFFFF;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -955,7 +899,7 @@
     }
 
 
-    /* ================= STILE v6.7: ISCRITTI FORM TRADE, CONSUMER & MASTERCLASS ================= */
+    /* ================= STILE v6.8: ISCRITTI FORM TRADE, CONSUMER & MASTERCLASS ================= */
     .reg-topbar-box {
       display: none;
       align-items: center;
@@ -1099,7 +1043,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
         </div>
-        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.8</span>
+        <span class="brand-title">Mini-Tableau BI Studio</span> <span class="meta-pill" title="Versione report">v6.8.2</span>
       </div>
 
       <button id="btnUpload" class="btn btn-primary">
@@ -1128,7 +1072,7 @@
         <span class="meta-pill" id="colCountBadge">0 col</span>
       </div>
 
-      <div id="roleToggleWrap" class="role-toggle-group" title="Attiva o disattiva Trade e Consumer. Se entrambi sono attivi i dati si sommano.">
+      <div id="roleToggleWrap" class="role-toggle-group" title="Attiva o disattiva Trade e Consumer. Se entrambi sono attivi i pubblici si sommano.">
         <button type="button" id="btnRoleTrade" class="btn-role-toggle is-active-trade">
           <span>Trade</span>
           <span id="roleTradeBadge" class="role-pill-count">0</span>
@@ -1137,7 +1081,7 @@
           <span>Consumer</span>
           <span id="roleConsumerBadge" class="role-pill-count">0</span>
         </button>
-        <button type="button" id="btnRoleLegacy" class="btn-role-legacy is-active" title="Includi/escludi righe senza userRole (Legacy / Unknown)">
+        <button type="button" id="btnRoleLegacy" class="btn-role-legacy is-active" title="Includi o escludi righe senza userRole (Legacy / Unknown)">
           +Legacy
         </button>
       </div>
@@ -1237,20 +1181,6 @@
           </svg>
           <input type="text" id="globalSearchInput" class="input-control" placeholder="Filtra per vino, cantina, testo..." />
         </div>
-      </div>
-
-      <div id="roleToggleWrap" class="role-toggle-group" title="Attiva o disattiva Trade e Consumer. Se entrambi sono attivi i pubblici si sommano.">
-        <button type="button" id="btnRoleTrade" class="btn-role-toggle is-active-trade">
-          <span>Trade</span>
-          <span id="roleTradeBadge" class="role-pill-count">0</span>
-        </button>
-        <button type="button" id="btnRoleConsumer" class="btn-role-toggle is-active-consumer">
-          <span>Consumer</span>
-          <span id="roleConsumerBadge" class="role-pill-count">0</span>
-        </button>
-        <button type="button" id="btnRoleLegacy" class="btn-role-legacy is-active" title="Includi o escludi righe senza userRole (Legacy / Unknown)">
-          +Legacy
-        </button>
       </div>
 
       <div id="dateFilterGroup" class="filter-group" style="display:none;">
@@ -1476,7 +1406,7 @@
       var MASTERCLASS_CARD_ID = 'ev_masterclass_card';
       var TECH_HIDDEN_COLS = [
         'timestamp', 'deviceId', 'sessionId', 'eventId', 'targetId',
-        'action', 'extra', 'delta', 'Logo Cantina', 'Email Cantina',
+        'action', 'extra', 'delta', 'userRole', 'Logo Cantina', 'Email Cantina',
         'Referente', 'Ruolo Referente', '_wineChannel'
       ];
 
@@ -1542,6 +1472,7 @@
         excelHoursTrade: null,
         excelHoursConsumers: null,
         userRoleFilter: 'all',
+        rawRows: [],
         calculatedFields: [],
         enrichedRows: [],
         filteredRows: [],
@@ -1672,15 +1603,64 @@
       function normalizeUserRole(val) {
         var s = cleanStr(val).toLowerCase();
         if (s === 'trade') return 'trade';
-        if (s === 'consumer') return 'consumer';
+        if (s === 'consumer' || s === 'consumers') return 'consumer';
         return 'legacy';
       }
 
+      function humanizeUserRole(val) {
+        var nr = normalizeUserRole(val);
+        if (nr === 'trade') return 'Trade';
+        if (nr === 'consumer') return 'Consumer';
+        return 'Legacy / N.D.';
+      }
+
+      function updateRoleFilterFromToggles() {
+        var t = Boolean(AppState.roleTradeActive);
+        var c = Boolean(AppState.roleConsumerActive);
+        var l = Boolean(AppState.roleLegacyActive);
+        if (t && c && l) AppState.userRoleFilter = 'all';
+        else if (t && !c) AppState.userRoleFilter = 'trade';
+        else if (!t && c) AppState.userRoleFilter = 'consumer';
+        else if (!t && !c && l) AppState.userRoleFilter = 'legacy';
+        else AppState.userRoleFilter = 'custom';
+      }
+
+      function isRowAllowedByRoleToggles(row) {
+        var nr = normalizeUserRole(row && row.userRole);
+        if (nr === 'trade') return Boolean(AppState.roleTradeActive);
+        if (nr === 'consumer') return Boolean(AppState.roleConsumerActive);
+        return Boolean(AppState.roleLegacyActive);
+      }
+
       function getRegistrationsDenomForCurrentRole() {
-        if (AppState.userRoleFilter === 'trade') return AppState.regTrade || 0;
-        if (AppState.userRoleFilter === 'consumer') return AppState.regConsumer || 0;
-        if (AppState.userRoleFilter === 'legacy') return 0;
-        return getTotalEventRegistrations();
+        var sum = 0;
+        if (AppState.roleTradeActive) sum += (AppState.regTrade || 0);
+        if (AppState.roleConsumerActive) sum += (AppState.regConsumer || 0);
+        return sum;
+      }
+
+      function getRegistrationsLabelForCurrentRole() {
+        if (AppState.roleTradeActive && !AppState.roleConsumerActive) return 'iscritti Trade';
+        if (!AppState.roleTradeActive && AppState.roleConsumerActive) return 'iscritti Consumer';
+        return 'iscritti evento';
+      }
+
+      function parseHoursRange(raw) {
+        var s = cleanStr(raw);
+        if (!s) return null;
+        var matches = s.match(/(\d{1,2})[:.](\d{2})/g);
+        if (!matches || matches.length < 2) return null;
+        function normHm(tok) {
+          var parts = tok.split(/[:.]/);
+          var hh = parseInt(parts[0], 10);
+          var mm = parseInt(parts[1], 10);
+          if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh > 23 || mm > 59) return null;
+          return pad2(hh) + ':' + pad2(mm);
+        }
+        var start = normHm(matches[0]);
+        var end = normHm(matches[1]);
+        if (!start || !end) return null;
+        return { start: start, end: end, label: start + '-' + end };
       }
 
       function loadRegistrationsForCurrentEvent() {
@@ -1707,6 +1687,7 @@
 
         saveRegistrationsForCurrentEvent();
         syncRegistrationTopbarUI();
+        syncRoleToggleButtonsUI();
       }
 
       function saveRegistrationsForCurrentEvent() {
@@ -1779,7 +1760,7 @@
           mcInp.value = AppState.regMcTotal > 0 ? String(AppState.regMcTotal) : (effMcTot > 0 ? String(effMcTot) : '');
         }
 
-        var tot = getTotalEventRegistrations();
+        var tot = getRegistrationsDenomForCurrentRole();
         if (tot > 0) {
           totBadge.style.display = 'inline-flex';
           totBadge.textContent = 'Tot: ' + formatInt(tot);
@@ -1788,13 +1769,50 @@
         }
 
         if (resetBtn) {
-          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode && (parsePositiveInt(AppState.excelRegTrade) > 0 || parsePositiveInt(AppState.excelRegConsumer) > 0 || parsePositiveInt(AppState.excelRegMcTotal) > 0);
+          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode &&
+            (parsePositiveInt(AppState.excelRegTrade) > 0 || parsePositiveInt(AppState.excelRegConsumer) > 0 || parsePositiveInt(AppState.excelRegMcTotal) > 0);
           resetBtn.style.display = showResetBtn ? 'inline-flex' : 'none';
+        }
+      }
+
+      function syncRoleToggleButtonsUI() {
+        var wrap = document.getElementById('roleToggleWrap');
+        var btnT = document.getElementById('btnRoleTrade');
+        var btnC = document.getElementById('btnRoleConsumer');
+        var btnL = document.getElementById('btnRoleLegacy');
+        var badgeT = document.getElementById('roleTradeBadge');
+        var badgeC = document.getElementById('roleConsumerBadge');
+        if (!wrap || !btnT || !btnC || !btnL) return;
+
+        if (AppState.hasLoadedData && AppState.isEventLogMode) {
+          wrap.classList.add('visible');
+        } else {
+          wrap.classList.remove('visible');
+        }
+
+        btnT.classList.toggle('is-active-trade', Boolean(AppState.roleTradeActive));
+        btnC.classList.toggle('is-active-consumer', Boolean(AppState.roleConsumerActive));
+        btnL.classList.toggle('is-active', Boolean(AppState.roleLegacyActive));
+
+        var tradeDevs = new Set(), consumerDevs = new Set();
+        for (var i = 0; i < AppState.enrichedRows.length; i++) {
+          var row = AppState.enrichedRows[i];
+          var nr = normalizeUserRole(row.userRole);
+          var dev = cleanStr(row.deviceId);
+          if (nr === 'trade' && dev) tradeDevs.add(dev);
+          else if (nr === 'consumer' && dev) consumerDevs.add(dev);
+        }
+        if (badgeT) {
+          badgeT.textContent = AppState.regTrade > 0 ? (formatInt(AppState.regTrade) + ' iscr.') : (formatInt(tradeDevs.size) + ' ut.');
+        }
+        if (badgeC) {
+          badgeC.textContent = AppState.regConsumer > 0 ? (formatInt(AppState.regConsumer) + ' iscr.') : (formatInt(consumerDevs.size) + ' ut.');
         }
       }
 
       function refreshViewsAfterRegistrationChange() {
         syncRegistrationTopbarUI();
+        syncRoleToggleButtonsUI();
         updateKPIs();
         if (AppState.activeSmartViewId === SMART_INSIGHTS_ID) {
           renderSmartInsightsDashboard();
@@ -1819,21 +1837,29 @@
         var dateStr = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
 
         var filterNotes = [];
+        if (AppState.isEventLogMode && !(AppState.roleTradeActive && AppState.roleConsumerActive && AppState.roleLegacyActive)) {
+          var activeRoles = [];
+          if (AppState.roleTradeActive) activeRoles.push('Trade');
+          if (AppState.roleConsumerActive) activeRoles.push('Consumer');
+          if (AppState.roleLegacyActive) activeRoles.push('Legacy');
+          filterNotes.push('Pubblico: ' + (activeRoles.join(' + ') || 'Nessuno'));
+        }
         if (AppState.dateFrom || AppState.dateTo) filterNotes.push('Date: ' + (AppState.dateFrom || '...') + ' - ' + (AppState.dateTo || '...'));
         if (AppState.timeFrom || AppState.timeTo) filterNotes.push('Orario: ' + (AppState.timeFrom || '00:00') + ' - ' + (AppState.timeTo || '23:59'));
         if (AppState.globalSearch.trim()) filterNotes.push('Ricerca: "' + AppState.globalSearch.trim() + '"');
 
         var regPrintLine = '';
         if (AppState.isEventLogMode) {
-          var pTotReg = getTotalEventRegistrations();
-          var pWaReg = AppState.regWalkAround || 0;
+          var pActiveReg = getRegistrationsDenomForCurrentRole();
+          var pTradeReg = AppState.regTrade || 0;
+          var pConsReg = AppState.regConsumer || 0;
           var pMcReg = getEffectiveMcTotalRegistrations();
-          if (pTotReg > 0) {
+          if (pActiveReg > 0 || pMcReg > 0) {
             var pUniqDevs = new Set();
             AppState.filteredRows.forEach(function (r) { var d = cleanStr(r.deviceId); if (d) pUniqDevs.add(d); });
-            var pAdopt = formatPctOfUsers(pUniqDevs.size, pTotReg);
-            regPrintLine = '<br/><strong>Iscritti Form:</strong> ' + formatInt(pTotReg) +
-              ' (Walk-Around: ' + formatInt(pWaReg) + ' | Masterclass: ' + formatInt(pMcReg) + ')' +
+            var pAdopt = pActiveReg > 0 ? formatPctOfUsers(pUniqDevs.size, pActiveReg) : '';
+            regPrintLine = '<br/><strong>Iscritti:</strong> ' + formatInt(pActiveReg) +
+              ' (Trade: ' + formatInt(pTradeReg) + ' | Consumer: ' + formatInt(pConsReg) + (pMcReg > 0 ? ' | MC: ' + formatInt(pMcReg) : '') + ')' +
               (pAdopt ? ' &bull; <strong>Adozione App:</strong> ' + pAdopt + ' (' + formatInt(pUniqDevs.size) + ' dispositivi)' : '');
           }
         }
@@ -2036,74 +2062,6 @@
         if (val.length > 0 || row.length > 0) {
           row.push(val);
           if (row.some(function (c) { return c.trim() !== ''; })) rows.push(row);
-      function parseHoursRange(raw) {
-        var s = cleanStr(raw);
-        if (!s) return null;
-        var matches = s.match(/(\d{1,2})[:.](\d{2})/g);
-        if (!matches || matches.length < 2) return null;
-        function normHm(tok) {
-          var parts = tok.split(/[:.]/);
-          var hh = parseInt(parts[0], 10);
-          var mm = parseInt(parts[1], 10);
-          if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh > 23 || mm > 59) return null;
-          return pad2(hh) + ':' + pad2(mm);
-        }
-        var start = normHm(matches[0]);
-        var end = normHm(matches[1]);
-        if (!start || !end) return null;
-        return { start: start, end: end, label: start + '-' + end };
-      }
-
-      function setupQuickTimeButtons() {
-        var btnT = document.getElementById('btnQuickTimeTrade');
-        var btnC = document.getElementById('btnQuickTimeConsumer');
-        var timeFromEl = document.getElementById('timeFromInput');
-        var timeToEl = document.getElementById('timeToInput');
-        var hasTimeCols = Boolean(AppState.timeColumns && AppState.timeColumns.length > 0);
-
-        if (btnT) {
-          if (AppState.excelHoursTrade && hasTimeCols) {
-            btnT.style.display = 'inline-flex';
-            btnT.textContent = 'Fascia Trade ' + AppState.excelHoursTrade.label;
-          } else {
-            btnT.style.display = 'none';
-          }
-          if (btnT.getAttribute('data-bound-quick-time') !== '1') {
-            btnT.setAttribute('data-bound-quick-time', '1');
-            btnT.addEventListener('click', function () {
-              if (!AppState.excelHoursTrade) return;
-              AppState.timeFrom = AppState.excelHoursTrade.start;
-              AppState.timeTo = AppState.excelHoursTrade.end;
-              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
-              if (timeToEl) timeToEl.value = AppState.timeTo;
-              applyGlobalFilters();
-              showToast('Filtro orario Trade applicato: ' + AppState.excelHoursTrade.label + '.', 'info', 2200);
-            });
-          }
-        }
-
-        if (btnC) {
-          if (AppState.excelHoursConsumers && hasTimeCols) {
-            btnC.style.display = 'inline-flex';
-            btnC.textContent = 'Fascia Consumer ' + AppState.excelHoursConsumers.label;
-          } else {
-            btnC.style.display = 'none';
-          }
-          if (btnC.getAttribute('data-bound-quick-time') !== '1') {
-            btnC.setAttribute('data-bound-quick-time', '1');
-            btnC.addEventListener('click', function () {
-              if (!AppState.excelHoursConsumers) return;
-              AppState.timeFrom = AppState.excelHoursConsumers.start;
-              AppState.timeTo = AppState.excelHoursConsumers.end;
-              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
-              if (timeToEl) timeToEl.value = AppState.timeTo;
-              applyGlobalFilters();
-              showToast('Filtro orario Consumer applicato: ' + AppState.excelHoursConsumers.label + '.', 'info', 2200);
-            });
-          }
-        }
-      }
-
         }
         if (!rows.length) return [];
 
@@ -2178,8 +2136,11 @@
 
         AppState.eventTitle = '';
         AppState.logoBaseUrl = '';
-        AppState.excelRegWalkAround = 0;
+        AppState.excelRegTrade = 0;
+        AppState.excelRegConsumer = 0;
         AppState.excelRegMcTotal = 0;
+        AppState.excelHoursTrade = null;
+        AppState.excelHoursConsumers = null;
 
         if (sInfo && wb.Sheets[sInfo]) {
           var infoRows = XLSX.utils.sheet_to_json(wb.Sheets[sInfo], { defval: '', raw: true });
@@ -2195,22 +2156,26 @@
           AppState.logoBaseUrl = infoMap.logobaseurl || infoMap.logo_base_url || '';
           AppState.floorPlanUrl = infoMap.floorplanimage || infoMap.floor_plan_image || infoMap.floorplanurl || '';
           AppState.territoryMapPdfUrl = infoMap.territorymappdfurl || infoMap.territory_map_pdf_url || '';
-          AppState.excelRegWalkAround = parsePositiveInt(
+          AppState.excelRegTrade = parsePositiveInt(
+            infoMap.registeredtrade || infoMap.traderegistrations || infoMap.iscrittitrade || infoMap.trade_registrations ||
             infoMap.registeredwalkaround || infoMap.walkaroundregistrations || infoMap.iscrittiwalkaround || infoMap.walk_around_registrations || ''
+          );
+          AppState.excelRegConsumer = parsePositiveInt(
+            infoMap.registeredconsumer || infoMap.registeredconsumers || infoMap.consumerregistrations ||
+            infoMap.consumersregistrations || infoMap.iscritticonsumer || infoMap.iscritticonsumers || infoMap.consumer_registrations || ''
           );
           AppState.excelRegMcTotal = parsePositiveInt(
             infoMap.registeredmasterclass || infoMap.masterclassregistrations || infoMap.iscrittimasterclass || infoMap.masterclass_registrations || ''
           );
-          if (title || city) {
-            if (title && city && title.toLowerCase().indexOf(city.toLowerCase()) === -1) {
-              AppState.eventTitle = title + ' ' + city;
           AppState.excelHoursTrade = parseHoursRange(
             infoMap.hourstrade || infoMap.hours_trade || ''
           );
           AppState.excelHoursConsumers = parseHoursRange(
             infoMap.hoursconsumers || infoMap.hoursconsumer || infoMap.hours_consumers || infoMap.hours_consumer || ''
           );
-
+          if (title || city) {
+            if (title && city && title.toLowerCase().indexOf(city.toLowerCase()) === -1) {
+              AppState.eventTitle = title + ' ' + city;
             } else {
               AppState.eventTitle = title || (city + (country ? ' (' + country + ')' : ''));
             }
@@ -2352,6 +2317,7 @@
 
           var out = {};
           out['Dominio'] = domainVal;
+          out['Profilo Utente'] = humanizeUserRole(row.userRole);
           out['Attivit\u00E0'] = humanizeAction(action);
           out['Origine / Punto Evento'] = humanizeExtra(extra);
           out['_wineChannel'] = wineChannel;
@@ -2448,6 +2414,7 @@
           var domain = computeDomainFromAction(action, targetId, null, null);
 
           out['Dominio'] = domain;
+          out['Profilo Utente'] = humanizeUserRole(row.userRole);
           out['Attivit\u00E0'] = humanizeAction(action);
           out['Origine / Punto Evento'] = humanizeExtra(extra);
           out['Elemento'] = toTitleCaseFromSlug(targetId);
@@ -2740,7 +2707,7 @@
       }
 
       /* ======================================================================
-         FILTRI GLOBALI: TESTO + DATE + ORARI (ORA DA / ORA A)
+         FILTRI GLOBALI: TESTO + RUOLO (TRADE/CONSUMER) + DATE + ORARI
          ====================================================================== */
       function setupDateFilterControls() {
         var group = document.getElementById('dateFilterGroup');
@@ -2756,104 +2723,27 @@
         }
         select.value = AppState.dateFilterCol;
       }
-      function parseHoursRange(raw) {
-        var s = cleanStr(raw);
-        if (!s) return null;
-        var matches = s.match(/(\d{1,2})[:.](\d{2})/g);
-        if (!matches || matches.length < 2) return null;
-        function normHm(tok) {
-          var parts = tok.split(/[:.]/);
-          var hh = parseInt(parts[0], 10);
-          var mm = parseInt(parts[1], 10);
-          if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh > 23 || mm > 59) return null;
-          return pad2(hh) + ':' + pad2(mm);
-        }
-        var start = normHm(matches[0]);
-        var end = normHm(matches[1]);
-        if (!start || !end) return null;
-        return { start: start, end: end, label: start + '-' + end };
-      }
 
       function setupQuickTimeButtons() {
         var btnT = document.getElementById('btnQuickTimeTrade');
         var btnC = document.getElementById('btnQuickTimeConsumer');
-        var timeFromEl = document.getElementById('timeFromInput');
-        var timeToEl = document.getElementById('timeToInput');
         var hasTimeCols = Boolean(AppState.timeColumns && AppState.timeColumns.length > 0);
 
         if (btnT) {
           if (AppState.excelHoursTrade && hasTimeCols) {
             btnT.style.display = 'inline-flex';
-            btnT.textContent = 'Orario Trade ' + AppState.excelHoursTrade.label;
+            btnT.textContent = 'Fascia Trade ' + AppState.excelHoursTrade.label;
           } else {
             btnT.style.display = 'none';
           }
-          if (btnT.getAttribute('data-bound-quick-time') !== '1') {
-            btnT.setAttribute('data-bound-quick-time', '1');
-            btnT.addEventListener('click', function () {
-              if (!AppState.excelHoursTrade) return;
-              AppState.timeFrom = AppState.excelHoursTrade.start;
-              AppState.timeTo = AppState.excelHoursTrade.end;
-              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
-              if (timeToEl) timeToEl.value = AppState.timeTo;
-              applyGlobalFilters();
-              showToast('Filtro orario Trade applicato: ' + AppState.excelHoursTrade.label + '.', 'info', 2200);
-            });
-          }
         }
-
         if (btnC) {
           if (AppState.excelHoursConsumers && hasTimeCols) {
             btnC.style.display = 'inline-flex';
-            btnC.textContent = 'Orario Consumer ' + AppState.excelHoursConsumers.label;
+            btnC.textContent = 'Fascia Consumer ' + AppState.excelHoursConsumers.label;
           } else {
             btnC.style.display = 'none';
           }
-          if (btnC.getAttribute('data-bound-quick-time') !== '1') {
-            btnC.setAttribute('data-bound-quick-time', '1');
-            btnC.addEventListener('click', function () {
-              if (!AppState.excelHoursConsumers) return;
-              AppState.timeFrom = AppState.excelHoursConsumers.start;
-              AppState.timeTo = AppState.excelHoursConsumers.end;
-              if (timeFromEl) timeFromEl.value = AppState.timeFrom;
-              if (timeToEl) timeToEl.value = AppState.timeTo;
-              applyGlobalFilters();
-              showToast('Filtro orario Consumer applicato: ' + AppState.excelHoursConsumers.label + '.', 'info', 2200);
-            });
-          }
-        }
-      }
-
-      function syncRoleToggleButtonsUI() {
-        var wrap = document.getElementById('roleToggleWrap');
-        var btnT = document.getElementById('btnRoleTrade');
-        var btnC = document.getElementById('btnRoleConsumer');
-        var btnL = document.getElementById('btnRoleLegacy');
-        var badgeT = document.getElementById('roleTradeBadge');
-        var badgeC = document.getElementById('roleConsumerBadge');
-        if (!wrap || !btnT || !btnC || !btnL) return;
-
-        if (AppState.hasLoadedData && AppState.isEventLogMode) {
-          wrap.classList.add('visible');
-        } else {
-          wrap.classList.remove('visible');
-        }
-
-        btnT.classList.toggle('is-active-trade', Boolean(AppState.roleTradeActive));
-        btnC.classList.toggle('is-active-consumer', Boolean(AppState.roleConsumerActive));
-        btnL.classList.toggle('is-active', Boolean(AppState.roleLegacyActive));
-
-        var tradeRows = 0, consumerRows = 0;
-        for (var i = 0; i < AppState.enrichedRows.length; i++) {
-          var nr = normalizeUserRole(AppState.enrichedRows[i].userRole);
-          if (nr === 'trade') tradeRows++;
-          else if (nr === 'consumer') consumerRows++;
-        }
-        if (badgeT) {
-          badgeT.textContent = AppState.regTrade > 0 ? (formatInt(AppState.regTrade) + ' iscr.') : formatInt(tradeRows);
-        }
-        if (badgeC) {
-          badgeC.textContent = AppState.regConsumer > 0 ? (formatInt(AppState.regConsumer) + ' iscr.') : formatInt(consumerRows);
         }
       }
 
@@ -2861,6 +2751,7 @@
         if (AppState.roleTradeActive === undefined) AppState.roleTradeActive = true;
         if (AppState.roleConsumerActive === undefined) AppState.roleConsumerActive = true;
         if (AppState.roleLegacyActive === undefined) AppState.roleLegacyActive = true;
+        updateRoleFilterFromToggles();
         syncRoleToggleButtonsUI();
         setupQuickTimeButtons();
       }
@@ -2880,13 +2771,13 @@
         }
         select.value = AppState.timeFilterCol;
       }
-        updateRoleFilterFromToggles();
-        setupQuickTimeButtons();
 
       function applyGlobalFilters() {
+        updateRoleFilterFromToggles();
+        syncRegistrationTopbarUI();
         var search = AppState.globalSearch.trim().toLowerCase();
-        var roleFilter = AppState.userRoleFilter || 'all';
-        var hasRoleFilter = Boolean(AppState.isEventLogMode && roleFilter !== 'all');
+        var allRolesOn = Boolean(AppState.roleTradeActive && AppState.roleConsumerActive && AppState.roleLegacyActive);
+        var hasRoleFilter = Boolean(AppState.isEventLogMode && !allRolesOn);
         var dCol = AppState.dateFilterCol, dFrom = AppState.dateFrom, dTo = AppState.dateTo;
         var hasDate = Boolean(dCol && (dFrom || dTo));
 
@@ -2899,7 +2790,7 @@
           var cols = AppState.columnsMeta.map(function (c) { return c.name; });
           AppState.filteredRows = AppState.enrichedRows.filter(function (row) {
             if (hasRoleFilter) {
-              if (normalizeUserRole(row.userRole) !== roleFilter) return false;
+              if (!isRowAllowedByRoleToggles(row)) return false;
             }
             if (search) {
               var found = false;
@@ -2950,9 +2841,10 @@
         var total = AppState.enrichedRows.length, filtered = AppState.filteredRows.length;
         document.getElementById('rowCountBadge').textContent = filtered === total ? total + ' righe' : filtered + ' / ' + total + ' righe';
         document.getElementById('colCountBadge').textContent = AppState.columnsMeta.length + ' col';
+        var roleModified = AppState.isEventLogMode && !(AppState.roleTradeActive && AppState.roleConsumerActive && AppState.roleLegacyActive);
         var active =
           (AppState.globalSearch.trim() ? 1 : 0) +
-          (AppState.isEventLogMode && AppState.userRoleFilter !== 'all' ? 1 : 0) +
+          (roleModified ? 1 : 0) +
           (AppState.dateFrom ? 1 : 0) +
           (AppState.dateTo ? 1 : 0) +
           (AppState.timeFrom ? 1 : 0) +
@@ -3046,17 +2938,18 @@
 
           var effectivePwaInstalls = pwaInstalledDevices.size > 0 ? pwaInstalledDevices.size : pwaAnyDevices.size;
           var pwaPct = visitors.size > 0 ? Math.min(100, Math.round((effectivePwaInstalls / visitors.size) * 100)) : 0;
-          var totRegEv = getTotalEventRegistrations();
+          var totRegEv = getRegistrationsDenomForCurrentRole();
+          var totRegLbl = getRegistrationsLabelForCurrentRole();
           var evAdoptPct = (totRegEv > 0 && visitors.size > 0) ? formatPctOfUsers(visitors.size, totRegEv) : '';
           var pwaRegPct = (totRegEv > 0 && effectivePwaInstalls > 0) ? formatPctOfUsers(effectivePwaInstalls, totRegEv) : '';
 
           document.getElementById('kpiEvVisitors').textContent = formatKpiNum(visitors.size);
           if (totRegEv > 0) {
-            document.getElementById('kpiEvVisitorsSub').textContent = 'Adozione App: ' + (evAdoptPct || '0%') + ' su ' + formatInt(totRegEv) + ' iscritti';
-            document.getElementById('kpiEvVisitorsSub').title = formatInt(rows.length) + ' eventi nel log | Walk-Around: ' + formatInt(AppState.regWalkAround || 0) + ' iscritti | Masterclass: ' + formatInt(getEffectiveMcTotalRegistrations()) + ' iscritti';
+            document.getElementById('kpiEvVisitorsSub').textContent = 'Adozione App: ' + (evAdoptPct || '0%') + ' su ' + formatInt(totRegEv) + ' ' + totRegLbl;
+            document.getElementById('kpiEvVisitorsSub').title = formatInt(rows.length) + ' eventi nel log | Trade: ' + formatInt(AppState.regTrade || 0) + ' iscritti | Consumer: ' + formatInt(AppState.regConsumer || 0) + ' iscritti | MC (sottoinsieme Trade): ' + formatInt(getEffectiveMcTotalRegistrations());
           } else {
             document.getElementById('kpiEvVisitorsSub').textContent = rows.length + ' eventi (inserisci iscritti in alto)';
-            document.getElementById('kpiEvVisitorsSub').title = 'Inserisci gli iscritti Walk-Around e Masterclass nella barra in alto per calcolare il tasso di adozione dell\'app';
+            document.getElementById('kpiEvVisitorsSub').title = 'Inserisci gli iscritti Trade, Consumer e MC nella barra in alto per calcolare il tasso di adozione dell\'app';
           }
           document.getElementById('kpiEvSessions').textContent = formatKpiNum(sessions.size);
           document.getElementById('kpiEvSessionsSub').textContent = visitors.size > 0
@@ -3684,21 +3577,32 @@
           ? (' nella fascia <strong>' + escapeHtml(AppState.timeFrom || '00:00') + ' - ' + escapeHtml(AppState.timeTo || '23:59') + '</strong>')
           : '';
 
-        var regWalk = AppState.regWalkAround || 0;
-        var regMc = getEffectiveMcTotalRegistrations();
-        var regTot = regWalk + regMc;
+        var regTradeAct = AppState.roleTradeActive ? (AppState.regTrade || 0) : 0;
+        var regConsAct = AppState.roleConsumerActive ? (AppState.regConsumer || 0) : 0;
+        var regWalk = regTradeAct + regConsAct;
+        var regMc = AppState.roleTradeActive ? getEffectiveMcTotalRegistrations() : 0;
+        var regTot = regWalk;
+        var regRoleLbl = getRegistrationsLabelForCurrentRole();
         var totAdoptPct = (regTot > 0 && visitors.size > 0) ? formatPctOfUsers(visitors.size, regTot) : '';
-        var walkOnlyDevsCount = 0;
-        visitors.forEach(function (d) { if (!mcChannelDevs.has(d)) walkOnlyDevsCount++; });
-        var activeWalkDevsCount = walkChannelDevs.size > 0 ? walkChannelDevs.size : walkOnlyDevsCount;
+
+        var tradeDevsActive = new Set(), consDevsActive = new Set();
+        for (var rri = 0; rri < rows.length; rri++) {
+          var rrRow = rows[rri];
+          var rrDev = cleanStr(rrRow.deviceId);
+          if (!rrDev) continue;
+          var rrRole = normalizeUserRole(rrRow.userRole);
+          if (rrRole === 'trade') tradeDevsActive.add(rrDev);
+          else if (rrRole === 'consumer') consDevsActive.add(rrDev);
+        }
 
         var regIntroClause = '';
         if (regTot > 0) {
           var splitParts = [];
-          if (regWalk > 0) splitParts.push(formatInt(regWalk) + ' Walk-Around');
-          if (regMc > 0) splitParts.push(formatInt(regMc) + ' Masterclass');
-          regIntroClause = ' su <strong>' + formatInt(regTot) + ' iscritti ai form</strong>' +
+          if (regTradeAct > 0) splitParts.push(formatInt(regTradeAct) + ' Trade');
+          if (regConsAct > 0) splitParts.push(formatInt(regConsAct) + ' Consumer');
+          regIntroClause = ' su <strong>' + formatInt(regTot) + ' ' + escapeHtml(regRoleLbl) + '</strong>' +
             (splitParts.length > 1 ? ' (' + splitParts.join(' + ') + ')' : '') +
+            (regMc > 0 ? ' [di cui ' + formatInt(regMc) + ' in MC]' : '') +
             ', pari a un <strong>tasso di adozione app del ' + (totAdoptPct || '0%') + '</strong>';
         }
 
@@ -3870,7 +3774,7 @@
                       '<div class="rank-sub">' + subHtml + '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="rank-pills">' + buildWinePillsHtml(w, visitors.size, 'visitatori unici app', (w.mcPos > 0 && w.deskPos === 0 && regMc > 0) ? regMc : (w.deskPos > 0 && w.mcPos === 0 && regWalk > 0 ? regWalk : regTot), (w.mcPos > 0 && w.deskPos === 0 && regMc > 0) ? 'iscritti Masterclass' : (w.deskPos > 0 && w.mcPos === 0 && regWalk > 0 ? 'iscritti Walk-Around' : 'iscritti totali evento')) + '</div>' +
+                  '<div class="rank-pills">' + buildWinePillsHtml(w, visitors.size, 'visitatori unici app', (w.mcPos > 0 && w.deskPos === 0 && regMc > 0) ? regMc : regTot, (w.mcPos > 0 && w.deskPos === 0 && regMc > 0) ? 'iscritti Masterclass' : regRoleLbl) + '</div>' +
                 '</div>' +
                 buildSegmentedBarHtml(w, maxPodioPos) +
               '</div>';
@@ -3925,13 +3829,17 @@
         if (regTot > 0) {
           var adoptNumPct = Math.min(100, Math.round((visitors.size / regTot) * 100));
           var subBreak = [];
-          if (regWalk > 0) {
-            var wAdPct = Math.min(100, Math.round((activeWalkDevsCount / regWalk) * 100));
-            subBreak.push('Walk-Around: ' + formatInt(activeWalkDevsCount) + '/' + formatInt(regWalk) + ' (' + wAdPct + '%)');
+          if (regTradeAct > 0 && tradeDevsActive.size > 0) {
+            var tAdPct = Math.min(100, Math.round((tradeDevsActive.size / regTradeAct) * 100));
+            subBreak.push('Trade: ' + formatInt(tradeDevsActive.size) + '/' + formatInt(regTradeAct) + ' (' + tAdPct + '%)');
+          }
+          if (regConsAct > 0 && consDevsActive.size > 0) {
+            var cAdPct = Math.min(100, Math.round((consDevsActive.size / regConsAct) * 100));
+            subBreak.push('Consumer: ' + formatInt(consDevsActive.size) + '/' + formatInt(regConsAct) + ' (' + cAdPct + '%)');
           }
           if (regMc > 0) {
             var mAdPct = Math.min(100, Math.round((mcChannelDevs.size / regMc) * 100));
-            subBreak.push('Masterclass: ' + formatInt(mcChannelDevs.size) + '/' + formatInt(regMc) + ' (' + mAdPct + '%)');
+            subBreak.push('Sala MC: ' + formatInt(mcChannelDevs.size) + '/' + formatInt(regMc) + ' (' + mAdPct + '%)');
           }
           adoptionCompareHtml =
             '<div class="compare-block" style="border-color:var(--gold-border);background:#FFFCF6;">' +
@@ -4499,6 +4407,7 @@
           ? formatPctOfUsers(prodReachVisitors, totalEventVisitors)
           : '';
         var pRegWalk = getRegistrationsDenomForCurrentRole();
+        var pRegWalkLbl = getRegistrationsLabelForCurrentRole();
         var pRegMcTot = getEffectiveMcTotalRegistrations();
         var pRegAll = getTotalEventRegistrations();
         var prodRelevantRegDenom = (prodMcWines.length > 0 && winesList.length === 0 && pRegMcTot > 0)
@@ -4506,7 +4415,7 @@
           : (pRegWalk > 0 ? pRegWalk : pRegAll);
         var prodRelevantRegLabel = (prodMcWines.length > 0 && winesList.length === 0 && pRegMcTot > 0)
           ? 'iscritti Masterclass'
-          : (AppState.userRoleFilter === 'trade' ? 'iscritti Trade' : (AppState.userRoleFilter === 'consumer' ? 'iscritti Consumer' : 'iscritti evento'));
+          : pRegWalkLbl;
         var prodReachRegPct = (prodRelevantRegDenom > 0 && prodReachVisitors > 0)
           ? formatPctOfUsers(prodReachVisitors, prodRelevantRegDenom)
           : '';
@@ -4613,7 +4522,7 @@
             var chTag = prodMcWines.length > 0 ? ' [Tavolo]' : '';
             var vSuffix = (tw.vintage !== '-' && tw.name.indexOf(tw.vintage) === -1) ? (' (' + tw.vintage + ')') : '';
             var twRegDenom = pRegWalk > 0 ? pRegWalk : pRegAll;
-            var twRegLbl = pRegWalk > 0 ? 'iscritti Walk-Around' : 'iscritti evento';
+            var twRegLbl = pRegWalkLbl;
             emailWineHighlights.push({
               label: tw.name + vSuffix + chTag,
               parts: formatEmailWineParts(tw, totalEventVisitors, 'utenti app', twRegDenom, twRegLbl),
@@ -4706,7 +4615,7 @@
             var sub = cleanWineSubtitleParts(w.denom, w.vintage, w.name);
             var pillsPart = hasZero
               ? '<span class="stat-pill stat-pill-zero">0 interazioni tavolo</span>'
-              : buildWinePillsHtml(w, totalEventVisitors, 'visitatori unici app', pRegWalk > 0 ? pRegWalk : pRegAll, pRegWalk > 0 ? 'iscritti Walk-Around' : 'iscritti evento');
+              : buildWinePillsHtml(w, totalEventVisitors, 'visitatori unici app', pRegWalk > 0 ? pRegWalk : pRegAll, pRegWalkLbl);
             winesListHtml +=
               '<div class="rank-row">' +
                 '<div class="rank-row-top">' +
@@ -5837,7 +5746,7 @@
               AppState.workbook = null; AppState.sheetNames = []; AppState.activeSheet = '';
               AppState.isMasterWorkbook = false; AppState.isJoinedView = false;
               AppState.eventTitle = ''; AppState.logoBaseUrl = '';
-              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegWalkAround = 0; AppState.excelRegMcTotal = 0;
+              AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegTrade = 0; AppState.excelRegConsumer = 0; AppState.excelRegMcTotal = 0; AppState.excelHoursTrade = null; AppState.excelHoursConsumers = null;
               updateEventBadgeUI();
               setupSheetSelector([], false);
 
@@ -5906,11 +5815,17 @@
         AppState.globalSearch = '';
         AppState.dateFrom = ''; AppState.dateTo = '';
         AppState.timeFrom = ''; AppState.timeTo = '';
+        AppState.roleTradeActive = true;
+        AppState.roleConsumerActive = true;
+        AppState.roleLegacyActive = true;
+        updateRoleFilterFromToggles();
         document.getElementById('globalSearchInput').value = '';
         document.getElementById('dateFromInput').value = '';
         document.getElementById('dateToInput').value = '';
         document.getElementById('timeFromInput').value = '';
         document.getElementById('timeToInput').value = '';
+        syncRoleToggleButtonsUI();
+        syncRegistrationTopbarUI();
       }
 
       function generateDemoDataset() {
@@ -5964,6 +5879,7 @@
             dateTimeLocal: pad2(localDate.getUTCDate()) + '/' + pad2(localDate.getUTCMonth() + 1) + '/' + localDate.getUTCFullYear() + ' ' +
               pad2(localDate.getUTCHours()) + ':' + pad2(localDate.getUTCMinutes()) + ':' + pad2(localDate.getUTCSeconds()),
             eventId: 'bf-stockholm-2027',
+            userRole: (devIdx % 3 === 0 ? 'consumer' : 'trade'),
             deviceId: devices[devIdx],
             sessionId: 'ses_' + (1001 + devIdx * 2 + dayOff),
             action: action, delta: delta, targetId: targetId, extra: extra
@@ -5977,7 +5893,7 @@
         AppState.fileName = 'demo_event_analytics.csv';
         AppState.workbook = null; AppState.sheetNames = []; AppState.isMasterWorkbook = false;
         AppState.isJoinedView = false; AppState.eventTitle = 'Barolo & Friends Stockholm (Demo)';
-        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegWalkAround = 0; AppState.excelRegMcTotal = 0;
+        AppState.logoBaseUrl = ''; AppState.producersCatalog = []; AppState.producersMapByName = {}; AppState.selectedProducerName = ''; AppState.winesSlugsMap = {}; AppState.mcSlugsMap = {}; AppState.masterclassesCatalog = []; AppState.excelRegTrade = 0; AppState.excelRegConsumer = 0; AppState.excelRegMcTotal = 0; AppState.excelHoursTrade = null; AppState.excelHoursConsumers = null;
         AppState.calculatedFields = []; AppState.pivotConfig = null;
         updateEventBadgeUI();
         setupSheetSelector([], false); resetGlobalFilterInputs();
@@ -6222,36 +6138,21 @@
             refreshViewsAfterRegistrationChange();
           }, 260);
         }
-        function syncRoleToggleButtonsUI() {
-          var wrap = document.getElementById('roleToggleWrap');
-          var btnT = document.getElementById('btnRoleTrade');
-          var btnC = document.getElementById('btnRoleConsumer');
-          var btnL = document.getElementById('btnRoleLegacy');
-          var badgeT = document.getElementById('roleTradeBadge');
-          var badgeC = document.getElementById('roleConsumerBadge');
-          if (!wrap || !btnT || !btnC || !btnL) return;
+        document.getElementById('regTradeInput').addEventListener('input', onTopbarRegInput);
+        document.getElementById('regConsumerInput').addEventListener('input', onTopbarRegInput);
+        document.getElementById('regMcTotalInput').addEventListener('input', onTopbarRegInput);
 
-          if (AppState.hasLoadedData && AppState.isEventLogMode) {
-            wrap.classList.add('visible');
-          } else {
-            wrap.classList.remove('visible');
-          }
-          btnT.classList.toggle('is-active-trade', Boolean(AppState.roleTradeActive));
-          btnC.classList.toggle('is-active-consumer', Boolean(AppState.roleConsumerActive));
-          btnL.classList.toggle('is-active', Boolean(AppState.roleLegacyActive));
-
-          var tradeRows = 0, consumerRows = 0;
-          for (var i = 0; i < AppState.enrichedRows.length; i++) {
-            var nr = normalizeUserRole(AppState.enrichedRows[i].userRole);
-            if (nr === 'trade') tradeRows++;
-            else if (nr === 'consumer') consumerRows++;
-          }
-          if (badgeT) {
-            badgeT.textContent = AppState.regTrade > 0 ? (formatInt(AppState.regTrade) + ' iscr.') : formatInt(tradeRows);
-          }
-          if (badgeC) {
-            badgeC.textContent = AppState.regConsumer > 0 ? (formatInt(AppState.regConsumer) + ' iscr.') : formatInt(consumerRows);
-          }
+        var btnResetRegFromExcel = document.getElementById('btnResetRegFromExcel');
+        if (btnResetRegFromExcel) {
+          btnResetRegFromExcel.addEventListener('click', function () {
+            AppState.regTrade = parsePositiveInt(AppState.excelRegTrade);
+            AppState.regConsumer = parsePositiveInt(AppState.excelRegConsumer);
+            AppState.regMcTotal = parsePositiveInt(AppState.excelRegMcTotal);
+            AppState.regMcBySession = {};
+            saveRegistrationsForCurrentEvent();
+            refreshViewsAfterRegistrationChange();
+            showToast('Iscritti ripristinati ai valori originali di Event_Info.', 'info', 2200);
+          });
         }
 
         document.getElementById('btnRoleTrade').addEventListener('click', function () {
@@ -6262,6 +6163,7 @@
           } else {
             AppState.roleTradeActive = !AppState.roleTradeActive;
           }
+          updateRoleFilterFromToggles();
           syncRoleToggleButtonsUI();
           applyGlobalFilters();
         });
@@ -6274,12 +6176,14 @@
           } else {
             AppState.roleConsumerActive = !AppState.roleConsumerActive;
           }
+          updateRoleFilterFromToggles();
           syncRoleToggleButtonsUI();
           applyGlobalFilters();
         });
 
         document.getElementById('btnRoleLegacy').addEventListener('click', function () {
           AppState.roleLegacyActive = !AppState.roleLegacyActive;
+          updateRoleFilterFromToggles();
           syncRoleToggleButtonsUI();
           applyGlobalFilters();
         });
@@ -6302,28 +6206,6 @@
           document.getElementById('timeToInput').value = AppState.timeTo;
           applyGlobalFilters();
           showToast('Filtro orario Consumer applicato: ' + AppState.excelHoursConsumers.label + '.', 'info', 2200);
-        });
-
-        document.getElementById('regTradeInput').addEventListener('input', onTopbarRegInput);
-        document.getElementById('regConsumerInput').addEventListener('input', onTopbarRegInput);
-        document.getElementById('regMcTotalInput').addEventListener('input', onTopbarRegInput);
-
-        var btnResetRegFromExcel = document.getElementById('btnResetRegFromExcel');
-        if (btnResetRegFromExcel) {
-          btnResetRegFromExcel.addEventListener('click', function () {
-            AppState.regTrade = parsePositiveInt(AppState.excelRegTrade);
-            AppState.regConsumer = parsePositiveInt(AppState.excelRegConsumer);
-            AppState.regMcTotal = parsePositiveInt(AppState.excelRegMcTotal);
-            AppState.regMcBySession = {};
-            saveRegistrationsForCurrentEvent();
-            refreshViewsAfterRegistrationChange();
-            showToast('Iscritti ripristinati ai valori originali di Event_Info.', 'info', 2200);
-          });
-        }
-
-        document.getElementById('userRoleFilterSelect').addEventListener('change', function (e) {
-          AppState.userRoleFilter = e.target.value || 'all';
-          applyGlobalFilters();
         });
 
         var searchTimer = null;
