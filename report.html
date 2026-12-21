@@ -796,49 +796,49 @@
     }
 
 
-    /* ================= STILE v6.6: ISCRITTI FORM WALK-AROUND & MASTERCLASS ================= */
+    /* ================= STILE v6.7: ISCRITTI FORM TRADE, CONSUMER & MASTERCLASS ================= */
     .reg-topbar-box {
       display: none;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
       background: linear-gradient(135deg, #FCF9F4 0%, #F7F0E4 100%);
       border: 1px solid var(--gold-border);
-      border-radius: 10px;
-      padding: 4px 10px;
-      flex-wrap: wrap;
+      border-radius: 9px;
+      padding: 3px 8px;
+      flex-wrap: nowrap;
     }
     .reg-topbar-box.visible {
       display: inline-flex;
     }
     .reg-topbar-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--primary-dark);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       white-space: nowrap;
     }
     .reg-field-inline {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
+      gap: 3px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
       white-space: nowrap;
     }
     .reg-input-sm {
-      width: 66px;
-      padding: 3px 6px;
-      font-size: 12px;
+      width: 48px;
+      padding: 2px 5px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--primary-dark);
       background: #FFFFFF;
       border: 1px solid var(--border-strong);
-      border-radius: 6px;
+      border-radius: 5px;
       text-align: right;
       font-variant-numeric: tabular-nums;
       outline: none;
@@ -851,9 +851,9 @@
       background: var(--primary-soft);
       border: 1px solid var(--primary-border);
       color: var(--primary-dark);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -969,21 +969,25 @@
         <span class="meta-pill" id="colCountBadge">0 col</span>
       </div>
 
-      <div id="registrationsTopWrap" class="reg-topbar-box" title="Inserisci il numero di iscritti dai form online (pubblici distinti: Walk-Around + Masterclass) per calcolare il tasso di adozione dell'app e la penetrazione reale">
+      <div id="registrationsTopWrap" class="reg-topbar-box" title="Totale evento = Trade + Consumer. Masterclass è un sottoinsieme del pubblico Trade (non viene sommato al totale).">
         <span class="reg-topbar-title">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          Iscritti Form:
+          Iscritti:
         </span>
-        <label class="reg-field-inline" for="regWalkAroundInput">
-          <span>Walk-Around</span>
-          <input type="number" id="regWalkAroundInput" class="reg-input-sm" min="0" step="1" placeholder="es. 180" />
+        <label class="reg-field-inline" for="regTradeInput">
+          <span>Trade</span>
+          <input type="number" id="regTradeInput" class="reg-input-sm" min="0" step="1" placeholder="es. 22" />
         </label>
-        <label class="reg-field-inline" for="regMcTotalInput">
-          <span>Masterclass</span>
-          <input type="number" id="regMcTotalInput" class="reg-input-sm" min="0" step="1" placeholder="es. 30" />
+        <label class="reg-field-inline" for="regConsumerInput">
+          <span>Consumer</span>
+          <input type="number" id="regConsumerInput" class="reg-input-sm" min="0" step="1" placeholder="es. 15" />
+        </label>
+        <label class="reg-field-inline" for="regMcTotalInput" title="Sottoinsieme Trade partecipante alle Masterclass (non sommato al Totale)">
+          <span>MC</span>
+          <input type="number" id="regMcTotalInput" class="reg-input-sm" min="0" step="1" placeholder="es. 13" />
         </label>
         <span id="regTotalBadge" class="reg-total-pill" style="display:none;">Tot: 0</span>
         <button type="button" id="btnResetRegFromExcel" class="btn btn-sm" style="display:none;padding:2px 6px;font-size:12px;line-height:1;" title="Ripristina i valori originali degli iscritti dal foglio Event_Info dell'Excel">&#8634;</button>
@@ -1060,6 +1064,17 @@
           </svg>
           <input type="text" id="globalSearchInput" class="input-control" placeholder="Filtra per vino, cantina, testo..." />
         </div>
+      </div>
+
+      <div id="userRoleFilterGroup" class="filter-group" style="display:none;">
+        <span class="filter-divider"></span>
+        <label class="filter-label" for="userRoleFilterSelect">Profilo (userRole):</label>
+        <select id="userRoleFilterSelect" class="select-control" title="Segmenta dati e KPI per tipologia di utente">
+          <option value="all">Tutti i profili</option>
+          <option value="trade">Solo Trade</option>
+          <option value="consumer">Solo Consumer</option>
+          <option value="legacy">Legacy / Unknown</option>
+        </select>
       </div>
 
       <div id="dateFilterGroup" class="filter-group" style="display:none;">
@@ -1336,12 +1351,14 @@
         selectedMasterclassTitle: '__ALL__',
         floorPlanUrl: '',
         territoryMapPdfUrl: '',
-        regWalkAround: 0,
+        regTrade: 0,
+        regConsumer: 0,
         regMcTotal: 0,
         regMcBySession: {},
-        excelRegWalkAround: 0,
+        excelRegTrade: 0,
+        excelRegConsumer: 0,
         excelRegMcTotal: 0,
-        rawRows: [],
+        userRoleFilter: 'all',
         calculatedFields: [],
         enrichedRows: [],
         filteredRows: [],
@@ -1469,6 +1486,20 @@
         return cleanStr(AppState.eventTitle || AppState.fileName || 'default_event').toLowerCase();
       }
 
+      function normalizeUserRole(val) {
+        var s = cleanStr(val).toLowerCase();
+        if (s === 'trade') return 'trade';
+        if (s === 'consumer') return 'consumer';
+        return 'legacy';
+      }
+
+      function getRegistrationsDenomForCurrentRole() {
+        if (AppState.userRoleFilter === 'trade') return AppState.regTrade || 0;
+        if (AppState.userRoleFilter === 'consumer') return AppState.regConsumer || 0;
+        if (AppState.userRoleFilter === 'legacy') return 0;
+        return getTotalEventRegistrations();
+      }
+
       function loadRegistrationsForCurrentEvent() {
         var evKey = getRegistrationStorageKeyName();
         var allSaved = {};
@@ -1478,11 +1509,17 @@
           allSaved = {};
         }
         var entry = allSaved[evKey] || null;
-        var excelWa = parsePositiveInt(AppState.excelRegWalkAround);
+        var excelTrade = parsePositiveInt(AppState.excelRegTrade);
+        var excelConsumer = parsePositiveInt(AppState.excelRegConsumer);
         var excelMc = parsePositiveInt(AppState.excelRegMcTotal);
 
-        AppState.regWalkAround = excelWa > 0 ? excelWa : (entry ? parsePositiveInt(entry.walkAround) : 0);
-        AppState.regMcTotal = excelMc > 0 ? excelMc : (entry ? parsePositiveInt(entry.mcTotal) : 0);
+        var savedTrade = entry ? parsePositiveInt(entry.trade !== undefined ? entry.trade : entry.walkAround) : 0;
+        var savedConsumer = entry ? parsePositiveInt(entry.consumer) : 0;
+        var savedMc = entry ? parsePositiveInt(entry.mcTotal) : 0;
+
+        AppState.regTrade = excelTrade > 0 ? excelTrade : savedTrade;
+        AppState.regConsumer = excelConsumer > 0 ? excelConsumer : savedConsumer;
+        AppState.regMcTotal = excelMc > 0 ? excelMc : savedMc;
         AppState.regMcBySession = (entry && entry.mcBySession && typeof entry.mcBySession === 'object') ? entry.mcBySession : {};
 
         saveRegistrationsForCurrentEvent();
@@ -1498,7 +1535,8 @@
           allSaved = {};
         }
         allSaved[evKey] = {
-          walkAround: AppState.regWalkAround || 0,
+          trade: AppState.regTrade || 0,
+          consumer: AppState.regConsumer || 0,
           mcTotal: AppState.regMcTotal || 0,
           mcBySession: AppState.regMcBySession || {}
         };
@@ -1529,16 +1567,17 @@
       }
 
       function getTotalEventRegistrations() {
-        return (AppState.regWalkAround || 0) + getEffectiveMcTotalRegistrations();
+        return (AppState.regTrade || 0) + (AppState.regConsumer || 0);
       }
 
       function syncRegistrationTopbarUI() {
         var wrap = document.getElementById('registrationsTopWrap');
-        var waInp = document.getElementById('regWalkAroundInput');
+        var tradeInp = document.getElementById('regTradeInput');
+        var consumerInp = document.getElementById('regConsumerInput');
         var mcInp = document.getElementById('regMcTotalInput');
         var totBadge = document.getElementById('regTotalBadge');
         var resetBtn = document.getElementById('btnResetRegFromExcel');
-        if (!wrap || !waInp || !mcInp || !totBadge) return;
+        if (!wrap || !tradeInp || !consumerInp || !mcInp || !totBadge) return;
 
         if (AppState.hasLoadedData && AppState.isEventLogMode) {
           wrap.classList.add('visible');
@@ -1546,8 +1585,11 @@
           wrap.classList.remove('visible');
         }
 
-        if (document.activeElement !== waInp) {
-          waInp.value = AppState.regWalkAround > 0 ? String(AppState.regWalkAround) : '';
+        if (document.activeElement !== tradeInp) {
+          tradeInp.value = AppState.regTrade > 0 ? String(AppState.regTrade) : '';
+        }
+        if (document.activeElement !== consumerInp) {
+          consumerInp.value = AppState.regConsumer > 0 ? String(AppState.regConsumer) : '';
         }
         var effMcTot = getEffectiveMcTotalRegistrations();
         if (document.activeElement !== mcInp) {
@@ -1563,7 +1605,7 @@
         }
 
         if (resetBtn) {
-          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode && (parsePositiveInt(AppState.excelRegWalkAround) > 0 || parsePositiveInt(AppState.excelRegMcTotal) > 0);
+          var showResetBtn = AppState.hasLoadedData && AppState.isEventLogMode && (parsePositiveInt(AppState.excelRegTrade) > 0 || parsePositiveInt(AppState.excelRegConsumer) > 0 || parsePositiveInt(AppState.excelRegMcTotal) > 0);
           resetBtn.style.display = showResetBtn ? 'inline-flex' : 'none';
         }
       }
@@ -2434,6 +2476,7 @@
         syncFallbackProducersCatalogFromRows(enriched);
         setupDateFilterControls();
         setupTimeFilterControls();
+        setupUserRoleFilterControls();
         setupKpiSelectors();
         renderSmartViewsBar();
       }
@@ -2455,6 +2498,19 @@
         }
         select.value = AppState.dateFilterCol;
       }
+      function setupUserRoleFilterControls() {
+        var group = document.getElementById('userRoleFilterGroup');
+        var select = document.getElementById('userRoleFilterSelect');
+        if (!group || !select) return;
+        if (AppState.isEventLogMode) {
+          group.style.display = 'flex';
+          select.value = AppState.userRoleFilter || 'all';
+        } else {
+          group.style.display = 'none';
+          AppState.userRoleFilter = 'all';
+          select.value = 'all';
+        }
+      }
 
       function setupTimeFilterControls() {
         var group = document.getElementById('timeFilterGroup');
@@ -2474,17 +2530,22 @@
 
       function applyGlobalFilters() {
         var search = AppState.globalSearch.trim().toLowerCase();
+        var roleFilter = AppState.userRoleFilter || 'all';
+        var hasRoleFilter = Boolean(AppState.isEventLogMode && roleFilter !== 'all');
         var dCol = AppState.dateFilterCol, dFrom = AppState.dateFrom, dTo = AppState.dateTo;
         var hasDate = Boolean(dCol && (dFrom || dTo));
 
         var tCol = AppState.timeFilterCol, tFrom = AppState.timeFrom, tTo = AppState.timeTo;
         var hasTime = Boolean(tCol && (tFrom || tTo));
 
-        if (!search && !hasDate && !hasTime) {
+        if (!search && !hasRoleFilter && !hasDate && !hasTime) {
           AppState.filteredRows = AppState.enrichedRows;
         } else {
           var cols = AppState.columnsMeta.map(function (c) { return c.name; });
           AppState.filteredRows = AppState.enrichedRows.filter(function (row) {
+            if (hasRoleFilter) {
+              if (normalizeUserRole(row.userRole) !== roleFilter) return false;
+            }
             if (search) {
               var found = false;
               for (var i = 0; i < cols.length; i++) {
@@ -2536,6 +2597,7 @@
         document.getElementById('colCountBadge').textContent = AppState.columnsMeta.length + ' col';
         var active =
           (AppState.globalSearch.trim() ? 1 : 0) +
+          (AppState.isEventLogMode && AppState.userRoleFilter !== 'all' ? 1 : 0) +
           (AppState.dateFrom ? 1 : 0) +
           (AppState.dateTo ? 1 : 0) +
           (AppState.timeFrom ? 1 : 0) +
@@ -4067,19 +4129,29 @@
         mcPosEvents = Math.max(0, mcPosEvents);
         deskPosEvents = Math.max(0, deskPosEvents);
 
+        var winesList = Object.keys(tableWineMap).map(function (k) { return tableWineMap[k]; })
+          .sort(function (a, b) {
+            if (b.fav !== a.fav) return b.fav - a.fav;
+            if (b.tasted !== a.tasted) return b.tasted - a.tasted;
+            var pa = getWinePositiveTotal(a), pb = getWinePositiveTotal(b);
+            if (pb !== pa) return pb - pa;
+            if ((a.servingOrder || 999) !== (b.servingOrder || 999)) return (a.servingOrder || 999) - (b.servingOrder || 999);
+            return a.name.localeCompare(b.name);
+          });
+
         var prodReachVisitors = Object.keys(prodDevNetScore).filter(function (d) { return prodDevNetScore[d] > 0; }).length;
         var prodReachPct = (totalEventVisitors > 0 && prodReachVisitors > 0)
           ? formatPctOfUsers(prodReachVisitors, totalEventVisitors)
           : '';
-        var pRegWalk = AppState.regWalkAround || 0;
+        var pRegWalk = getRegistrationsDenomForCurrentRole();
         var pRegMcTot = getEffectiveMcTotalRegistrations();
-        var pRegAll = pRegWalk + pRegMcTot;
+        var pRegAll = getTotalEventRegistrations();
         var prodRelevantRegDenom = (prodMcWines.length > 0 && winesList.length === 0 && pRegMcTot > 0)
           ? pRegMcTot
-          : (prodMcWines.length === 0 && pRegWalk > 0 ? pRegWalk : pRegAll);
+          : (pRegWalk > 0 ? pRegWalk : pRegAll);
         var prodRelevantRegLabel = (prodMcWines.length > 0 && winesList.length === 0 && pRegMcTot > 0)
           ? 'iscritti Masterclass'
-          : (prodMcWines.length === 0 && pRegWalk > 0 ? 'iscritti Walk-Around' : 'iscritti evento');
+          : (AppState.userRoleFilter === 'trade' ? 'iscritti Trade' : (AppState.userRoleFilter === 'consumer' ? 'iscritti Consumer' : 'iscritti evento'));
         var prodReachRegPct = (prodRelevantRegDenom > 0 && prodReachVisitors > 0)
           ? formatPctOfUsers(prodReachVisitors, prodRelevantRegDenom)
           : '';
@@ -4099,16 +4171,6 @@
         var mcDeskSum = mcPosEvents + deskPosEvents;
         var mcShare = mcDeskSum > 0 ? Math.round((mcPosEvents / mcDeskSum) * 100) : 0;
         var deskShare = mcDeskSum > 0 ? (100 - mcShare) : 0;
-
-        var winesList = Object.keys(tableWineMap).map(function (k) { return tableWineMap[k]; })
-          .sort(function (a, b) {
-            if (b.fav !== a.fav) return b.fav - a.fav;
-            if (b.tasted !== a.tasted) return b.tasted - a.tasted;
-            var pa = getWinePositiveTotal(a), pb = getWinePositiveTotal(b);
-            if (pb !== pa) return pb - pa;
-            if ((a.servingOrder || 999) !== (b.servingOrder || 999)) return (a.servingOrder || 999) - (b.servingOrder || 999);
-            return a.name.localeCompare(b.name);
-          });
 
         // Motore di Insight & Casistiche Specifiche per Singola Cantina
         var insights = [];
@@ -5795,20 +5857,25 @@
         function onTopbarRegInput() {
           clearTimeout(regTimer);
           regTimer = setTimeout(function () {
-            var waVal = parsePositiveInt(document.getElementById('regWalkAroundInput').value);
+            var tradeVal = parsePositiveInt(document.getElementById('regTradeInput').value);
+            var consumerVal = parsePositiveInt(document.getElementById('regConsumerInput').value);
             var mcVal = parsePositiveInt(document.getElementById('regMcTotalInput').value);
-            AppState.regWalkAround = waVal;
+            AppState.regTrade = tradeVal;
+            AppState.regConsumer = consumerVal;
             AppState.regMcTotal = mcVal;
             saveRegistrationsForCurrentEvent();
             refreshViewsAfterRegistrationChange();
           }, 260);
         }
-        document.getElementById('regWalkAroundInput').addEventListener('input', onTopbarRegInput);
+        document.getElementById('regTradeInput').addEventListener('input', onTopbarRegInput);
+        document.getElementById('regConsumerInput').addEventListener('input', onTopbarRegInput);
         document.getElementById('regMcTotalInput').addEventListener('input', onTopbarRegInput);
+
         var btnResetRegFromExcel = document.getElementById('btnResetRegFromExcel');
         if (btnResetRegFromExcel) {
           btnResetRegFromExcel.addEventListener('click', function () {
-            AppState.regWalkAround = parsePositiveInt(AppState.excelRegWalkAround);
+            AppState.regTrade = parsePositiveInt(AppState.excelRegTrade);
+            AppState.regConsumer = parsePositiveInt(AppState.excelRegConsumer);
             AppState.regMcTotal = parsePositiveInt(AppState.excelRegMcTotal);
             AppState.regMcBySession = {};
             saveRegistrationsForCurrentEvent();
@@ -5816,6 +5883,11 @@
             showToast('Iscritti ripristinati ai valori originali di Event_Info.', 'info', 2200);
           });
         }
+
+        document.getElementById('userRoleFilterSelect').addEventListener('change', function (e) {
+          AppState.userRoleFilter = e.target.value || 'all';
+          applyGlobalFilters();
+        });
 
         var searchTimer = null;
         document.getElementById('globalSearchInput').addEventListener('input', function (e) {
