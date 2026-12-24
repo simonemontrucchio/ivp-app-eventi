@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "analytics.js",
-  "scripts": {},
+  "scripts": {
+    "trace:last": "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');function getTraces(dir,list=[]){if(!fs.existsSync(dir))return list;for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())getTraces(p,list);else if(e.name==='trace.zip')list.push(p);}return list;}const traces=getTraces('test-results');if(!traces.length){console.error('No trace.zip found');process.exit(1);}const latest=traces.reduce((a,b)=>fs.statSync(a).mtimeMs>fs.statSync(b).mtimeMs?a:b);cp.spawnSync('npx',['playwright','show-trace',latest],{stdio:'inherit',shell:true});\""
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/simonemontrucchio/ivp-app-eventi.git"
