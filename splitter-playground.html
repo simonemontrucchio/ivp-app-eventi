@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Playground Splitter</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --panel: #151821;
+      --card: #1a1f2b;
+      --border: #2b3344;
+      --text: #e7ecf5;
+      --muted: #98a3b8;
+      --accent: #6aa6ff;
+      --ok: #38c172;
+      --warn: #f0b429;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--panel);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    h1 { font-size: 15px; margin: 0; font-weight: 600; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #21395e; border-color: var(--accent); }
+    button.copied, button.done-btn { border-color: var(--ok); color: var(--ok); background: rgba(56, 193, 114, 0.12); }
+    label.opt { font-size: 12px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+    main {
+      padding: 12px 16px 36px;
+      display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .left { position: sticky; top: 58px; display: flex; flex-direction: column; gap: 6px; }
+    textarea {
+      width: 100%; height: calc(100vh - 125px); min-height: 220px;
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px; font-family: var(--mono); font-size: 12px; resize: vertical;
+    }
+    .meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+    .grid { display: flex; flex-direction: column; gap: 8px; }
+    .box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px; overflow: hidden;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .box.next { border-color: rgba(106, 166, 255, 0.65); }
+    .box.done {
+      border-color: rgba(56, 193, 114, 0.85);
+      background: linear-gradient(180deg, rgba(56, 193, 114, 0.08), rgba(26, 31, 43, 1) 48px);
+    }
+    .box-head {
+      padding: 9px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+      cursor: pointer;
+    }
+    .box-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge {
+      font-size: 11px; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 1px 7px; margin-left: 7px; flex-shrink: 0;
+    }
+    .badge.next-badge { color: var(--accent); border-color: rgba(106, 166, 255, 0.5); }
+    .badge.done-badge { color: var(--ok); border-color: rgba(56, 193, 114, 0.5); }
+    .box-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    pre {
+      margin: 0; padding: 10px 12px; border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word;
+      max-height: 360px; overflow: auto;
+    }
+    .box.collapsed pre { display: none; }
+    .err { color: #ff8a8a; font-size: 12px; }
+    .warn { color: var(--warn); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Playground Splitter</h1>
+    <div class="controls">
+      <label class="opt"><input type="checkbox" id="introFirstOnly" checked /> Piano solo nel punto 1</label>
+      <label class="opt"><input type="checkbox" id="includeHeader" checked /> + Intestazione punto</label>
+      <label class="opt"><input type="checkbox" id="keepMeta" /> Box Piano/Versione</label>
+      <button id="expAll">Espandi</button>
+      <button id="colAll">Collassa</button>
+      <button class="primary" id="runBtn">Genera box</button>
+      <button id="clrBtn">Svuota</button>
+      <button id="rstBtn">Reset spunte</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="left">
+      <textarea id="inp" placeholder="Incolla qui la risposta del Playground..."></textarea>
+      <div class="meta">
+        <span id="stats">0 box (0 fatti)</span>
+        <span id="notice" class="warn"></span>
+        <span id="err" class="err"></span>
+      </div>
+    </div>
+    <div id="out" class="grid"></div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'playground_splitter_v1';
+      const inp = document.getElementById('inp');
+      const out = document.getElementById('out');
+      const stats = document.getElementById('stats');
+      const noticeEl = document.getElementById('notice');
+      const errEl = document.getElementById('err');
+      const introFirstOnly = document.getElementById('introFirstOnly');
+      const includeHeader = document.getElementById('includeHeader');
+      const keepMeta = document.getElementById('keepMeta');
+
+      const TICK3 = String.fromCharCode(96, 96, 96);
+      const headingRe = /^(?:#{1,6}\s*)?(\d+)\.\s+(.+)$/;
+      const langOnlyRe = /^(?:javascript|js|typescript|ts|json|html|css|powershell|bash|sh|diff|text)$/i;
+
+      let state = {
+        raw: '',
+        opts: { introFirstOnly: true, includeHeader: true, keepMeta: false },
+        doneIds: [],
+        expandedIds: []
+      };
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (saved && typeof saved === 'object') {
+            state = {
+              raw: typeof saved.raw === 'string' ? saved.raw : '',
+              opts: {
+                introFirstOnly: saved.opts?.introFirstOnly ?? true,
+                includeHeader: saved.opts?.includeHeader ?? true,
+                keepMeta: saved.opts?.keepMeta ?? false
+              },
+              doneIds: Array.isArray(saved.doneIds) ? saved.doneIds : [],
+              expandedIds: Array.isArray(saved.expandedIds) ? saved.expandedIds : []
+            };
+          }
+        } catch (_) {}
+        inp.value = state.raw;
+        introFirstOnly.checked = state.opts.introFirstOnly;
+        includeHeader.checked = state.opts.includeHeader;
+        keepMeta.checked = state.opts.keepMeta;
+      }
+
+      function saveState() {
+        state.raw = inp.value;
+        state.opts = {
+          introFirstOnly: introFirstOnly.checked,
+          includeHeader: includeHeader.checked,
+          keepMeta: keepMeta.checked
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function extractCommitTitle(footerLines) {
+        const joined = footerLines.join('\n');
+        const m = joined.match(/Titolo\s+Commit[^:]*:\s*\**\s*([^\n]+)/i);
+        if (m) return m[1].replace(/\*+$/g, '').trim();
+        const fallback = footerLines.find(l => /\d+\.\d+\.\d+\s*-\s*\S+/.test(l));
+        return fallback ? fallback.replace(/^[-*\s]+/, '').trim() : '';
+      }
+
+      function parsePoints(raw) {
+        const lines = raw.replace(/\r\n/g, '\n').split('\n');
+        const intro = [];
+        const footer = [];
+        const points = [];
+        let cur = null;
+        let inCode = false;
+        let codeLang = '';
+        let codeBuf = [];
+        let inFooter = false;
+
+        function flushCode() {
+          const text = codeBuf.join('\n').trim();
+          codeBuf = [];
+          if (!text) return;
+          if (cur) {
+            cur.codes.push({ lang: codeLang || 'code', text });
+            cur.all.push(text);
+          } else {
+            intro.push(text);
+          }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const trimmed = line.trim();
+
+          if (trimmed.startsWith(TICK3)) {
+            if (!inCode) {
+              inCode = true;
+              codeLang = trimmed.slice(3).trim();
+              codeBuf = [];
+            } else {
+              inCode = false;
+              flushCode();
+              codeLang = '';
+            }
+            continue;
+          }
+
+          if (inCode) {
+            codeBuf.push(line);
+            continue;
+          }
+
+          if (langOnlyRe.test(trimmed)) continue;
+
+          if (cur && /^(?:-\s*)?\*\*(?:Numero Versione|Titolo Commit)/i.test(trimmed)) {
+            inFooter = true;
+          }
+          if (inFooter) {
+            if (trimmed) footer.push(line);
+            continue;
+          }
+
+          const m = trimmed.match(headingRe);
+          if (m) {
+            if (cur) points.push(cur);
+            cur = {
+              title: m[1] + '. ' + m[2].trim(),
+              codes: [],
+              all: []
+            };
+            continue;
+          }
+
+          if (trimmed) {
+            if (cur) cur.all.push(line);
+            else intro.push(line);
+          }
+        }
+
+        if (inCode && codeBuf.length) flushCode();
+        if (cur) points.push(cur);
+
+        const introText = intro.join('\n').trim();
+        const commitTitle = extractCommitTitle(footer);
+        const boxes = [];
+
+        if (keepMeta.checked && introText) {
+          boxes.push({ id: 'meta-intro', title: 'Piano / Verifica', kind: 'info', copy: introText, view: introText });
+        }
+
+        points.forEach((p, idx) => {
+          const codeJoined = p.codes.map(c => c.text).join('\n\n').trim();
+          const allJoined = p.all.join('\n').trim();
+          const body = codeJoined || allJoined;
+          const parts = [];
+
+          if (introFirstOnly.checked && idx === 0 && introText) parts.push(introText);
+          if (includeHeader.checked) parts.push(p.title);
+          if (body) parts.push(body);
+
+          const copyText = parts.join('\n\n');
+          boxes.push({
+            id: 'point-' + (idx + 1),
+            title: p.title,
+            kind: p.codes.length > 1 ? p.codes.length + ' blocchi' : (p.codes[0] ? p.codes[0].lang : 'testo'),
+            copy: copyText,
+            view: copyText
+          });
+        });
+
+        if (keepMeta.checked && footer.length) {
+          const footerText = footer.join('\n').trim();
+          boxes.push({ id: 'meta-footer', title: 'Versione / Dettagli', kind: 'meta', copy: footerText, view: footerText });
+        }
+
+        boxes.push({
+          id: 'git-commit',
+          title: (points.length + 1) + '. GitHub Commit',
+          kind: 'git',
+          copy: commitTitle,
+          view: commitTitle || '(Nessun titolo commit rilevato nel testo)'
+        });
+
+        return boxes;
+      }
+
+      function updateStats(boxes) {
+        const doneCount = boxes.filter(b => state.doneIds.includes(b.id)).length;
+        stats.textContent = `${boxes.length} box (${doneCount} fatti)`;
+      }
+
+      function render(keepNotice = false) {
+        errEl.textContent = '';
+        if (!keepNotice) noticeEl.textContent = '';
+        saveState();
+
+        try {
+          const boxes = parsePoints(inp.value);
+          out.innerHTML = '';
+          updateStats(boxes);
+
+          const firstUndone = boxes.find(b => !state.doneIds.includes(b.id));
+
+          boxes.forEach((b, idx) => {
+            const isDone = state.doneIds.includes(b.id);
+            const isNext = !isDone && firstUndone && firstUndone.id === b.id;
+            const isExpanded = state.expandedIds.includes(b.id);
+
+            const card = document.createElement('div');
+            card.className = 'box' + (isExpanded ? '' : ' collapsed') + (isDone ? ' done' : '') + (isNext ? ' next' : '');
+            card.dataset.id = b.id;
+
+            const head = document.createElement('div');
+            head.className = 'box-head';
+
+            const left = document.createElement('div');
+            left.style.cssText = 'display:flex;align-items:center;min-width:0;overflow:hidden;';
+
+            const title = document.createElement('span');
+            title.className = 'box-title';
+            title.textContent = b.title;
+
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = b.kind;
+
+            const lineCount = b.view ? b.view.split('\n').length : 0;
+            const sizeBadge = document.createElement('span');
+            sizeBadge.className = 'badge';
+            sizeBadge.textContent = `${lineCount} righe · ${b.view.length} ch`;
+
+            left.append(title, badge, sizeBadge);
+
+            if (isDone) {
+              const doneBadge = document.createElement('span');
+              doneBadge.className = 'badge done-badge';
+              doneBadge.textContent = 'Fatto';
+              left.appendChild(doneBadge);
+            } else if (isNext) {
+              const nextBadge = document.createElement('span');
+              nextBadge.className = 'badge next-badge';
+              nextBadge.textContent = 'Prossimo';
+              left.appendChild(nextBadge);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'box-actions';
+
+            const copyBtn = document.createElement('button');
+            copyBtn.textContent = isDone ? '✓ Copiato' : 'Copia';
+            if (isDone) copyBtn.classList.add('copied');
+
+            copyBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+
+              const earlierUndone = boxes.slice(0, idx).some(prev => !state.doneIds.includes(prev.id));
+              noticeEl.textContent = earlierUndone ? `Nota: stai copiando "${b.title}" saltando un box precedente.` : '';
+
+              try {
+                await navigator.clipboard.writeText(b.copy);
+              } catch (_) {
+                const ta = document.createElement('textarea');
+                ta.value = b.copy;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+              }
+
+              if (!state.doneIds.includes(b.id)) {
+                state.doneIds.push(b.id);
+              }
+              saveState();
+              render(true);
+            });
+
+            const doneBtn = document.createElement('button');
+            doneBtn.textContent = isDone ? '✓ Fatto' : 'Segna fatto';
+            if (isDone) doneBtn.classList.add('done-btn');
+
+            doneBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (state.doneIds.includes(b.id)) {
+                state.doneIds = state.doneIds.filter(id => id !== b.id);
+              } else {
+                state.doneIds.push(b.id);
+              }
+              saveState();
+              render(true);
+            });
+
+            const togBtn = document.createElement('button');
+            togBtn.textContent = isExpanded ? 'Riduci' : 'Espandi';
+            const toggle = () => {
+              const nowCollapsed = card.classList.toggle('collapsed');
+              togBtn.textContent = nowCollapsed ? 'Espandi' : 'Riduci';
+              if (nowCollapsed) {
+                state.expandedIds = state.expandedIds.filter(id => id !== b.id);
+              } else if (!state.expandedIds.includes(b.id)) {
+                state.expandedIds.push(b.id);
+              }
+              saveState();
+            };
+            togBtn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+            head.addEventListener('click', toggle);
+
+            actions.append(copyBtn, doneBtn, togBtn);
+            head.append(left, actions);
+
+            const pre = document.createElement('pre');
+            pre.textContent = b.view;
+
+            card.append(head, pre);
+            out.appendChild(card);
+          });
+        } catch (ex) {
+          errEl.textContent = ex.message || 'Errore';
+        }
+      }
+
+      document.getElementById('runBtn').addEventListener('click', () => render(false));
+      introFirstOnly.addEventListener('change', () => render(false));
+      includeHeader.addEventListener('change', () => render(false));
+      keepMeta.addEventListener('change', () => render(false));
+      inp.addEventListener('input', () => render(false));
+
+      document.getElementById('expAll').addEventListener('click', () => {
+        const boxes = parsePoints(inp.value);
+        state.expandedIds = boxes.map(b => b.id);
+        render(true);
+      });
+      document.getElementById('colAll').addEventListener('click', () => {
+        state.expandedIds = [];
+        render(true);
+      });
+      document.getElementById('clrBtn').addEventListener('click', () => {
+        inp.value = '';
+        state.doneIds = [];
+        state.expandedIds = [];
+        render(false);
+      });
+      document.getElementById('rstBtn').addEventListener('click', () => {
+        state.doneIds = [];
+        render(false);
+      });
+
+      loadState();
+      render(false);
+    })();
+  </script>
+</body>
+</html>

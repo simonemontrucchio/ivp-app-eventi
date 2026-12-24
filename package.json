@@ -1,0 +1,23 @@
+{
+  "name": "ivp-app-eventi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "analytics.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simonemontrucchio/ivp-app-eventi.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/simonemontrucchio/ivp-app-eventi/issues"
+  },
+  "homepage": "https://github.com/simonemontrucchio/ivp-app-eventi#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
+  }
+}
