@@ -19,6 +19,7 @@ test('mobile smoke test', async ({ page }) => {
 
   // 1. Opens home (/)
   await page.goto('/');
+  await page.waitForLoadState('domcontentloaded');
 
   // 2. Verifies no console errors or page errors
   expect(consoleErrors).toEqual([]);

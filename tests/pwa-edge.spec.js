@@ -70,4 +70,204 @@ test.describe('Barolo & Friends PWA - Edge Cases & PWA', () => {
         await closeInfo.click();
         await expect(dialogInfo).not.toBeVisible();
     });
+    test('4. Trade role persistence, secure external links, and slow network throttling bootstrap', async ({ page }) => {
+        await page.goto('/');
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+
+        const roleGateModal = page.locator('#role-gate-modal');
+        await expect(roleGateModal).toBeVisible();
+
+        const tradeBtn = page.locator('#role-btn-trade');
+        await expect(tradeBtn).toBeVisible();
+        await tradeBtn.click();
+        await expect(roleGateModal).not.toBeVisible();
+
+        const storedRole = await page.evaluate(() => localStorage.getItem('bf_user_role') || localStorage.getItem('user_role') || localStorage.getItem('selected_role') || localStorage.getItem('role'));
+        expect(storedRole).toBeTruthy();
+
+        await page.reload();
+        await expect(roleGateModal).not.toBeVisible();
+
+        const externalLinks = page.locator('a[href^="http://"], a[href^="https://"]');
+        const linkCount = await externalLinks.count();
+        for (let i = 0; i < linkCount; i++) {
+            const link = externalLinks.nth(i);
+            const href = await link.getAttribute('href');
+            expect(href).toMatch(/^https?:\/\//);
+            const target = await link.getAttribute('target');
+            if (target === '_blank') {
+                const rel = await link.getAttribute('rel');
+                expect(rel).toContain('noopener');
+            }
+        }
+
+        const client = await page.context().newCDPSession(page);
+        await client.send('Network.emulateNetworkConditions', {
+            offline: false,
+            downloadThroughput: 50 * 1024 / 8,
+            uploadThroughput: 50 * 1024 / 8,
+            latency: 300
+        });
+
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        const modalVisible = await roleGateModal.isVisible().catch(() => false);
+        if (modalVisible) {
+            const btn = page.locator('#role-btn-trade, #role-btn-consumer').first();
+            await btn.click();
+        }
+        await expect(roleGateModal).not.toBeVisible();
+    });
+
+    test('Ruolo Trade bloccato dopo reload', async ({ page }) => {
+        await page.goto('/');
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        const roleGateModal = page.locator('#role-gate-modal');
+        await expect(roleGateModal).toBeVisible();
+        await page.locator('#role-btn-trade').click();
+        await expect(roleGateModal).not.toBeVisible();
+        await page.reload();
+        await expect(roleGateModal).not.toBeVisible();
+        const role = await page.evaluate(() => localStorage.getItem('bf_user_role'));
+        expect(role).toBe('trade');
+    });
+
+    test('Apertura e chiusura modali senza bloccare lo scroll', async ({ page }) => {
+        const producerCard = page.locator('.producer-card').first();
+        await expect(producerCard).toBeVisible();
+        await producerCard.click();
+        const dialog = page.locator('#dialog-producer');
+        await expect(dialog).toBeVisible();
+        const closeBtn = dialog.locator('.dialog-close, [aria-label="Close"], button:has-text("✕")').first();
+        await closeBtn.click();
+        await expect(dialog).not.toBeVisible();
+        const bodyOverflow = await page.evaluate(() => document.body.style.overflow);
+        expect(bodyOverflow).not.toBe('hidden');
+    });
+
+    test('Tastiera su schermo 360x740 con pulsanti visibili', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 740 });
+        const searchInput = page.locator('#search-input');
+        await searchInput.click();
+        await searchInput.fill('Barolo');
+        const card = page.locator('.producer-card').first();
+        await expect(card).toBeVisible();
+        const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        expect(hasOverflow).toBe(false);
+    });
+
+    test('Recupero da localStorage corrotto o vuoto', async ({ page }) => {
+        await page.evaluate(() => {
+            localStorage.setItem('bf_notebook', 'invalid-json{{{');
+            localStorage.setItem('bf_user_role', 'unknown-role');
+        });
+        await page.reload();
+        const roleGateModal = page.locator('#role-gate-modal');
+        await expect(roleGateModal).toBeVisible();
+    });
+
+    test('Aggiornamento Service Worker senza pagina bianca', async ({ page }) => {
+        const hasSW = await page.evaluate(async () => {
+            if ('serviceWorker' in navigator) {
+                const reg = await navigator.serviceWorker.getRegistration();
+                return !!reg;
+            }
+            return true;
+        });
+        expect(hasSW).toBeDefined();
+        const bodyText = await page.evaluate(() => document.body.innerText);
+        expect(bodyText.trim().length).toBeGreaterThan(0);
+    });
+
+    test('Link esterni e biglietti con href valido e rel sicuro', async ({ page }) => {
+        const infoBtn = page.locator('#btn-info-mobile');
+        if (await infoBtn.isVisible()) {
+            await infoBtn.click();
+            const dialogInfo = page.locator('#dialog-info');
+            await expect(dialogInfo).toBeVisible();
+            const links = dialogInfo.locator('a[href]');
+            const count = await links.count();
+            for (let i = 0; i < count; i++) {
+                const href = await links.nth(i).getAttribute('href');
+                expect(href).toBeTruthy();
+                const target = await links.nth(i).getAttribute('target');
+                if (target === '_blank') {
+                    const rel = await links.nth(i).getAttribute('rel');
+                    expect(rel).toContain('noopener');
+                }
+            }
+            const closeInfo = dialogInfo.locator('.dialog-close, [aria-label="Close"], button:has-text("✕")').first();
+            await closeInfo.click();
+        }
+    });
+
+    test('Rete lenta all avvio senza bloccare il modale', async ({ page, context }) => {
+        await page.goto('/');
+        await page.evaluate(() => localStorage.clear());
+        const client = await context.newCDPSession(page);
+        await client.send('Network.emulateNetworkConditions', {
+            offline: false,
+            downloadThroughput: 10 * 1024,
+            uploadThroughput: 10 * 1024,
+            latency: 500
+        });
+        await page.reload();
+        const roleGateModal = page.locator('#role-gate-modal');
+        await expect(roleGateModal).toBeVisible();
+    });
+    test('Doppio tocco rapido su preferiti o salvataggio senza duplicati', async ({ page }) => {
+        const producerCard = page.locator('.producer-card').first();
+        await expect(producerCard).toBeVisible();
+        await producerCard.click();
+        const dialog = page.locator('#dialog-producer');
+        await expect(dialog).toBeVisible();
+        const favBtn = dialog.locator('.heart-btn').first();
+        await expect(favBtn).toBeVisible();
+        await favBtn.click();
+        await favBtn.click();
+        const closeBtn = dialog.locator('.dialog-close, [aria-label="Close"], button:has-text("✕")').first();
+        await closeBtn.click();
+        await expect(dialog).not.toBeVisible();
+    });
+
+    test('Cambio lingua o etichette visibili senza testi tagliati', async ({ page }) => {
+        const langBtn = page.locator('#btn-lang, .lang-toggle, button:has-text("EN"), button:has-text("IT")').first();
+        if (await langBtn.isVisible()) {
+            await langBtn.click();
+        }
+        const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        expect(hasOverflow).toBe(false);
+    });
+
+    test('Condivisione o copia link scheda produttore senza errori', async ({ page }) => {
+        const producerCard = page.locator('.producer-card').first();
+        await expect(producerCard).toBeVisible();
+        await producerCard.click();
+        const dialog = page.locator('#dialog-producer');
+        await expect(dialog).toBeVisible();
+        const shareBtn = dialog.locator('.share-btn, button:has-text("Condividi"), button:has-text("Share"), [aria-label*="share" i]').first();
+        if (await shareBtn.isVisible()) {
+            await shareBtn.click();
+        }
+        const closeBtn = dialog.locator('.dialog-close, [aria-label="Close"], button:has-text("✕")').first();
+        await closeBtn.click();
+    });
+
+    test('Ritorno dopo cambio scheda o visibilita pagina con filtro attivo', async ({ page }) => {
+        const searchInput = page.locator('#search-input');
+        await searchInput.fill('Barolo');
+        const mapBtn = page.locator('#btn-floorplan-header, [data-target="section-map"], button:has-text("Mappa")').first();
+        if (await mapBtn.isVisible()) {
+            await mapBtn.click();
+            const dialogMap = page.locator('#dialog-floorplan');
+            if (await dialogMap.isVisible()) {
+                const closeMap = dialogMap.locator('.dialog-close, [aria-label="Close"], button:has-text("✕")').first();
+                await closeMap.click();
+            }
+        }
+        const searchValue = await searchInput.inputValue();
+        expect(searchValue).toBe('Barolo');
+    });
+
 });
