@@ -1,5 +1,9 @@
 // @ts-check
 const { defineConfig, devices } = require('@playwright/test');
+const fs = require('fs');
+
+const hasChrome = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe') || fs.existsSync('C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe');
+const chromeChannel = hasChrome ? 'chrome' : 'msedge';
 
 /**
  * Read environment variables from file.
@@ -30,7 +34,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5500',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    trace: 'on',
   },
 
   /* Configure projects for major browsers */
@@ -38,7 +42,7 @@ export default defineConfig({
     /* Test against mobile viewports. */
     {
       name: 'Mobile Chrome',
-      use: { ...devices['Pixel 5'] },
+      use: { ...devices['Pixel 5'], channel: chromeChannel },
     },
   ],
 
